@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/coming_soon.dart';
@@ -21,11 +24,13 @@ const editorToggleBarsShortcut = SingleActivator(
 /// Éditeur de note (S03) : saisie sans champ titre, mode lecture, barres
 /// masquées par défaut (mode zen).
 ///
-/// L'enregistrement, le brouillon et la suppression réels seront branchés
-/// sur la couche des notes (`lib/core/`).
+/// La note est enregistrée à la fermeture et au passage en arrière-plan. Le
+/// brouillon automatique (§8.2) reste à faire.
 class EditorScreen extends StatefulWidget {
-  const EditorScreen({super.key, this.initialText = ''});
+  const EditorScreen({super.key, this.path, this.initialText = ''});
 
+  /// Chemin de la note ouverte, ou null pour une nouvelle note.
+  final String? path;
   final String initialText;
 
   @override
@@ -38,17 +43,24 @@ class _EditorScreenState extends State<EditorScreen> {
   final _bars = EditorBarsController();
   bool _reading = false;
 
-  bool get _modified => _text.text != widget.initialText;
+  late String? _path = widget.path;
+  late String _savedText = widget.initialText;
+  Future<void> _saving = Future.value();
+  late final AppLifecycleListener _lifecycle;
+
+  bool get _modified => _text.text != _savedText;
 
   @override
   void initState() {
     super.initState();
     _lastText = _text.text;
     _text.addListener(_onTextChanged);
+    _lifecycle = AppLifecycleListener(onHide: () => unawaited(_save()));
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _text.dispose();
     _focus.dispose();
     _bars.dispose();
@@ -64,9 +76,37 @@ class _EditorScreenState extends State<EditorScreen> {
     }
   }
 
+  /// Enregistre la note si elle est modifiée. Les appels se suivent : le
+  /// second voit le chemin que le premier a créé.
+  Future<bool> _save() {
+    final result = _saving.then((_) => _saveNow());
+    _saving = result;
+    return result;
+  }
+
+  Future<bool> _saveNow() async {
+    if (!mounted || !_modified) return true;
+    final text = _text.text;
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).editorSaveFailed;
+    try {
+      _path = await NotesScope.read(context).save(text, path: _path);
+      _savedText = _path == null ? '' : text;
+      if (mounted) setState(() {});
+      return true;
+    } catch (_) {
+      // Filet de sécurité de l'existant (S03, SEC-05).
+      await Clipboard.setData(ClipboardData(text: text));
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      return false;
+    }
+  }
+
+  Future<void> _saveAndClose() async {
+    if (await _save() && mounted) _close();
+  }
+
   void _close() {
-    // TODO(core): enregistrer la note si elle est modifiée et non vide
-    // (CA-S03-7), créer le commit, supprimer le brouillon (§8.2).
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();
@@ -93,11 +133,16 @@ class _EditorScreenState extends State<EditorScreen> {
         ],
       ),
     );
-    // TODO(core): déplacer la note vers la corbeille (§8.1).
-    if (confirmed == true && mounted) _close();
+    if (confirmed != true || !mounted) return;
+    final notes = NotesScope.read(context);
+    await _saving;
+    _text.text = _savedText; // La fermeture n'a plus rien à enregistrer.
+    final path = _path;
+    if (path != null) await notes.moveToTrash(path);
+    if (mounted) _close();
   }
 
-  void _undoChanges() => _text.text = widget.initialText;
+  void _undoChanges() => _text.text = _savedText;
 
   /// Tap dans la marge ou sous le texte : affiche les barres et place le
   /// curseur en fin de texte.
@@ -114,24 +159,30 @@ class _EditorScreenState extends State<EditorScreen> {
     final l10n = AppLocalizations.of(context);
     return CallbackShortcuts(
       bindings: {editorToggleBarsShortcut: _bars.toggle},
-      child: Scaffold(
-        body: SafeArea(
-          child: ListenableBuilder(
-            listenable: _bars,
-            builder: (context, _) => Column(
-              children: [
-                _FadingBar(
-                  key: const Key('editor-top-bar'),
-                  visible: _bars.barsVisible,
-                  child: _buildTopBar(l10n),
-                ),
-                Expanded(child: _buildBody(l10n)),
-                _FadingBar(
-                  key: const Key('editor-bottom-bar'),
-                  visible: _bars.barsVisible,
-                  child: _buildBottomBar(l10n),
-                ),
-              ],
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_saveAndClose());
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: ListenableBuilder(
+              listenable: _bars,
+              builder: (context, _) => Column(
+                children: [
+                  _FadingBar(
+                    key: const Key('editor-top-bar'),
+                    visible: _bars.barsVisible,
+                    child: _buildTopBar(l10n),
+                  ),
+                  Expanded(child: _buildBody(l10n)),
+                  _FadingBar(
+                    key: const Key('editor-bottom-bar'),
+                    visible: _bars.barsVisible,
+                    child: _buildBottomBar(l10n),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -147,13 +198,13 @@ class _EditorScreenState extends State<EditorScreen> {
                 key: const Key('editor-save'),
                 tooltip: l10n.editorSave,
                 icon: const Icon(Icons.check),
-                onPressed: _close,
+                onPressed: _saveAndClose,
               )
             : IconButton(
                 key: const Key('editor-close'),
                 tooltip: l10n.editorClose,
                 icon: const Icon(Icons.close),
-                onPressed: _close,
+                onPressed: _saveAndClose,
               ),
         const Spacer(),
         IconButton(

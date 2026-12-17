@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
+import '../../app/theme.dart';
+import '../../core/notes/note_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/coming_soon.dart';
 import '../widgets/empty_state.dart';
+import 'editor_screen.dart';
 
 /// Nombre de colonnes de la grille selon la largeur (§7.1).
 int notesGridColumns(double width) => switch (width) {
@@ -14,14 +18,10 @@ int notesGridColumns(double width) => switch (width) {
   _ => 5,
 };
 
-/// Liste des notes en grille (S05). Les cartes seront alimentées par
-/// l'index local ; tant qu'il n'existe pas, la liste est vide.
+/// Liste des notes en grille (S05). La recherche parcourt toutes les notes en
+/// mémoire (D-44) ; l'index local (D-39) la remplacera.
 class NotesListScreen extends StatefulWidget {
-  const NotesListScreen({super.key, this.syncConfigured = false});
-
-  /// Le bouton de synchronisation n'apparaît qu'avec un service distant
-  /// configuré (CA-S05-2).
-  final bool syncConfigured;
+  const NotesListScreen({super.key});
 
   @override
   State<NotesListScreen> createState() => _NotesListScreenState();
@@ -45,6 +45,14 @@ class _NotesListScreenState extends State<NotesListScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final controller = NotesScope.of(context);
+    final query = _query.text.toLowerCase();
+    final notes = [
+      for (final note in controller.notes)
+        if (note.text.toLowerCase().contains(query) ||
+            note.path.toLowerCase().contains(query))
+          note,
+    ];
     return Scaffold(
       appBar: AppBar(
         title: _searching
@@ -52,17 +60,34 @@ class _NotesListScreenState extends State<NotesListScreen> {
                 key: const Key('notes-search-field'),
                 controller: _query,
                 autofocus: true,
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration.collapsed(
                   hintText: l10n.searchHint,
                 ),
               )
             : Text(l10n.notesTitle),
         actions: [
-          if (widget.syncConfigured)
+          // Visible seulement avec un service distant configuré (CA-S05-2).
+          if (controller.syncConfigured)
             IconButton(
               key: const Key('notes-sync'),
-              icon: const Icon(Icons.sync),
-              onPressed: () => showComingSoon(context),
+              tooltip: switch (controller.syncStatus) {
+                SyncStatus.failed => l10n.syncFailed,
+                SyncStatus.conflict => l10n.syncConflict,
+                _ => l10n.syncNow,
+              },
+              icon: switch (controller.syncStatus) {
+                SyncStatus.running => const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SyncStatus.idle => const Opacity(
+                  opacity: 0.6,
+                  child: Icon(Icons.sync),
+                ),
+                _ => const Icon(Icons.sync_problem),
+              },
+              onPressed: controller.sync,
             ),
           IconButton(
             tooltip: l10n.search,
@@ -71,8 +96,23 @@ class _NotesListScreenState extends State<NotesListScreen> {
           ),
         ],
       ),
-      drawer: AppDrawer(syncConfigured: widget.syncConfigured),
-      body: EmptyState(icon: Icons.edit_note, message: l10n.notesEmpty),
+      drawer: AppDrawer(syncConfigured: controller.syncConfigured),
+      body: notes.isEmpty
+          ? EmptyState(
+              icon: Icons.edit_note,
+              message: query.isEmpty ? l10n.notesEmpty : l10n.searchNoResult,
+            )
+          : LayoutBuilder(
+              builder: (context, constraints) => GridView.builder(
+                padding: const EdgeInsets.all(8),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: notesGridColumns(constraints.maxWidth),
+                  mainAxisExtent: 200,
+                ),
+                itemCount: notes.length,
+                itemBuilder: (context, i) => _NoteCard(notes[i]),
+              ),
+            ),
       floatingActionButton: FloatingActionButton(
         key: const Key('notes-new'),
         tooltip: l10n.notesNew,
@@ -89,6 +129,42 @@ class _NotesListScreenState extends State<NotesListScreen> {
               onPressed: () => showComingSoon(context),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Carte de hauteur fixe : le début du texte, sans les marques Markdown.
+class _NoteCard extends StatelessWidget {
+  const _NoteCard(this.note);
+
+  final Note note;
+
+  static final _marks = RegExp(
+    r'^\s{0,3}(?:#{1,6}\s+|>\s?)|[*_`~]+',
+    multiLine: true,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: NotiumColors.selection,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                EditorScreen(path: note.path, initialText: note.text),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            note.text.replaceAll(_marks, '').trim(),
+            maxLines: 12,
+            overflow: TextOverflow.fade,
+          ),
         ),
       ),
     );

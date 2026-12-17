@@ -1,0 +1,99 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+
+import 'note_filename.dart';
+
+/// A note as listed on screen. The `.md` file stays the source of truth (D-06).
+class Note {
+  const Note({required this.path, required this.modified, required this.text});
+
+  /// Path relative to the notes folder, always with `/` separators.
+  final String path;
+  final DateTime modified;
+  final String text;
+}
+
+/// Reads and writes note files. It knows nothing about Git: the caller commits
+/// the paths that these methods return.
+class NoteStore {
+  NoteStore(this.root, {NoteFilename? filenames})
+    : _filenames = filenames ?? NoteFilename();
+
+  final Directory root;
+  final NoteFilename _filenames;
+
+  /// Creates a note and returns its relative path, or null when [text] is
+  /// blank: an empty note is never saved (CA-S03-7).
+  Future<String?> create(String text, {String folder = ''}) async {
+    if (text.trim().isEmpty) return null;
+    final name = _filenames.next(
+      exists: (n) => File(_absolute(p.posix.join(folder, n))).existsSync(),
+    );
+    final path = p.posix.join(folder, name);
+    await _writeAtomically(path, text);
+    return path;
+  }
+
+  Future<void> update(String path, String text) => _writeAtomically(path, text);
+
+  /// Moves a note to the hidden `.trash` folder, where it keeps its folder and
+  /// name (spec §8.1), and returns its new path.
+  Future<String> moveToTrash(String path) async {
+    final trashed = p.posix.join('.trash', path);
+    final target = File(_absolute(trashed));
+    await target.parent.create(recursive: true);
+    await File(_absolute(path)).rename(target.path);
+    return trashed;
+  }
+
+  Future<String> read(String path) => File(_absolute(path)).readAsString();
+
+  /// All notes, most recently modified first (CA-S05-1). Hidden folders
+  /// (`.git`, `.trash`, `.notium_img`) and other file types are skipped.
+  ///
+  /// Prototype only: this reads every file. The SQLite index (D-39) replaces it.
+  Future<List<Note>> list() async {
+    final notes = <Note>[];
+    await _collect(root, notes);
+    notes.sort((a, b) => b.modified.compareTo(a.modified));
+    return notes;
+  }
+
+  Future<void> _collect(Directory dir, List<Note> into) async {
+    await for (final entity in dir.list(followLinks: false)) {
+      if (p.basename(entity.path).startsWith('.')) continue;
+      if (entity is Directory) {
+        await _collect(entity, into);
+      } else if (entity is File && p.extension(entity.path) == '.md') {
+        into.add(
+          Note(
+            path: p.split(p.relative(entity.path, from: root.path)).join('/'),
+            modified: await entity.lastModified(),
+            text: await entity.readAsString(),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Writes to a temporary file, then renames it, so that a crash never leaves
+  /// a half-written note (spec §10).
+  Future<void> _writeAtomically(String path, String text) async {
+    final target = File(_absolute(path));
+    await target.parent.create(recursive: true);
+    final temp = File(
+      p.join(target.parent.path, '.${p.basename(target.path)}.tmp'),
+    );
+    await temp.writeAsString(text, flush: true);
+    await temp.rename(target.path);
+  }
+
+  String _absolute(String path) {
+    final absolute = p.normalize(p.join(root.path, path));
+    if (!p.isWithin(root.path, absolute)) {
+      throw ArgumentError.value(path, 'path', 'outside the notes folder');
+    }
+    return absolute;
+  }
+}

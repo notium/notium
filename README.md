@@ -4,13 +4,13 @@ Notium est une application de prise de notes simple, sans distraction et respect
 
 Plateformes, par ordre de priorité : **Android**, puis **Linux** (Ubuntu 26.04 LTS), puis **Windows 11**. Langues : **français** (par défaut) et **anglais (US)**. Thème : **sombre uniquement**.
 
-> État : squelette de l'application (écrans de base, thème, langues, polices, licences). La logique des notes, l'index local et la couche Git arrivent dans `lib/core/`.
+> État : prototype. On peut écrire, retrouver, chercher et supprimer des notes, et les synchroniser par SSH (essai S1 : vérifié sur Ubuntu, à essayer sur Android et Windows). Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
 
 ## Prérequis
 
 - Flutter **3.50.3** (canal stable), Dart 3.14
 - Android : Android Studio et le SDK Android
-- Linux : `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`
+- Linux : `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`, `libsecret-1-dev` ; `git` et `openssh-server` pour les tests
 - Windows : Visual Studio 2022 avec la charge de travail « Développement Desktop en C++ »
 
 ## Commandes
@@ -19,6 +19,7 @@ Plateformes, par ordre de priorité : **Android**, puis **Linux** (Ubuntu 26.04 
 flutter pub get          # dépendances (pubspec.lock est versionné)
 flutter test             # tous les tests, à lancer avant chaque construction
 flutter analyze          # analyse statique
+tool/run_prototype_test.sh   # scénario complet dans la vraie application (Linux)
 flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Android)
 
 # Construction avec la version affichée dans les réglages

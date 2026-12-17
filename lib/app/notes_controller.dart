@@ -1,0 +1,200 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/git/git_engine.dart';
+import '../core/notes/note_store.dart';
+import '../core/ssh/ssh_address.dart';
+import '../core/ssh/ssh_key.dart';
+import '../core/ssh/ssh_key_store.dart';
+import 'settings/app_settings.dart';
+
+enum SyncStatus { idle, running, failed, conflict }
+
+/// Relie les écrans aux couches des notes, de Git et de la clé SSH.
+///
+/// Chaque opération écrit le fichier, crée un commit local (D-16), puis lance
+/// la synchronisation si un service distant est configuré (§7.3).
+class NotesController extends ChangeNotifier {
+  NotesController({
+    required this._store,
+    required this._git,
+    required this._keys,
+    required this._settings,
+  });
+
+  final NoteStore _store;
+  final GitEngine _git;
+  final SshKeyStore _keys;
+  final AppSettings _settings;
+
+  late final Future<void> _ready = _prepare();
+  bool _syncAgain = false;
+  bool _disposed = false;
+
+  List<Note> notes = const [];
+  SyncStatus syncStatus = SyncStatus.idle;
+
+  /// Cause du dernier échec, montrée seulement dans l'assistant S13.
+  Object? syncError;
+
+  bool get syncConfigured => _settings.syncAddress != null;
+
+  /// Crée le dossier et le dépôt local au premier lancement, puis charge les
+  /// notes. L'erreur éventuelle est rendue par la première opération.
+  Future<void> start() async {
+    try {
+      await _ready;
+    } catch (error) {
+      _setSync(SyncStatus.failed, error);
+      return;
+    }
+    await sync();
+  }
+
+  Future<void> _prepare() async {
+    await _store.root.create(recursive: true);
+    await _git.init();
+    await _reload();
+  }
+
+  Future<void> _reload() async {
+    notes = await _store.list();
+    _notify();
+  }
+
+  /// Enregistre une note et rend son chemin ; crée la note si [path] est nul.
+  /// Rend null si une nouvelle note est vide (CA-S03-7).
+  Future<String?> save(String text, {String? path}) async {
+    final saved = path ?? await _store.create(text);
+    if (saved == null) return null;
+    if (path != null) await _store.update(path, text);
+    await _ready;
+    await _git.commit([
+      saved,
+    ], message: path == null ? 'Ajout : $saved' : 'Mise à jour : $saved');
+    await _reload();
+    unawaited(sync());
+    return saved;
+  }
+
+  /// Déplace une note vers la corbeille (§8.1). La restauration et la purge
+  /// restent à faire.
+  Future<void> moveToTrash(String path) async {
+    await _ready;
+    final trashed = await _store.moveToTrash(path);
+    await _git.commit([
+      path,
+      trashed,
+    ], message: 'Déplacement vers la corbeille : $path');
+    await _reload();
+    unawaited(sync());
+  }
+
+  /// La clé publique à ajouter chez l'hébergeur. La paire est créée au premier
+  /// appel ; la clé privée ne sort pas du coffre de la plateforme (CA-S12-1).
+  Future<String> publicKey() async => (await _loadOrCreateKeys()).publicKey;
+
+  Future<SshKeyPair> _loadOrCreateKeys() async {
+    final existing = await _keys.load();
+    if (existing != null) return existing;
+    final created = await generateEd25519KeyPair();
+    await _keys.save(created);
+    return created;
+  }
+
+  /// Relie le dépôt local à [address]. L'adresse n'est retenue que si la
+  /// première synchronisation aboutit.
+  Future<void> connect(SshAddress address) async {
+    await _ready;
+    _setSync(SyncStatus.running);
+    try {
+      final result = await _git.sync(
+        SyncRemote(address: address, keys: await _loadOrCreateKeys()),
+      );
+      await _settings.setSyncRemote(address.url, hostKey: result.hostKey);
+      await _finish(result);
+    } catch (error) {
+      _setSync(SyncStatus.failed, error);
+      rethrow;
+    }
+  }
+
+  /// Synchronise, si un service distant est configuré. Un échec ne perd rien :
+  /// le prochain appel reprend (CA-7.3-1).
+  Future<void> sync() async {
+    final address = SshAddress.tryParse(_settings.syncAddress ?? '');
+    if (address == null) return;
+    if (syncStatus == SyncStatus.running) {
+      _syncAgain = true;
+      return;
+    }
+    do {
+      _syncAgain = false;
+      _setSync(SyncStatus.running);
+      try {
+        await _ready;
+        final keys = await _keys.load();
+        if (keys == null) throw const GitFailure('SSH key not found');
+        await _finish(
+          await _git.sync(
+            SyncRemote(
+              address: address,
+              keys: keys,
+              knownHostKey: _settings.syncHostKey,
+            ),
+          ),
+        );
+      } catch (error) {
+        _setSync(SyncStatus.failed, error);
+      }
+    } while (_syncAgain);
+  }
+
+  Future<void> _finish(SyncResult result) async {
+    await _reload();
+    _setSync(
+      result.outcome == SyncOutcome.conflict
+          ? SyncStatus.conflict
+          : SyncStatus.idle,
+    );
+  }
+
+  void _setSync(SyncStatus status, [Object? error]) {
+    syncStatus = status;
+    syncError = error;
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// Donne accès aux notes dans l'arbre des widgets.
+class NotesScope extends InheritedNotifier<NotesController> {
+  const NotesScope({
+    super.key,
+    required NotesController notes,
+    required super.child,
+  }) : super(notifier: notes);
+
+  /// Le contrôleur, en suivant ses changements.
+  static NotesController of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NotesScope>()!.notifier!;
+
+  /// Le contrôleur, sans suivre ses changements.
+  static NotesController read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<NotesScope>()!.notifier!;
+}
+
+/// Dossier des notes, dans le stockage privé de l'application.
+Directory notesDirectory(Directory support) =>
+    Directory('${support.path}${Platform.pathSeparator}notes');

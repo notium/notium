@@ -18,7 +18,7 @@ void main() {
   ) async {
     await pumpScreen(tester, const NotesListScreen());
     expect(find.byKey(const Key('notes-sync')), findsNothing);
-    await pumpScreen(tester, const NotesListScreen(syncConfigured: true));
+    await pumpScreen(tester, const NotesListScreen(), syncConfigured: true);
     expect(find.byKey(const Key('notes-sync')), findsOneWidget);
   });
 
@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('drawer-setup-sync')), findsOneWidget);
 
-    await pumpScreen(tester, const NotesListScreen(syncConfigured: true));
+    await pumpScreen(tester, const NotesListScreen(), syncConfigured: true);
     await tester.tap(
       find.byTooltip(
         MaterialLocalizations.of(tester.element(find.byType(NotesListScreen)))

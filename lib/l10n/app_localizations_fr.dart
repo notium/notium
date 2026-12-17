@@ -187,4 +187,57 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get comingSoon => 'Bientôt disponible.';
+
+  @override
+  String get editorSaveFailed =>
+      'Échec de l\'enregistrement. Le texte a été copié dans le presse-papiers.';
+
+  @override
+  String get searchNoResult => 'Aucune note trouvée.';
+
+  @override
+  String get syncNow => 'Synchroniser';
+
+  @override
+  String get syncFailed => 'Échec de la synchronisation. Réessayer';
+
+  @override
+  String get syncConflict =>
+      'La même note a changé sur deux appareils. Les deux versions sont conservées.';
+
+  @override
+  String get syncStepRepository =>
+      '1. Créez un dépôt privé chez votre hébergeur et collez son adresse SSH.';
+
+  @override
+  String get syncAddressLabel => 'Adresse SSH';
+
+  @override
+  String get syncAddressInvalid =>
+      'Cette adresse n\'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git';
+
+  @override
+  String get syncStepKey =>
+      '2. Ajoutez cette clé de déploiement au dépôt, avec le droit d\'écriture.';
+
+  @override
+  String get syncCopyKey => 'Copier la clé';
+
+  @override
+  String get syncKeyUnavailable =>
+      'Le coffre sécurisé du système est inaccessible. La clé ne peut pas être créée.';
+
+  @override
+  String get syncConnect => 'Synchroniser mes notes';
+
+  @override
+  String get syncConnected => 'Vos notes sont synchronisées.';
+
+  @override
+  String get syncConnectFailed =>
+      'La connexion a échoué. Vérifiez l\'adresse, la clé et son droit d\'écriture.';
+
+  @override
+  String get syncUnsupportedFormat =>
+      'Ce dépôt utilise le format SHA-256, que Notium ne sait pas encore synchroniser. Créez un dépôt au format SHA-1.';
 }

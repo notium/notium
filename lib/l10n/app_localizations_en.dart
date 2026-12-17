@@ -183,4 +183,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingSoon => 'Coming soon.';
+
+  @override
+  String get editorSaveFailed =>
+      'Saving failed. The text was copied to the clipboard.';
+
+  @override
+  String get searchNoResult => 'No notes found.';
+
+  @override
+  String get syncNow => 'Sync';
+
+  @override
+  String get syncFailed => 'Sync failed. Try again';
+
+  @override
+  String get syncConflict =>
+      'The same note changed on two devices. Both versions are kept.';
+
+  @override
+  String get syncStepRepository =>
+      '1. Create a private repository at your Git host and paste its SSH address.';
+
+  @override
+  String get syncAddressLabel => 'SSH address';
+
+  @override
+  String get syncAddressInvalid =>
+      'This is not an SSH address. Example: git@github.com:name/notes.git';
+
+  @override
+  String get syncStepKey =>
+      '2. Add this deploy key to the repository, with write access.';
+
+  @override
+  String get syncCopyKey => 'Copy key';
+
+  @override
+  String get syncKeyUnavailable =>
+      'The system\'s secure storage is not available. The key cannot be created.';
+
+  @override
+  String get syncConnect => 'Sync my notes';
+
+  @override
+  String get syncConnected => 'Your notes are synced.';
+
+  @override
+  String get syncConnectFailed =>
+      'The connection failed. Check the address, the key and its write access.';
+
+  @override
+  String get syncUnsupportedFormat =>
+      'This repository uses the SHA-256 format, which Notium cannot sync yet. Create a repository in the SHA-1 format.';
 }

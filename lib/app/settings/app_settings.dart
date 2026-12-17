@@ -12,6 +12,8 @@ class AppSettings extends ChangeNotifier {
 
   static const _onboardingDoneKey = 'onboardingDone';
   static const _homeScreenKey = 'homeScreen';
+  static const _syncAddressKey = 'syncAddress';
+  static const _syncHostKeyKey = 'syncHostKey';
 
   /// Identité utilisée pour les commits quand l'utilisateur n'en a pas
   /// saisi (D-28).
@@ -39,6 +41,17 @@ class AppSettings extends ChangeNotifier {
 
   Future<void> setHomeScreen(HomeScreen value) =>
       _set(_homeScreenKey, value.name);
+
+  /// Adresse SSH du service distant, ou null s'il n'y en a pas.
+  String? get syncAddress => _values[_syncAddressKey] as String?;
+
+  /// Empreinte du serveur relevée à la première connexion.
+  String? get syncHostKey => _values[_syncHostKeyKey] as String?;
+
+  Future<void> setSyncRemote(String address, {String? hostKey}) async {
+    await _set(_syncHostKeyKey, hostKey);
+    await _set(_syncAddressKey, address);
+  }
 
   Future<void> _set(String key, Object? value) async {
     if (_values[key] == value) return;

@@ -436,6 +436,96 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Bientôt disponible.'**
   String get comingSoon;
+
+  /// Filet de sécurité de l'éditeur (S03)
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de l\'enregistrement. Le texte a été copié dans le presse-papiers.'**
+  String get editorSaveFailed;
+
+  /// Recherche sans résultat
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune note trouvée.'**
+  String get searchNoResult;
+
+  /// Bouton de la liste
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchroniser'**
+  String get syncNow;
+
+  /// Bouton de la liste
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de la synchronisation. Réessayer'**
+  String get syncFailed;
+
+  /// Bouton de la liste (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'La même note a changé sur deux appareils. Les deux versions sont conservées.'**
+  String get syncConflict;
+
+  /// Assistant S13
+  ///
+  /// In fr, this message translates to:
+  /// **'1. Créez un dépôt privé chez votre hébergeur et collez son adresse SSH.'**
+  String get syncStepRepository;
+
+  /// Assistant S13
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse SSH'**
+  String get syncAddressLabel;
+
+  /// Assistant S13 (CA-S13-1)
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette adresse n\'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git'**
+  String get syncAddressInvalid;
+
+  /// Assistant S13 (CA-S13-3)
+  ///
+  /// In fr, this message translates to:
+  /// **'2. Ajoutez cette clé de déploiement au dépôt, avec le droit d\'écriture.'**
+  String get syncStepKey;
+
+  /// Assistant S13
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier la clé'**
+  String get syncCopyKey;
+
+  /// Assistant S13 (essai S3)
+  ///
+  /// In fr, this message translates to:
+  /// **'Le coffre sécurisé du système est inaccessible. La clé ne peut pas être créée.'**
+  String get syncKeyUnavailable;
+
+  /// Assistant S13
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchroniser mes notes'**
+  String get syncConnect;
+
+  /// Assistant S13
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos notes sont synchronisées.'**
+  String get syncConnected;
+
+  /// Assistant S13 (CA-S13-2)
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion a échoué. Vérifiez l\'adresse, la clé et son droit d\'écriture.'**
+  String get syncConnectFailed;
+
+  /// Assistant S13 (essai S1)
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce dépôt utilise le format SHA-256, que Notium ne sait pas encore synchroniser. Créez un dépôt au format SHA-1.'**
+  String get syncUnsupportedFormat;
 }
 
 class _AppLocalizationsDelegate
