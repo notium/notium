@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/git/git_engine.dart';
 import '../core/notes/note_store.dart';
+import '../core/notes/tags.dart';
 import '../core/ssh/ssh_address.dart';
 import '../core/ssh/ssh_key.dart';
 import '../core/ssh/ssh_key_store.dart';
@@ -37,6 +38,28 @@ class NotesController extends ChangeNotifier {
 
   /// Notes de la corbeille, la plus récemment supprimée en premier (S16).
   List<Note> trash = const [];
+
+  /// Tags des notes (hors corbeille), avec leur nombre de notes, triés par
+  /// nom (S09). Prototype : calculé en mémoire ; l'index local (D-39) le
+  /// remplacera.
+  Map<String, int> get tags {
+    if (!identical(_tagsOf, notes)) {
+      final counts = <String, int>{};
+      for (final note in notes) {
+        for (final tag in extractTags(note.text)) {
+          counts[tag] = (counts[tag] ?? 0) + 1;
+        }
+      }
+      _tags = Map.fromEntries(
+        counts.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+      );
+      _tagsOf = notes;
+    }
+    return _tags;
+  }
+
+  List<Note>? _tagsOf;
+  Map<String, int> _tags = const {};
   SyncStatus syncStatus = SyncStatus.idle;
 
   /// Cause du dernier échec, montrée seulement dans l'assistant S13.

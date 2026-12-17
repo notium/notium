@@ -4,6 +4,7 @@ import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../core/notes/note_store.dart';
+import '../../core/notes/tags.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/coming_soon.dart';
@@ -20,8 +21,13 @@ int notesGridColumns(double width) => switch (width) {
 
 /// Liste des notes en grille (S05). La recherche parcourt toutes les notes en
 /// mémoire (D-44) ; l'index local (D-39) la remplacera.
+///
+/// Avec [tag], seules les notes qui portent ce tag sont listées (S09).
 class NotesListScreen extends StatefulWidget {
-  const NotesListScreen({super.key});
+  const NotesListScreen({super.key, this.tag});
+
+  /// Tag à filtrer, sans `#`, en minuscules.
+  final String? tag;
 
   @override
   State<NotesListScreen> createState() => _NotesListScreenState();
@@ -47,10 +53,12 @@ class _NotesListScreenState extends State<NotesListScreen> {
     final l10n = AppLocalizations.of(context);
     final controller = NotesScope.of(context);
     final query = _query.text.toLowerCase();
+    final tag = widget.tag;
     final notes = [
       for (final note in controller.notes)
-        if (note.text.toLowerCase().contains(query) ||
-            note.path.toLowerCase().contains(query))
+        if ((tag == null || extractTags(note.text).contains(tag)) &&
+            (note.text.toLowerCase().contains(query) ||
+                note.path.toLowerCase().contains(query)))
           note,
     ];
     return Scaffold(
@@ -65,7 +73,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
                   hintText: l10n.searchHint,
                 ),
               )
-            : Text(l10n.notesTitle),
+            : Text(tag == null ? l10n.notesTitle : '#$tag'),
         actions: [
           // Visible seulement avec un service distant configuré (CA-S05-2).
           if (controller.syncConfigured)
@@ -96,7 +104,8 @@ class _NotesListScreenState extends State<NotesListScreen> {
           ),
         ],
       ),
-      drawer: const AppDrawer(),
+      // Liste filtrée par tag : flèche de retour vers les tags, sans menu.
+      drawer: tag == null ? const AppDrawer() : null,
       body: notes.isEmpty
           ? EmptyState(
               icon: Icons.edit_note,

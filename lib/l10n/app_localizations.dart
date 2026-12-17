@@ -227,12 +227,6 @@ abstract class AppLocalizations {
   /// **'Partager'**
   String get editorShare;
 
-  /// Menu ⋮ : masque les barres pendant la saisie
-  ///
-  /// In fr, this message translates to:
-  /// **'Mode zen'**
-  String get editorZenMode;
-
   /// Libellé d'accessibilité du raccourci Ctrl + .
   ///
   /// In fr, this message translates to:

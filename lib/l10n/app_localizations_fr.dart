@@ -80,9 +80,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editorShare => 'Partager';
 
   @override
-  String get editorZenMode => 'Mode zen';
-
-  @override
   String get editorToggleBars => 'Afficher ou masquer les outils';
 
   @override

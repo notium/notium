@@ -88,10 +88,6 @@
   "@editorShare": {
     "description": "Menu ⋮"
   },
-  "editorZenMode": "Mode zen",
-  "@editorZenMode": {
-    "description": "Menu ⋮ : masque les barres pendant la saisie"
-  },
   "editorToggleBars": "Afficher ou masquer les outils",
   "@editorToggleBars": {
     "description": "Libellé d'accessibilité du raccourci Ctrl + ."

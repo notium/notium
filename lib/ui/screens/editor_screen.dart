@@ -7,6 +7,7 @@ import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/coming_soon.dart';
+import '../widgets/note_markdown.dart';
 import 'editor_bars_controller.dart';
 
 /// Durée du fondu des barres (B-05).
@@ -21,8 +22,8 @@ const editorToggleBarsShortcut = SingleActivator(
   control: true,
 );
 
-/// Éditeur de note (S03) : saisie sans champ titre, mode lecture, barres
-/// masquées par défaut (mode zen).
+/// Éditeur de note (S03) : saisie sans champ titre, mode lecture rendu en
+/// Markdown, barres masquées à l'ouverture et pendant la saisie.
 ///
 /// La note est enregistrée à la fermeture et au passage en arrière-plan. Le
 /// brouillon automatique (§8.2) reste à faire.
@@ -252,12 +253,6 @@ class _EditorScreenState extends State<EditorScreen> {
               onTap: () => showComingSoon(this.context),
               child: Text(l10n.editorShare),
             ),
-            CheckedPopupMenuItem(
-              key: const Key('editor-zen-toggle'),
-              checked: _bars.zenMode,
-              onTap: () => _bars.setZenMode(!_bars.zenMode),
-              child: Text(l10n.editorZenMode),
-            ),
           ],
         ),
       ],
@@ -267,8 +262,7 @@ class _EditorScreenState extends State<EditorScreen> {
   Widget _buildBody(AppLocalizations l10n) {
     final style = Theme.of(context).textTheme.bodyLarge;
     final Widget content = _reading
-        // TODO: rendu Markdown (flutter_markdown_plus, Annexe C.4).
-        ? SelectableText(_text.text, style: style)
+        ? NoteMarkdown(key: const Key('editor-markdown'), text: _text.text)
         : TextField(
             key: const Key('editor-text'),
             controller: _text,
