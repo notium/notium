@@ -1,0 +1,186 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Notium';
+
+  @override
+  String get onboardingPage1Title => 'Focus on what matters';
+
+  @override
+  String get onboardingPage1Body =>
+      'Notium is a simple, private notebook: your ideas, nothing else.';
+
+  @override
+  String get onboardingPage2Title => 'Free of distractions';
+
+  @override
+  String get onboardingPage2Body =>
+      'The app opens on a blank page. Just write.';
+
+  @override
+  String get onboardingPage3Title => 'Your notes are yours';
+
+  @override
+  String get onboardingPage3Body =>
+      'Your notes are stored as text. Sync them with the service of your choice.';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingStart => 'Get started';
+
+  @override
+  String get editorHint => 'Write here. Double-tap to show the tools.';
+
+  @override
+  String get editorSave => 'Done';
+
+  @override
+  String get editorClose => 'Close';
+
+  @override
+  String get editorReadMode => 'Read';
+
+  @override
+  String get editorEditMode => 'Edit';
+
+  @override
+  String get editorDelete => 'Delete';
+
+  @override
+  String get editorDeleteConfirmTitle => 'Delete this note?';
+
+  @override
+  String get editorAddImage => 'Add an image';
+
+  @override
+  String get editorMoveNote => 'Move to a folder';
+
+  @override
+  String get editorMoreActions => 'More actions';
+
+  @override
+  String get editorUndoChanges => 'Discard changes';
+
+  @override
+  String get editorShare => 'Share';
+
+  @override
+  String get editorZenMode => 'Zen mode';
+
+  @override
+  String get editorToggleBars => 'Show or hide the tools';
+
+  @override
+  String get notesTitle => 'All notes';
+
+  @override
+  String get notesEmpty => 'No notes yet.\nTap + to write your first one.';
+
+  @override
+  String get notesNew => 'New note';
+
+  @override
+  String get notesNewChecklist => 'New checklist';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get searchHint => 'Search notes';
+
+  @override
+  String get foldersTitle => 'Folders';
+
+  @override
+  String get foldersEmpty => 'No folders.';
+
+  @override
+  String get tagsTitle => 'Tags';
+
+  @override
+  String get tagsEmpty => 'No tags. Write #keyword in a note to create one.';
+
+  @override
+  String get trashTitle => 'Trash';
+
+  @override
+  String get trashEmpty =>
+      'The trash is empty.\nDeleted notes stay here for 30 days.';
+
+  @override
+  String get drawerSetupSync => 'Set up backup and sync';
+
+  @override
+  String get drawerReportProblem => 'Report a problem';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsDisplay => 'Display';
+
+  @override
+  String get settingsHomeScreen => 'Home screen';
+
+  @override
+  String get homeScreenNewNote => 'New note';
+
+  @override
+  String get homeScreenNotes => 'Notes list';
+
+  @override
+  String get homeScreenFolders => 'Folders list';
+
+  @override
+  String get settingsNotes => 'Notes';
+
+  @override
+  String get settingsDefaultFolder => 'Folder for new notes';
+
+  @override
+  String get settingsRootFolder => 'Main folder';
+
+  @override
+  String get settingsAuthor => 'Author';
+
+  @override
+  String get settingsAuthorName => 'Name';
+
+  @override
+  String get settingsAuthorEmail => 'Email address';
+
+  @override
+  String get settingsSync => 'Backup and sync';
+
+  @override
+  String get settingsSyncNotConfigured => 'Not set up';
+
+  @override
+  String get settingsVersion => 'Version';
+
+  @override
+  String get settingsLicenses => 'Licenses';
+
+  @override
+  String get settingsLogs => 'Logs';
+
+  @override
+  String get syncSetupTitle => 'Backup and sync';
+
+  @override
+  String get comingSoon => 'Coming soon.';
+}

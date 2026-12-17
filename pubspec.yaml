@@ -1,0 +1,42 @@
+name: notium
+description: "Notium : prise de notes simple, en Markdown, synchronisée."
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+  flutter: 3.50.3
+
+# Dépendances : liste validée de la spécification (Annexe C.4, D-42).
+# Toute nouvelle dépendance doit être inscrite dans SBOM.csv et licenses/
+# (contrôlé par test/sbom_test.dart).
+dependencies:
+  flutter:
+    sdk: flutter
+  intl: any
+  material_ui: ^1.1.0
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  yaml: ^3.1.3
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  # Polices nommées par rôle (spécification §5.4, D-43).
+  fonts:
+    - family: AppText
+      fonts:
+        - asset: fonts/text/app-text-regular.ttf
+        - asset: fonts/text/app-text-italic.ttf
+          style: italic
+    - family: AppCode
+      fonts:
+        - asset: fonts/code/app-code-regular.ttf
+        - asset: fonts/code/app-code-italic.ttf
+          style: italic

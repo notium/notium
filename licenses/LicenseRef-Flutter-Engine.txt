@@ -1,0 +1,23 @@
+Moteur Flutter (paquet sky_engine)
+
+Le moteur Flutter embarqué dans l'application regroupe de nombreuses
+bibliothèques tierces, chacune sous sa propre licence (BSD, MIT, Apache-2.0,
+zlib, licence ICU / Unicode, FreeType, etc.).
+
+Le texte complet de ces licences et toutes les mentions de droits d'auteur
+correspondantes sont :
+- livrés dans le paquet sky_engine du SDK Flutter, fichier
+  bin/cache/pkg/sky_engine/LICENSE (environ 1,3 Mo) ;
+- embarqués automatiquement dans chaque construction de l'application
+  (fichier NOTICES des ressources Flutter) ;
+- affichés dans l'application, écran « Licences » des réglages.
+
+Ce fichier ne recopie pas ce texte : il varie à chaque version de Flutter
+et il est déjà distribué avec l'application.
+
+
+=============================================================
+Droits d'auteur des dépendances sous cette licence
+=============================================================
+
+sky_engine, version 3.50.3 : mentions de chaque bibliothèque du moteur dans le fichier LICENSE du paquet sky_engine (voir le texte ci-dessus)

@@ -1,0 +1,231 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Notium",
+  "@appTitle": {
+    "description": "Nom de l'application"
+  },
+  "onboardingPage1Title": "Concentrez-vous sur l'essentiel",
+  "@onboardingPage1Title": {
+    "description": "Présentation, page 1"
+  },
+  "onboardingPage1Body": "Notium est un carnet de notes simple et privé : vos idées, rien d'autre.",
+  "@onboardingPage1Body": {
+    "description": "Présentation, page 1"
+  },
+  "onboardingPage2Title": "Sans distraction",
+  "@onboardingPage2Title": {
+    "description": "Présentation, page 2"
+  },
+  "onboardingPage2Body": "L'application s'ouvre sur une page blanche. Écrivez, c'est tout.",
+  "@onboardingPage2Body": {
+    "description": "Présentation, page 2"
+  },
+  "onboardingPage3Title": "Vos notes vous appartiennent",
+  "@onboardingPage3Title": {
+    "description": "Présentation, page 3 (ne doit pas contenir le mot Git, CA-S02-2)"
+  },
+  "onboardingPage3Body": "Vos notes sont stockées en texte. Synchronisez-les avec le service de votre choix.",
+  "@onboardingPage3Body": {
+    "description": "Présentation, page 3 (D-24 ; ne doit pas contenir le mot Git)"
+  },
+  "onboardingSkip": "Passer",
+  "@onboardingSkip": {
+    "description": "Bouton de la présentation"
+  },
+  "onboardingNext": "Suivant",
+  "@onboardingNext": {
+    "description": "Bouton de la présentation"
+  },
+  "onboardingStart": "Commencer",
+  "@onboardingStart": {
+    "description": "Bouton de la dernière page"
+  },
+  "editorHint": "Écrivez ici. Double-tapez pour afficher les outils.",
+  "@editorHint": {
+    "description": "Invite de la zone de saisie (formulation provisoire, S03)"
+  },
+  "editorSave": "Valider",
+  "@editorSave": {
+    "description": "Bouton ✓ de l'éditeur"
+  },
+  "editorClose": "Fermer",
+  "@editorClose": {
+    "description": "Bouton ✕ de l'éditeur"
+  },
+  "editorReadMode": "Lecture",
+  "@editorReadMode": {
+    "description": "Bascule vers le mode lecture"
+  },
+  "editorEditMode": "Saisie",
+  "@editorEditMode": {
+    "description": "Bascule vers le mode saisie"
+  },
+  "editorDelete": "Supprimer",
+  "@editorDelete": {
+    "description": "Supprimer la note"
+  },
+  "editorDeleteConfirmTitle": "Supprimer cette note ?",
+  "@editorDeleteConfirmTitle": {
+    "description": "Confirmation de suppression"
+  },
+  "editorAddImage": "Ajouter une image",
+  "@editorAddImage": {
+    "description": "Barre du bas"
+  },
+  "editorMoveNote": "Déplacer vers un dossier",
+  "@editorMoveNote": {
+    "description": "Barre du bas"
+  },
+  "editorMoreActions": "Plus d'actions",
+  "@editorMoreActions": {
+    "description": "Menu ⋮"
+  },
+  "editorUndoChanges": "Annuler les modifications",
+  "@editorUndoChanges": {
+    "description": "Menu ⋮"
+  },
+  "editorShare": "Partager",
+  "@editorShare": {
+    "description": "Menu ⋮"
+  },
+  "editorZenMode": "Mode zen",
+  "@editorZenMode": {
+    "description": "Menu ⋮ : masque les barres pendant la saisie"
+  },
+  "editorToggleBars": "Afficher ou masquer les outils",
+  "@editorToggleBars": {
+    "description": "Libellé d'accessibilité du raccourci Ctrl + ."
+  },
+  "notesTitle": "Toutes les notes",
+  "@notesTitle": {
+    "description": "Titre de la liste des notes"
+  },
+  "notesEmpty": "Aucune note pour l'instant.\nTouchez + pour écrire la première.",
+  "@notesEmpty": {
+    "description": "Liste vide"
+  },
+  "notesNew": "Nouvelle note",
+  "@notesNew": {
+    "description": "Bouton +"
+  },
+  "notesNewChecklist": "Nouvelle liste de tâches",
+  "@notesNewChecklist": {
+    "description": "Barre du bas de la liste"
+  },
+  "search": "Rechercher",
+  "@search": {
+    "description": "Recherche"
+  },
+  "searchHint": "Rechercher dans les notes",
+  "@searchHint": {
+    "description": "Champ de recherche"
+  },
+  "foldersTitle": "Dossiers",
+  "@foldersTitle": {
+    "description": "Titre"
+  },
+  "foldersEmpty": "Aucun dossier.",
+  "@foldersEmpty": {
+    "description": "Liste vide"
+  },
+  "tagsTitle": "Tags",
+  "@tagsTitle": {
+    "description": "Titre"
+  },
+  "tagsEmpty": "Aucun tag. Écrivez #motclé dans une note pour en créer un.",
+  "@tagsEmpty": {
+    "description": "Liste vide"
+  },
+  "trashTitle": "Corbeille",
+  "@trashTitle": {
+    "description": "Titre"
+  },
+  "trashEmpty": "La corbeille est vide.\nLes notes supprimées y restent 30 jours.",
+  "@trashEmpty": {
+    "description": "Liste vide"
+  },
+  "drawerSetupSync": "Configurer la sauvegarde et la synchronisation",
+  "@drawerSetupSync": {
+    "description": "Menu latéral"
+  },
+  "drawerReportProblem": "Signaler un problème",
+  "@drawerReportProblem": {
+    "description": "Menu latéral"
+  },
+  "settingsTitle": "Réglages",
+  "@settingsTitle": {
+    "description": "Titre"
+  },
+  "settingsDisplay": "Affichage",
+  "@settingsDisplay": {
+    "description": "Section"
+  },
+  "settingsHomeScreen": "Écran d'accueil",
+  "@settingsHomeScreen": {
+    "description": "Réglage"
+  },
+  "homeScreenNewNote": "Nouvelle note",
+  "@homeScreenNewNote": {
+    "description": "Valeur de l'écran d'accueil"
+  },
+  "homeScreenNotes": "Liste des notes",
+  "@homeScreenNotes": {
+    "description": "Valeur de l'écran d'accueil"
+  },
+  "homeScreenFolders": "Liste des dossiers",
+  "@homeScreenFolders": {
+    "description": "Valeur de l'écran d'accueil"
+  },
+  "settingsNotes": "Notes",
+  "@settingsNotes": {
+    "description": "Section"
+  },
+  "settingsDefaultFolder": "Dossier des nouvelles notes",
+  "@settingsDefaultFolder": {
+    "description": "Réglage"
+  },
+  "settingsRootFolder": "Dossier principal",
+  "@settingsRootFolder": {
+    "description": "Valeur par défaut"
+  },
+  "settingsAuthor": "Auteur",
+  "@settingsAuthor": {
+    "description": "Section"
+  },
+  "settingsAuthorName": "Nom",
+  "@settingsAuthorName": {
+    "description": "Réglage"
+  },
+  "settingsAuthorEmail": "Adresse e-mail",
+  "@settingsAuthorEmail": {
+    "description": "Réglage"
+  },
+  "settingsSync": "Sauvegarde et synchronisation",
+  "@settingsSync": {
+    "description": "Section"
+  },
+  "settingsSyncNotConfigured": "Non configurée",
+  "@settingsSyncNotConfigured": {
+    "description": "État"
+  },
+  "settingsVersion": "Version",
+  "@settingsVersion": {
+    "description": "Réglage"
+  },
+  "settingsLicenses": "Licences",
+  "@settingsLicenses": {
+    "description": "Écran des licences"
+  },
+  "settingsLogs": "Journaux",
+  "@settingsLogs": {
+    "description": "Réglage"
+  },
+  "syncSetupTitle": "Sauvegarde et synchronisation",
+  "@syncSetupTitle": {
+    "description": "Titre de l'assistant (S13)"
+  },
+  "comingSoon": "Bientôt disponible.",
+  "@comingSoon": {
+    "description": "Fonction pas encore disponible"
+  }
+}
