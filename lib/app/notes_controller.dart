@@ -34,6 +34,9 @@ class NotesController extends ChangeNotifier {
   bool _disposed = false;
 
   List<Note> notes = const [];
+
+  /// Notes de la corbeille, la plus récemment supprimée en premier (S16).
+  List<Note> trash = const [];
   SyncStatus syncStatus = SyncStatus.idle;
 
   /// Cause du dernier échec, montrée seulement dans l'assistant S13.
@@ -61,6 +64,7 @@ class NotesController extends ChangeNotifier {
 
   Future<void> _reload() async {
     notes = await _store.list();
+    trash = await _store.listTrash();
     _notify();
   }
 

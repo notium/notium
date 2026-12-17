@@ -37,13 +37,20 @@ class NoteStore {
 
   Future<void> update(String path, String text) => _writeAtomically(path, text);
 
+  /// Hidden folder that holds deleted notes (spec §8.1).
+  static const trashFolder = '.trash';
+
   /// Moves a note to the hidden `.trash` folder, where it keeps its folder and
   /// name (spec §8.1), and returns its new path.
-  Future<String> moveToTrash(String path) async {
-    final trashed = p.posix.join('.trash', path);
+  ///
+  /// The file's modification time becomes the deletion time, so that the trash
+  /// can show it. Prototype only: the spec stores it in the note's metadata.
+  Future<String> moveToTrash(String path, {DateTime? now}) async {
+    final trashed = p.posix.join(trashFolder, path);
     final target = File(_absolute(trashed));
     await target.parent.create(recursive: true);
     await File(_absolute(path)).rename(target.path);
+    await target.setLastModified(now ?? DateTime.now());
     return trashed;
   }
 
@@ -60,15 +67,29 @@ class NoteStore {
     return notes;
   }
 
-  Future<void> _collect(Directory dir, List<Note> into) async {
+  /// Notes in the trash, most recently deleted first. Each [Note.path] is the
+  /// note's original path (without `.trash/`), and [Note.modified] is the
+  /// deletion time.
+  Future<List<Note>> listTrash() async {
+    final trash = Directory(_absolute(trashFolder));
+    if (!await trash.exists()) return const [];
+    final notes = <Note>[];
+    await _collect(trash, notes, base: trash.path);
+    notes.sort((a, b) => b.modified.compareTo(a.modified));
+    return notes;
+  }
+
+  Future<void> _collect(Directory dir, List<Note> into, {String? base}) async {
     await for (final entity in dir.list(followLinks: false)) {
       if (p.basename(entity.path).startsWith('.')) continue;
       if (entity is Directory) {
-        await _collect(entity, into);
+        await _collect(entity, into, base: base);
       } else if (entity is File && p.extension(entity.path) == '.md') {
         into.add(
           Note(
-            path: p.split(p.relative(entity.path, from: root.path)).join('/'),
+            path: p
+                .split(p.relative(entity.path, from: base ?? root.path))
+                .join('/'),
             modified: await entity.lastModified(),
             text: await entity.readAsString(),
           ),

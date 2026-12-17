@@ -84,6 +84,38 @@ void main() {
     },
   );
 
+  test('bug du 17/12/2026 : supprimer toutes les notes garde la '
+      'synchronisation configurée', () async {
+    await notes.connect(address);
+    final a = (await notes.save('un'))!;
+    final b = (await notes.save('deux'))!;
+    await notes.moveToTrash(a);
+    await notes.moveToTrash(b);
+    // Laisse finir les synchronisations lancées par chaque opération.
+    await pumpEventQueue(times: 500);
+    expect(notes.syncStatus, SyncStatus.idle);
+
+    expect(notes.notes, isEmpty);
+    expect(notes.syncConfigured, isTrue);
+    expect(settings.syncAddress, address.url);
+    expect(settings.syncHostKey, 'hote');
+
+    final before = git.remotes.length;
+    await notes.sync();
+    expect(git.remotes, hasLength(before + 1));
+    expect(git.remotes.last.address.url, address.url);
+  });
+
+  test(
+    'bug du 17/12/2026 : une note supprimée apparaît dans la corbeille',
+    () async {
+      final path = (await notes.save('à jeter'))!;
+      await notes.moveToTrash(path);
+      expect(notes.trash.map((n) => n.path), [path]);
+      expect(notes.trash.single.text, 'à jeter');
+    },
+  );
+
   test('CA-S14-1 : un conflit est signalé', () async {
     await notes.connect(address);
     git.result = const SyncResult(SyncOutcome.conflict);

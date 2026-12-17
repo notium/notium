@@ -88,6 +88,23 @@ void main() {
       },
     );
 
+    test('bug 2026-12-17: the trash lists deleted notes with their original '
+        'path and deletion time', () async {
+      final path = (await store.create('à jeter', folder: 'idées'))!;
+      final deleted = DateTime(2026, 12, 17, 21, 30);
+      final trashed = await store.moveToTrash(path, now: deleted);
+      expect(trashed, '.trash/$path');
+      expect(await store.list(), isEmpty);
+      final trash = await store.listTrash();
+      expect(trash.map((n) => n.path), [path]);
+      expect(trash.single.text, 'à jeter');
+      expect(trash.single.modified, deleted);
+    });
+
+    test('an empty trash lists nothing', () async {
+      expect(await store.listTrash(), isEmpty);
+    });
+
     test('refuses a path outside the notes folder', () {
       expect(() => store.update('../x.md', 'x'), throwsArgumentError);
     });

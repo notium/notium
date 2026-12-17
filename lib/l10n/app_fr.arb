@@ -287,5 +287,17 @@
   "syncUnsupportedFormat": "Ce dépôt utilise le format SHA-256, que Notium ne sait pas encore synchroniser. Créez un dépôt au format SHA-1.",
   "@syncUnsupportedFormat": {
     "description": "Assistant S13 (essai S1)"
+  },
+  "trashDeletedOn": "Supprimée le {date} · {days, plural, =0{supprimée définitivement au prochain démarrage} =1{encore 1 jour} other{encore {days} jours}}",
+  "@trashDeletedOn": {
+    "description": "Corbeille : date de suppression et jours restants avant la purge (S16)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

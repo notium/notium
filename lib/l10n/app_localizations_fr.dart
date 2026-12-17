@@ -240,4 +240,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get syncUnsupportedFormat =>
       'Ce dépôt utilise le format SHA-256, que Notium ne sait pas encore synchroniser. Créez un dépôt au format SHA-1.';
+
+  @override
+  String trashDeletedOn(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'encore $days jours',
+      one: 'encore 1 jour',
+      zero: 'supprimée définitivement au prochain démarrage',
+    );
+    return 'Supprimée le $date · $_temp0';
+  }
 }

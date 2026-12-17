@@ -96,7 +96,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
           ),
         ],
       ),
-      drawer: AppDrawer(syncConfigured: controller.syncConfigured),
+      drawer: const AppDrawer(),
       body: notes.isEmpty
           ? EmptyState(
               icon: Icons.edit_note,

@@ -526,6 +526,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ce dépôt utilise le format SHA-256, que Notium ne sait pas encore synchroniser. Créez un dépôt au format SHA-1.'**
   String get syncUnsupportedFormat;
+
+  /// Corbeille : date de suppression et jours restants avant la purge (S16)
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimée le {date} · {days, plural, =0{supprimée définitivement au prochain démarrage} =1{encore 1 jour} other{encore {days} jours}}'**
+  String trashDeletedOn(String date, int days);
 }
 
 class _AppLocalizationsDelegate

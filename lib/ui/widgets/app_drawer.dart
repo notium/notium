@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -7,15 +8,14 @@ import 'coming_soon.dart';
 
 /// Menu latéral (S10).
 class AppDrawer extends StatelessWidget {
-  const AppDrawer({super.key, this.syncConfigured = false});
-
-  /// L'entrée de configuration n'apparaît que si aucun service de
-  /// synchronisation n'est configuré (CA-S10-1). Branché sur la couche Git
-  /// plus tard.
-  final bool syncConfigured;
+  const AppDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // L'entrée de configuration n'apparaît que si aucun service de
+    // synchronisation n'est configuré (CA-S10-1). L'état est lu ici, et non
+    // passé par l'écran, pour être le même depuis tous les écrans.
+    final syncConfigured = NotesScope.of(context).syncConfigured;
     final l10n = AppLocalizations.of(context);
     final current = ModalRoute.of(context)?.settings.name;
 

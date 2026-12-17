@@ -81,8 +81,11 @@ class SettingsScreen extends StatelessWidget {
           ),
           _Section(l10n.settingsSync),
           ListTile(
+            key: const Key('settings-sync'),
             title: Text(l10n.settingsSync),
-            subtitle: Text(l10n.settingsSyncNotConfigured),
+            subtitle: Text(
+              settings.syncAddress ?? l10n.settingsSyncNotConfigured,
+            ),
             onTap: () => Navigator.of(context).pushNamed(Routes.syncSetup),
           ),
           const Divider(),

@@ -43,6 +43,11 @@ class FakeNotesController extends NotesController {
 
   @override
   Future<void> moveToTrash(String path) async {
+    trash = [
+      for (final note in notes)
+        if (note.path == path) _note(path, note.text),
+      ...trash,
+    ];
     notes = [
       for (final note in notes)
         if (note.path != path) note,
