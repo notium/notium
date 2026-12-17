@@ -14,7 +14,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Le dépôt utilise des empreintes SHA-256, qu'actions/checkout ne sait
+      # pas récupérer par empreinte : clone direct (git détecte le format).
+      - name: Checkout
+        run: |
+          git clone --no-checkout --filter=blob:none \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --no-tags origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          git log -1 --format='%H %s'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.3
