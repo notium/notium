@@ -2,4 +2,8 @@
 <!-- Écran de démarrage (S01) : fond uni #303030, sans flash blanc. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/notium_background" />
+    <!-- Logo centré (S01), copié de logos/android/ (§5.3). -->
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/splash_icon" />
+    </item>
 </layer-list>
