@@ -1,0 +1,360 @@
+// Enregistrement vocal dans une note, demandé par Bertrand le 18/12/2026 :
+// bouton à droite de l'image, enregistrement sans rester appuyé, pause,
+// suppression ou arrêt qui l'ajoute à la note ; lecture et pause dans la vue.
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:notium/app/voice.dart';
+import 'package:notium/core/audio/ogg_opus_writer.dart';
+import 'package:notium/ui/screens/editor_screen.dart';
+
+import '../fakes.dart';
+import 'helpers.dart';
+
+class _FakeRecorder implements VoiceRecorder {
+  final calls = <String>[];
+  bool allowed = true;
+  File? file;
+
+  bool available = true;
+
+  @override
+  String get extension => '.ogg';
+
+  @override
+  Future<bool> isAvailable() async => available;
+
+  @override
+  Future<bool> requestPermission() async => allowed;
+
+  @override
+  Future<void> start(File file) async {
+    calls.add('start');
+    this.file = file..writeAsStringSync('mp3');
+  }
+
+  @override
+  Future<void> pause() async => calls.add('pause');
+
+  @override
+  Future<void> resume() async => calls.add('resume');
+
+  @override
+  Future<void> stop() async => calls.add('stop');
+
+  @override
+  Future<void> cancel() async {
+    calls.add('cancel');
+    if (file?.existsSync() ?? false) file!.deleteSync();
+  }
+}
+
+String _clock(Duration d) =>
+    '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// Lecteur simulé : note les appels ; le test fait avancer la position et
+/// annonce la fin de lecture.
+class _FakePlayer implements VoicePlayer {
+  final calls = <String>[];
+  final _states = StreamController<VoicePlayback>.broadcast();
+  Duration position = Duration.zero;
+  bool playing = false;
+
+  @override
+  Stream<VoicePlayback> get playback => _states.stream;
+
+  void emit({bool completed = false}) => _states.add(
+    VoicePlayback(
+      playing: playing,
+      position: position,
+      duration: const Duration(seconds: 30),
+      completed: completed,
+    ),
+  );
+
+  /// Lecture allée jusqu'au bout.
+  void finish() {
+    playing = false;
+    position = Duration.zero;
+    emit(completed: true);
+  }
+
+  @override
+  Future<void> play(File file, {Duration from = Duration.zero}) async {
+    calls.add('play ${file.path.split('/').last} ${_clock(from)}');
+    position = from;
+    playing = true;
+    emit();
+  }
+
+  @override
+  Future<void> pause() async {
+    calls.add('pause');
+    playing = false;
+    emit();
+  }
+
+  @override
+  Future<void> resume() async {
+    calls.add('resume');
+    playing = true;
+    emit();
+  }
+
+  @override
+  Future<void> seek(Duration to) async {
+    calls.add('seek ${_clock(to)}');
+    position = to;
+    emit();
+  }
+
+  @override
+  Future<void> dispose() async => _states.close();
+}
+
+const _line =
+    '{{Voice}}({{notium_voice}}/2026/12/18/20261218_204517_123456.ogg)\n';
+final _text = find.byKey(const Key('editor-text'));
+String _fieldText(WidgetTester tester) =>
+    tester.widget<TextField>(_text).controller!.text;
+
+void main() {
+  late Directory root;
+  late _FakeRecorder recorder;
+  late _FakePlayer player;
+  setUp(() {
+    root = Directory.systemTemp.createTempSync('notium_ui_voice');
+    recorder = _FakeRecorder();
+    player = _FakePlayer();
+  });
+  tearDown(() => root.deleteSync(recursive: true));
+
+  VoiceServices services() =>
+      VoiceServices(recorder: () => recorder, player: () => player);
+
+  Future<FakeNotesController> record(
+    WidgetTester tester, {
+    String text = 'Idée',
+  }) async {
+    final notes = await pumpScreen(
+      tester,
+      EditorScreen(initialText: text, voice: services()),
+    );
+    notes.voiceRoot = root;
+    await tapBelowEditorText(tester);
+    // À droite du bouton d'image.
+    final image = tester.getCenter(find.byTooltip(fr.editorAddImage));
+    final voice = tester.getCenter(find.byKey(const Key('editor-add-voice')));
+    expect(voice.dx, greaterThan(image.dx));
+    await tester.tap(find.byKey(const Key('editor-add-voice')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    return notes;
+  }
+
+  testWidgets('un appui lance l\'enregistrement ; pause, reprise, puis arrêt '
+      'qui l\'ajoute en fin de note et l\'enregistre avec elle', (
+    tester,
+  ) async {
+    final notes = await record(tester);
+    expect(recorder.calls, ['start']);
+    expect(find.text(fr.voiceRecording), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('voice-pause')));
+    await tester.pump();
+    expect(find.text(fr.voicePaused), findsOneWidget);
+    await tester.tap(find.byKey(const Key('voice-pause')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('voice-stop')));
+    await tester.pumpAndSettle();
+    expect(recorder.calls, ['start', 'pause', 'resume', 'stop']);
+    expect(_fieldText(tester), 'Idée\n$_line');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(notes.savedImages, [
+      '.notium_voice/2026/12/18/20261218_204517_123456.ogg',
+    ]);
+  });
+
+  testWidgets('supprimer avant d\'arrêter : rien n\'est ajouté', (
+    tester,
+  ) async {
+    await record(tester);
+    await tester.tap(find.byKey(const Key('voice-delete')));
+    await tester.pumpAndSettle();
+    expect(recorder.calls, ['start', 'cancel']);
+    expect(_fieldText(tester), 'Idée');
+    expect(recorder.file!.existsSync(), isFalse);
+  });
+
+  testWidgets('plateforme sans enregistrement : pas de bouton micro', (
+    tester,
+  ) async {
+    recorder.available = false;
+    await pumpScreen(tester, EditorScreen(voice: services()));
+    await tapBelowEditorText(tester);
+    expect(find.byKey(const Key('editor-add-voice')), findsNothing);
+    expect(find.byTooltip(fr.editorAddImage), findsOneWidget);
+  });
+
+  testWidgets('micro refusé : message, rien n\'est ajouté', (tester) async {
+    recorder.allowed = false;
+    await record(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(fr.voicePermissionDenied), findsOneWidget);
+    expect(recorder.calls, isEmpty);
+    expect(_fieldText(tester), 'Idée');
+  });
+
+  /// Écrit un enregistrement Ogg Opus de 30 s (paquets factices : seule la
+  /// durée compte ici) et ouvre la note en vue lecture.
+  Future<void> openReading(WidgetTester tester) async {
+    final file = File(
+      '${root.path}/.notium_voice/2026/12/18/20261218_204517_123456.ogg',
+    )..createSync(recursive: true);
+    await tester.runAsync(() async {
+      final writer = OggOpusWriter(file.openWrite(), preSkip: 312);
+      for (var i = 0; i < 1500; i++) {
+        writer.add(Uint8List.fromList([0xf8, 0xff, 0xfe]), 960);
+      }
+      await writer.close();
+    });
+    final notes = await pumpScreen(
+      tester,
+      EditorScreen(
+        path: 'n.md',
+        initialText: '# Titre\n\n$_line\nFin',
+        voice: services(),
+      ),
+      notes: [('n.md', '# Titre\n\n$_line\nFin')],
+    );
+    notes.voiceRoot = root;
+    await tapBelowEditorText(tester);
+    await tester.tap(find.byKey(const Key('editor-toggle-mode')));
+    await tester.pumpAndSettle();
+  }
+
+  String key(String what) =>
+      'voice-$what-${root.path}/.notium_voice/2026/12/18/'
+      '20261218_204517_123456.ogg';
+
+  testWidgets('en lecture : le lecteur remplace la ligne, lecture et pause', (
+    tester,
+  ) async {
+    await openReading(tester);
+    expect(find.text('Titre'), findsOneWidget);
+    expect(find.text('Fin'), findsOneWidget);
+    expect(find.textContaining('{{Voice}}'), findsNothing);
+    // Durée connue avant la lecture.
+    expect(find.text('0:00 / 0:30'), findsOneWidget);
+
+    final play = find.byIcon(Icons.play_arrow);
+    expect(play, findsOneWidget);
+    await tester.tap(play);
+    await tester.pump();
+    expect(find.byIcon(Icons.pause), findsOneWidget);
+    player
+      ..position = const Duration(seconds: 2)
+      ..emit();
+    await tester.pump();
+    expect(find.text('0:02 / 0:30'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.pause));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+    expect(player.calls, [
+      'play 20261218_204517_123456.ogg 0:00',
+      'pause',
+      'resume',
+    ]);
+  });
+
+  testWidgets(
+    'bug du 18/12/2026 : après une première lecture complète, play relit '
+    "l'enregistrement",
+    (tester) async {
+      await openReading(tester);
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      await tester.pump();
+      player.finish();
+      await tester.pump();
+      expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+      expect(find.text('0:00 / 0:30'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      await tester.pump();
+      expect(find.byIcon(Icons.pause), findsOneWidget);
+      expect(player.calls, [
+        'play 20261218_204517_123456.ogg 0:00',
+        'play 20261218_204517_123456.ogg 0:00',
+      ]);
+    },
+  );
+
+  testWidgets('reculer et avancer de 10 secondes, avant et pendant la '
+      'lecture (demande du 18/12/2026)', (tester) async {
+    await openReading(tester);
+    final back = find.byKey(ValueKey(key('back')));
+    final forward = find.byKey(ValueKey(key('forward')));
+    expect(find.byTooltip(fr.voiceBack), findsOneWidget);
+    expect(find.byTooltip(fr.voiceForward), findsOneWidget);
+
+    // Avant la lecture : la position choisie sert de départ.
+    await tester.tap(forward);
+    await tester.tap(forward);
+    await tester.pump();
+    expect(find.text('0:20 / 0:30'), findsOneWidget);
+    await tester.tap(back);
+    await tester.pump();
+    expect(find.text('0:10 / 0:30'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+
+    // Pendant la lecture : saut, borné au début et à la fin.
+    player
+      ..position = const Duration(seconds: 25)
+      ..emit();
+    await tester.pump();
+    await tester.tap(forward);
+    await tester.pump();
+    expect(find.text('0:30 / 0:30'), findsOneWidget);
+    player
+      ..position = const Duration(seconds: 4)
+      ..emit();
+    await tester.pump();
+    await tester.tap(back);
+    await tester.pump();
+    expect(player.calls, [
+      'play 20261218_204517_123456.ogg 0:10',
+      'seek 0:30',
+      'seek 0:00',
+    ]);
+  });
+
+  testWidgets('toucher la barre de lecture va au moment visé (demande du '
+      '18/12/2026)', (tester) async {
+    await openReading(tester);
+    final bar = find.byKey(ValueKey(key('seek')));
+    final rect = tester.getRect(bar);
+    // Les extrémités de la piste sont en retrait du bord du curseur.
+    final slider = tester.widget<Slider>(bar);
+    expect(slider.onChanged, isNotNull);
+
+    // Avant la lecture.
+    await tester.tapAt(Offset(rect.center.dx, rect.center.dy));
+    await tester.pump();
+    expect(find.text('0:15 / 0:30'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+    expect(player.calls.single, 'play 20261218_204517_123456.ogg 0:15');
+
+    // Pendant la lecture, vers la fin de la barre.
+    await tester.tapAt(Offset(rect.right - 1, rect.center.dy));
+    await tester.pump();
+    expect(player.calls.last, 'seek 0:30');
+  });
+}

@@ -731,5 +731,57 @@
   "conflictFailed": "La résolution a échoué. Vos choix sont conservés : réessayez.",
   "@conflictFailed": {
     "description": "Écran de conflit (S14)"
+  },
+  "editorAddVoice": "Enregistrer un message vocal",
+  "@editorAddVoice": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceRecording": "Enregistrement en cours",
+  "@voiceRecording": {
+    "description": "Enregistrement vocal"
+  },
+  "voicePaused": "En pause",
+  "@voicePaused": {
+    "description": "Enregistrement vocal"
+  },
+  "voicePause": "Pause",
+  "@voicePause": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceResume": "Reprendre",
+  "@voiceResume": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceDelete": "Supprimer l'enregistrement",
+  "@voiceDelete": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceStop": "Arrêter et ajouter à la note",
+  "@voiceStop": {
+    "description": "Enregistrement vocal"
+  },
+  "voicePlay": "Écouter",
+  "@voicePlay": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceNotFound": "Enregistrement introuvable",
+  "@voiceNotFound": {
+    "description": "Enregistrement vocal"
+  },
+  "voicePermissionDenied": "Notium n'a pas accès au micro.",
+  "@voicePermissionDenied": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceFailed": "L'enregistrement a échoué.",
+  "@voiceFailed": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceBack": "Reculer de 10 secondes",
+  "@voiceBack": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceForward": "Avancer de 10 secondes",
+  "@voiceForward": {
+    "description": "Enregistrement vocal"
   }
 }

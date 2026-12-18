@@ -153,4 +153,31 @@ void main() {
     expect(await notes.purgeTrash(), 0);
     expect(git.commits, isEmpty);
   });
+
+  test('les enregistrements vocaux d\'une note purgée partent avec elle, '
+      'sauf s\'ils servent encore (18/12/2026)', () async {
+    root.createSync(recursive: true);
+    File voice(String name) =>
+        File('${root.path}/.notium_voice/2026/11/01/$name')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(name);
+    final alone = voice('seul.ogg');
+    final shared = voice('commun.ogg');
+    trashed(
+      'a.md',
+      '{{Voice}}({{notium_voice}}/2026/11/01/seul.ogg)\n'
+          '{{Voice}}({{notium_voice}}/2026/11/01/commun.ogg)\n',
+      deletedAt,
+    );
+    trashed(
+      'b.md',
+      '{{Voice}}({{notium_voice}}/2026/11/01/commun.ogg)\n',
+      deletedAt.add(const Duration(days: 20)),
+    );
+    now = deletedAt.add(const Duration(days: 31));
+    await launch();
+    expect(alone.existsSync(), isFalse);
+    expect(shared.existsSync(), isTrue);
+    expect(git.commits.single, contains('.notium_voice/2026/11/01/seul.ogg'));
+  });
 }

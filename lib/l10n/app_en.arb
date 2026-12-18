@@ -165,5 +165,18 @@
   "conflictApply": "Apply",
   "conflictChanged": "The notes changed again in the meantime. Choose again.",
   "conflictNone": "No more conflicting notes.",
-  "conflictFailed": "Applying the choices failed. They are kept: try again."
+  "conflictFailed": "Applying the choices failed. They are kept: try again.",
+  "editorAddVoice": "Record a voice message",
+  "voiceRecording": "Recording",
+  "voicePaused": "Paused",
+  "voicePause": "Pause",
+  "voiceResume": "Resume",
+  "voiceDelete": "Delete the recording",
+  "voiceStop": "Stop and add to the note",
+  "voicePlay": "Play",
+  "voiceNotFound": "Recording not found",
+  "voicePermissionDenied": "Notium has no access to the microphone.",
+  "voiceFailed": "The recording failed.",
+  "voiceBack": "Back 10 seconds",
+  "voiceForward": "Forward 10 seconds"
 }

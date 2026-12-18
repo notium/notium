@@ -59,12 +59,12 @@ void main() {
     expect(picking.calls, [false], reason: 'pas d\'appareil photo sur PC');
     expect(
       _fieldText(tester),
-      'Souvenir\n![Image]({{notium_img}}/2026/12/vacances.jpg)\n',
+      'Souvenir\n![Image]({{notium_img}}/2026/12/18/vacances.jpg)\n',
     );
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(notes.savedImages, ['.notium_img/2026/12/vacances.jpg']);
+    expect(notes.savedImages, ['.notium_img/2026/12/18/vacances.jpg']);
     expect(notes.discardedImages, isEmpty);
   });
 
@@ -79,7 +79,7 @@ void main() {
     expect(picking.calls, [true]);
     expect(
       _fieldText(tester),
-      '![Image]({{notium_img}}/2026/12/photo.jpg)\n',
+      '![Image]({{notium_img}}/2026/12/18/photo.jpg)\n',
       reason: 'note vide : la ligne seule',
     );
   });
@@ -111,7 +111,7 @@ void main() {
     await tester.tap(find.text(fr.editorUndoChanges));
     await tester.pumpAndSettle();
     expect(_fieldText(tester), 'Texte');
-    expect(notes.discardedImages, ['.notium_img/2026/12/a.png']);
+    expect(notes.discardedImages, ['.notium_img/2026/12/18/a.png']);
   });
 
   group('mode lecture', () {

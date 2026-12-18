@@ -23,11 +23,27 @@ tool/run_prototype_test.sh   # scénario complet dans la vraie application (Linu
 flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Android)
 
 # Construction avec la version affichée dans les réglages
-flutter build apk --dart-define=NOTIUM_VERSION=0.4.0
-flutter build linux --dart-define=NOTIUM_VERSION=0.4.0
+flutter build apk --dart-define=NOTIUM_VERSION=1.0.0
+flutter build linux --dart-define=NOTIUM_VERSION=1.0.0
 build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le dock (Linux)
-flutter build windows --dart-define=NOTIUM_VERSION=0.4.0
+flutter build windows --dart-define=NOTIUM_VERSION=1.0.0
 ```
+
+## Signature Android
+
+Les versions publiées sont signées avec la clé de release, décrite dans
+`android/key.properties` (ignoré par git, comme les fichiers `.jks`) :
+
+```properties
+storeFile=/chemin/vers/notium-release.jks
+storePassword=…
+keyAlias=notium
+keyPassword=…
+```
+
+Sans ce fichier (CI, développement), `flutter build apk` signe avec la clé
+de debug. Gardez une copie de la clé et de ses mots de passe hors de la
+machine : sans elles, une version installée ne peut plus être mise à jour.
 
 ## Organisation du dépôt
 

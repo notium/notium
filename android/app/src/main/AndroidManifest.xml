@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Synchronisation des notes (§7.3). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Enregistrements vocaux dans les notes (demande du 18/12/2026). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Le micro reste facultatif : sans lui, le bouton échoue proprement. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
         android:label="Notium"
         android:allowBackup="false"

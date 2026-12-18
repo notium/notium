@@ -3,5 +3,5 @@
 /// (spécification, Annexe C.4).
 const appVersion = String.fromEnvironment(
   'NOTIUM_VERSION',
-  defaultValue: '0.4.0-dev',
+  defaultValue: '1.0.0-dev',
 );

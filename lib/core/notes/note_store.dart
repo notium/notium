@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 
 import 'note_filename.dart';
 import 'note_images.dart';
+import 'note_voices.dart';
 
 /// A note as listed on screen. The `.md` file stays the source of truth (D-06).
 class Note {
@@ -58,10 +59,10 @@ class NoteStore {
   Future<String> read(String path) => File(_absolute(path)).readAsString();
 
   /// Copie l'image [source], sans la transformer, dans
-  /// `.notium_img/<année>/<mois>/` sous son nom d'origine, ou avec un suffixe
+  /// `.notium_img/AAAA/MM/JJ/` sous son nom d'origine, ou avec un suffixe
   /// `_1`, `_2`… si le nom est pris (§8.3, D-15). Rend son chemin relatif.
   Future<String> addImage(File source, {DateTime? now}) async {
-    final folder = NoteImages.monthFolder(now ?? DateTime.now());
+    final folder = NoteImages.dayFolder(now ?? DateTime.now());
     final directory = Directory(_absolute(folder));
     await directory.create(recursive: true);
     final name = NoteImages.freeName(directory, p.basename(source.path));
@@ -69,6 +70,25 @@ class NoteStore {
     await source.copy(_absolute(path));
     return path;
   }
+
+  /// Crée le dossier du jour sous `.notium_voice` et rend le chemin relatif
+  /// d'un nouvel enregistrement vocal, au nom daté UTC et libre, avec
+  /// l'extension [extension]. Le fichier lui-même est écrit par
+  /// l'enregistreur.
+  Future<String> newVoicePath(String extension, {DateTime? now}) async {
+    final when = now ?? DateTime.now();
+    final folder = NoteVoices.dayFolder(when);
+    final directory = Directory(_absolute(folder));
+    await directory.create(recursive: true);
+    final name = _filenames.next(
+      exists: (n) => File(p.join(directory.path, n)).existsSync(),
+      extension: extension,
+    );
+    return p.posix.join(folder, name);
+  }
+
+  /// Chemin absolu d'un fichier du dépôt.
+  String absolute(String path) => _absolute(path);
 
   /// Supprime une image copiée mais jamais enregistrée avec sa note.
   Future<void> discardImage(String path) async {

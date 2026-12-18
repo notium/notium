@@ -4,15 +4,21 @@ import 'package:path/path.dart' as p;
 
 /// Images des notes (spec §8.3, D-08, D-15), au format de notium-v1 :
 ///
-/// - fichiers copiés tels quels dans `.notium_img/<année>/<mois>/` à la
-///   racine du dépôt (mois sans zéro initial), sous leur nom d'origine ;
-/// - ligne `![Image]({{notium_img}}/<année>/<mois>/<nom>)` ajoutée en fin de
+/// - fichiers copiés tels quels dans `.notium_img/AAAA/MM/JJ/` à la racine
+///   du dépôt, sous leur nom d'origine ;
+/// - ligne `![Image]({{notium_img}}/AAAA/MM/JJ/<nom>)` ajoutée en fin de
 ///   note : le mot-clé est remplacé par le dossier des images à l'affichage,
 ///   si bien que l'image se retrouve quel que soit le dossier de la note.
 ///
-/// Valeurs relevées dans notium-v1 (`lib/settings.dart`, `lib/core/note.dart`,
-/// branche move-images-path-on-folder-change, commit 0426e78). Elles font
-/// partie du format des fichiers : ne pas les changer.
+/// Dossier, mot-clé et ligne Markdown relevés dans notium-v1
+/// (`lib/settings.dart`, `lib/core/note.dart`, branche
+/// move-images-path-on-folder-change, commit 0426e78) : ils font partie du
+/// format des fichiers, ne pas les changer. Seul le rangement des nouvelles
+/// images a changé : notium-v1 et Notium jusqu'à la 0.4 rangeaient par mois
+/// (`.notium_img/2026/3/`) ; depuis le 18/12/2026, à la demande de
+/// Bertrand, par jour, comme les enregistrements vocaux. Les images déjà
+/// rangées gardent leur chemin et s'affichent toujours : la note donne le
+/// chemin complet.
 abstract final class NoteImages {
   /// Dossier caché des images, à la racine du dépôt.
   static const folder = '.notium_img';
@@ -20,12 +26,17 @@ abstract final class NoteImages {
   /// Mot-clé de substitution écrit dans le chemin des images.
   static const keyword = '{{notium_img}}';
 
-  /// Chemin, relatif au dépôt, du dossier des images du mois de [now].
-  static String monthFolder(DateTime now) =>
-      p.posix.join(folder, '${now.year}', '${now.month}');
+  /// Chemin, relatif au dépôt, du dossier des images du jour de [now] :
+  /// `.notium_img/AAAA/MM/JJ`, comme `.notium_voice`.
+  static String dayFolder(DateTime now) => p.posix.join(
+    folder,
+    '${now.year}'.padLeft(4, '0'),
+    '${now.month}'.padLeft(2, '0'),
+    '${now.day}'.padLeft(2, '0'),
+  );
 
   /// Chemin écrit dans la note pour l'image [repoPath]
-  /// (`.notium_img/2026/12/a.jpg` → `{{notium_img}}/2026/12/a.jpg`).
+  /// (`.notium_img/2026/12/18/a.jpg` → `{{notium_img}}/2026/12/18/a.jpg`).
   static String keywordPath(String repoPath) {
     if (!repoPath.startsWith('$folder/')) {
       throw ArgumentError.value(repoPath, 'repoPath', 'hors de $folder');

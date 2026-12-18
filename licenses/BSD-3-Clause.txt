@@ -29,6 +29,7 @@ file_selector_linux, version 0.9.4+1 : Copyright 2013 The Flutter Authors
 file_selector_macos, version 0.9.5+2 : Copyright 2013 The Flutter Authors
 file_selector_platform_interface, version 2.7.0 : Copyright 2013 The Flutter Authors
 file_selector_windows, version 0.9.3+6 : Copyright 2013 The Flutter Authors
+fixnum, version 1.1.1 : Copyright 2014, the Dart project authors.
 flutter, version 3.50.3 : Copyright 2014 The Flutter Authors. All rights reserved.
 flutter_localizations, version 3.50.3 : Copyright 2014 The Flutter Authors. All rights reserved.
 flutter_markdown_plus, version 1.1.0 : Copyright 2013 The Flutter Authors. All rights reserved.
@@ -73,7 +74,14 @@ platform, version 3.2.0 : Copyright 2017, the Dart project authors. All rights r
 plugin_platform_interface, version 2.1.8 : Copyright 2013 The Flutter Authors. All rights reserved.
 process, version 5.0.6 : Copyright 2013, the Dart project authors.
 pub_semver, version 2.2.1 : Copyright 2014, the Dart project authors.
+record, version 7.2.0 : Copyright 2022 openapi4j authors. All rights reserved.
+record_android, version 2.3.0 : Copyright 2022 openapi4j authors. All rights reserved.
+record_darwin, version 2.0.0 : Copyright 2022 openapi4j authors. All rights reserved.
+record_linux, version 2.2.0 : Copyright 2022 openapi4j authors. All rights reserved.
+record_platform_interface, version 2.2.0 : Copyright 2022 openapi4j authors. All rights reserved.
 record_use, version 1.1.1 : Copyright 2024, the Dart project authors.
+record_web, version 2.2.1 : Copyright 2022 openapi4j authors. All rights reserved.
+record_windows, version 2.4.0 : Copyright 2022 openapi4j authors. All rights reserved.
 source_span, version 1.10.2 : Copyright 2014, the Dart project authors.
 string_scanner, version 1.4.1 : Copyright 2014, the Dart project authors.
 term_glyph, version 1.2.2 : Copyright 2017, the Dart project authors.
