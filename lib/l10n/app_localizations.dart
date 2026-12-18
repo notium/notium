@@ -1156,6 +1156,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L\'enregistrement a échoué.'**
   String get voiceFailed;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Reculer de 10 secondes'**
+  String get voiceBack;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Avancer de 10 secondes'**
+  String get voiceForward;
 }
 
 class _AppLocalizationsDelegate

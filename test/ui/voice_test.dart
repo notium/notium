@@ -3,10 +3,12 @@
 // suppression ou arrêt qui l'ajoute à la note ; lecture et pause dans la vue.
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/app/voice.dart';
+import 'package:notium/core/audio/ogg_opus_writer.dart';
 import 'package:notium/ui/screens/editor_screen.dart';
 
 import '../fakes.dart';
@@ -50,44 +52,64 @@ class _FakeRecorder implements VoiceRecorder {
   }
 }
 
+String _clock(Duration d) =>
+    '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// Lecteur simulé : note les appels ; le test fait avancer la position et
+/// annonce la fin de lecture.
 class _FakePlayer implements VoicePlayer {
   final calls = <String>[];
   final _states = StreamController<VoicePlayback>.broadcast();
+  Duration position = Duration.zero;
+  bool playing = false;
 
   @override
   Stream<VoicePlayback> get playback => _states.stream;
 
-  void _emit(bool playing) => _states.add(
+  void emit({bool completed = false}) => _states.add(
     VoicePlayback(
       playing: playing,
-      position: const Duration(seconds: 2),
-      duration: const Duration(seconds: 5),
+      position: position,
+      duration: const Duration(seconds: 30),
+      completed: completed,
     ),
   );
 
+  /// Lecture allée jusqu'au bout.
+  void finish() {
+    playing = false;
+    position = Duration.zero;
+    emit(completed: true);
+  }
+
   @override
-  Future<void> play(File file) async {
-    calls.add('play ${file.path.split('/').last}');
-    _emit(true);
+  Future<void> play(File file, {Duration from = Duration.zero}) async {
+    calls.add('play ${file.path.split('/').last} ${_clock(from)}');
+    position = from;
+    playing = true;
+    emit();
   }
 
   @override
   Future<void> pause() async {
     calls.add('pause');
-    _emit(false);
+    playing = false;
+    emit();
   }
 
   @override
   Future<void> resume() async {
     calls.add('resume');
-    _emit(true);
+    playing = true;
+    emit();
   }
 
   @override
-  bool get canSeek => true;
-
-  @override
-  Future<void> seek(Duration position) async {}
+  Future<void> seek(Duration to) async {
+    calls.add('seek ${_clock(to)}');
+    position = to;
+    emit();
+  }
 
   @override
   Future<void> dispose() async => _states.close();
@@ -188,12 +210,19 @@ void main() {
     expect(_fieldText(tester), 'Idée');
   });
 
-  testWidgets('en lecture : le lecteur remplace la ligne, lecture et pause', (
-    tester,
-  ) async {
-    File('${root.path}/.notium_voice/2026/12/18/20261218_204517_123456.ogg')
-      ..createSync(recursive: true)
-      ..writeAsStringSync('mp3');
+  /// Écrit un enregistrement Ogg Opus de 30 s (paquets factices : seule la
+  /// durée compte ici) et ouvre la note en vue lecture.
+  Future<void> openReading(WidgetTester tester) async {
+    final file = File(
+      '${root.path}/.notium_voice/2026/12/18/20261218_204517_123456.ogg',
+    )..createSync(recursive: true);
+    await tester.runAsync(() async {
+      final writer = OggOpusWriter(file.openWrite(), preSkip: 312);
+      for (var i = 0; i < 1500; i++) {
+        writer.add(Uint8List.fromList([0xf8, 0xff, 0xfe]), 960);
+      }
+      await writer.close();
+    });
     final notes = await pumpScreen(
       tester,
       EditorScreen(
@@ -207,24 +236,125 @@ void main() {
     await tapBelowEditorText(tester);
     await tester.tap(find.byKey(const Key('editor-toggle-mode')));
     await tester.pumpAndSettle();
+  }
+
+  String key(String what) =>
+      'voice-$what-${root.path}/.notium_voice/2026/12/18/'
+      '20261218_204517_123456.ogg';
+
+  testWidgets('en lecture : le lecteur remplace la ligne, lecture et pause', (
+    tester,
+  ) async {
+    await openReading(tester);
     expect(find.text('Titre'), findsOneWidget);
     expect(find.text('Fin'), findsOneWidget);
     expect(find.textContaining('{{Voice}}'), findsNothing);
+    // Durée connue avant la lecture.
+    expect(find.text('0:00 / 0:30'), findsOneWidget);
 
     final play = find.byIcon(Icons.play_arrow);
     expect(play, findsOneWidget);
     await tester.tap(play);
     await tester.pump();
     expect(find.byIcon(Icons.pause), findsOneWidget);
-    expect(find.text('0:02 / 0:05'), findsOneWidget);
+    player
+      ..position = const Duration(seconds: 2)
+      ..emit();
+    await tester.pump();
+    expect(find.text('0:02 / 0:30'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.pause));
     await tester.pump();
     await tester.tap(find.byIcon(Icons.play_arrow));
     await tester.pump();
     expect(player.calls, [
-      'play 20261218_204517_123456.ogg',
+      'play 20261218_204517_123456.ogg 0:00',
       'pause',
       'resume',
     ]);
+  });
+
+  testWidgets(
+    'bug du 18/12/2026 : après une première lecture complète, play relit '
+    "l'enregistrement",
+    (tester) async {
+      await openReading(tester);
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      await tester.pump();
+      player.finish();
+      await tester.pump();
+      expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+      expect(find.text('0:00 / 0:30'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      await tester.pump();
+      expect(find.byIcon(Icons.pause), findsOneWidget);
+      expect(player.calls, [
+        'play 20261218_204517_123456.ogg 0:00',
+        'play 20261218_204517_123456.ogg 0:00',
+      ]);
+    },
+  );
+
+  testWidgets('reculer et avancer de 10 secondes, avant et pendant la '
+      'lecture (demande du 18/12/2026)', (tester) async {
+    await openReading(tester);
+    final back = find.byKey(ValueKey(key('back')));
+    final forward = find.byKey(ValueKey(key('forward')));
+    expect(find.byTooltip(fr.voiceBack), findsOneWidget);
+    expect(find.byTooltip(fr.voiceForward), findsOneWidget);
+
+    // Avant la lecture : la position choisie sert de départ.
+    await tester.tap(forward);
+    await tester.tap(forward);
+    await tester.pump();
+    expect(find.text('0:20 / 0:30'), findsOneWidget);
+    await tester.tap(back);
+    await tester.pump();
+    expect(find.text('0:10 / 0:30'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+
+    // Pendant la lecture : saut, borné au début et à la fin.
+    player
+      ..position = const Duration(seconds: 25)
+      ..emit();
+    await tester.pump();
+    await tester.tap(forward);
+    await tester.pump();
+    expect(find.text('0:30 / 0:30'), findsOneWidget);
+    player
+      ..position = const Duration(seconds: 4)
+      ..emit();
+    await tester.pump();
+    await tester.tap(back);
+    await tester.pump();
+    expect(player.calls, [
+      'play 20261218_204517_123456.ogg 0:10',
+      'seek 0:30',
+      'seek 0:00',
+    ]);
+  });
+
+  testWidgets('toucher la barre de lecture va au moment visé (demande du '
+      '18/12/2026)', (tester) async {
+    await openReading(tester);
+    final bar = find.byKey(ValueKey(key('seek')));
+    final rect = tester.getRect(bar);
+    // Les extrémités de la piste sont en retrait du bord du curseur.
+    final slider = tester.widget<Slider>(bar);
+    expect(slider.onChanged, isNotNull);
+
+    // Avant la lecture.
+    await tester.tapAt(Offset(rect.center.dx, rect.center.dy));
+    await tester.pump();
+    expect(find.text('0:15 / 0:30'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump();
+    expect(player.calls.single, 'play 20261218_204517_123456.ogg 0:15');
+
+    // Pendant la lecture, vers la fin de la barre.
+    await tester.tapAt(Offset(rect.right - 1, rect.center.dy));
+    await tester.pump();
+    expect(player.calls.last, 'seek 0:30');
   });
 }

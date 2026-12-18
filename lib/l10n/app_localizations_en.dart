@@ -657,4 +657,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceFailed => 'The recording failed.';
+
+  @override
+  String get voiceBack => 'Back 10 seconds';
+
+  @override
+  String get voiceForward => 'Forward 10 seconds';
 }

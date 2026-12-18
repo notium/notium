@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../app/voice.dart';
+import '../../core/audio/ogg_opus_reader.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Durée affichée `m:ss` (ou `h:mm:ss`).
@@ -221,24 +222,74 @@ class VoicePlayerTile extends StatefulWidget {
 }
 
 class _VoicePlayerTileState extends State<VoicePlayerTile> {
+  static const _jump = Duration(seconds: 10);
+
   VoicePlayer? _player;
   StreamSubscription<VoicePlayback>? _sub;
-  VoicePlayback _state = const VoicePlayback();
-  bool _started = false;
+  bool _playing = false;
+
+  /// Vrai entre le début d'une lecture et sa fin : [VoicePlayer.resume]
+  /// suffit alors. Après la fin, une nouvelle lecture repart de [_position]
+  /// (bug signalé par Bertrand le 18/12/2026 : la relecture était sans
+  /// effet).
+  bool _loaded = false;
+  Duration _position = Duration.zero;
+  Duration? _duration;
+
+  /// Position de la barre pendant qu'on la fait glisser (0 à 1).
+  double? _dragging;
+
+  @override
+  void initState() {
+    super.initState();
+    // Durée affichée avant la lecture, pour pouvoir viser un moment précis.
+    _duration = oggOpusDuration(widget.file);
+  }
+
+  VoicePlayer _ensurePlayer() {
+    final player = _player ??= widget.player();
+    _sub ??= player.playback.listen(_onPlayback);
+    return player;
+  }
+
+  void _onPlayback(VoicePlayback state) {
+    if (!mounted) return;
+    setState(() {
+      _playing = state.playing;
+      if (state.completed) {
+        _loaded = false;
+        _position = Duration.zero;
+      } else {
+        _position = state.position;
+      }
+      if (state.duration != null && state.duration! > Duration.zero) {
+        _duration = state.duration;
+      }
+    });
+  }
 
   Future<void> _toggle() async {
-    final player = _player ??= widget.player();
-    _sub ??= player.playback.listen((state) {
-      if (mounted) setState(() => _state = state);
-    });
-    if (_state.playing) {
+    final player = _ensurePlayer();
+    if (_playing) {
       await player.pause();
-    } else if (_started) {
+    } else if (_loaded) {
       await player.resume();
     } else {
-      _started = true;
-      await player.play(widget.file);
+      final duration = _duration;
+      final from = duration != null && _position >= duration
+          ? Duration.zero
+          : _position;
+      _loaded = true;
+      await player.play(widget.file, from: from);
     }
+  }
+
+  Future<void> _seekTo(Duration target) async {
+    final duration = _duration;
+    if (target < Duration.zero) target = Duration.zero;
+    if (duration != null && target > duration) target = duration;
+    setState(() => _position = target);
+    if (_loaded) await _player?.seek(target);
   }
 
   @override
@@ -251,6 +302,7 @@ class _VoicePlayerTileState extends State<VoicePlayerTile> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final path = widget.file.path;
     if (!widget.file.existsSync()) {
       return Row(
         children: [
@@ -260,39 +312,65 @@ class _VoicePlayerTileState extends State<VoicePlayerTile> {
         ],
       );
     }
-    final duration = _state.duration;
+    final duration = _duration;
     final total = duration?.inMilliseconds ?? 0;
-    final position = _state.position.inMilliseconds.clamp(0, total);
+    final position = _position.inMilliseconds.clamp(0, total);
+    final shown = _dragging == null
+        ? _position
+        : Duration(milliseconds: (_dragging! * total).round());
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          IconButton(
-            key: ValueKey('voice-play-${widget.file.path}'),
-            tooltip: _state.playing ? l10n.voicePause : l10n.voicePlay,
-            icon: Icon(_state.playing ? Icons.pause : Icons.play_arrow),
-            onPressed: _toggle,
-          ),
-          Expanded(
-            child: Slider(
-              value: total == 0 ? 0 : position / total,
-              onChanged: total == 0 || _player == null || !_player!.canSeek
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Slider(
+              key: ValueKey('voice-seek-$path'),
+              value: _dragging ?? (total == 0 ? 0 : position / total),
+              onChanged: total == 0
                   ? null
-                  : (v) => _player!.seek(
-                      Duration(milliseconds: (v * total).round()),
-                    ),
+                  : (v) => setState(() => _dragging = v),
+              onChangeEnd: total == 0
+                  ? null
+                  : (v) {
+                      setState(() => _dragging = null);
+                      unawaited(
+                        _seekTo(Duration(milliseconds: (v * total).round())),
+                      );
+                    },
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Text(
-              duration == null
-                  ? formatVoiceDuration(_state.position)
-                  : '${formatVoiceDuration(_state.position)} / '
-                        '${formatVoiceDuration(duration)}',
+            Row(
+              children: [
+                IconButton(
+                  key: ValueKey('voice-back-$path'),
+                  tooltip: l10n.voiceBack,
+                  icon: const Icon(Icons.replay_10),
+                  onPressed: () => _seekTo(_position - _jump),
+                ),
+                IconButton(
+                  key: ValueKey('voice-play-$path'),
+                  tooltip: _playing ? l10n.voicePause : l10n.voicePlay,
+                  icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                  onPressed: _toggle,
+                ),
+                IconButton(
+                  key: ValueKey('voice-forward-$path'),
+                  tooltip: l10n.voiceForward,
+                  icon: const Icon(Icons.forward_10),
+                  onPressed: () => _seekTo(_position + _jump),
+                ),
+                const Spacer(),
+                Text(
+                  duration == null
+                      ? formatVoiceDuration(shown)
+                      : '${formatVoiceDuration(shown)} / '
+                            '${formatVoiceDuration(duration)}',
+                ),
+              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

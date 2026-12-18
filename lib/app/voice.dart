@@ -28,20 +28,22 @@ abstract interface class VoiceRecorder {
   Future<void> cancel();
 }
 
-/// Lecture d'un enregistrement vocal, avec pause.
+/// Lecture d'un enregistrement vocal : pause, sauts et retour au début une
+/// fois lu jusqu'au bout.
 abstract interface class VoicePlayer {
-  /// Position et durée connues, mises à jour pendant la lecture.
+  /// Position et durée, mises à jour pendant la lecture.
   Stream<VoicePlayback> get playback;
 
-  Future<void> play(File file);
+  /// Lit [file] à partir de [from], y compris un enregistrement déjà lu
+  /// jusqu'au bout (bug signalé par Bertrand le 18/12/2026).
+  Future<void> play(File file, {Duration from = Duration.zero});
 
   Future<void> pause();
 
+  /// Reprend après [pause].
   Future<void> resume();
 
-  /// Faux si [seek] est sans effet (Linux).
-  bool get canSeek;
-
+  /// Va à [position], en lecture comme en pause.
   Future<void> seek(Duration position);
 
   Future<void> dispose();
@@ -52,13 +54,17 @@ class VoicePlayback {
     this.playing = false,
     this.position = Duration.zero,
     this.duration,
+    this.completed = false,
   });
 
   final bool playing;
   final Duration position;
 
-  /// Durée totale, inconnue avant le début de la lecture.
+  /// Durée totale, si elle est connue.
   final Duration? duration;
+
+  /// Vrai quand la lecture est allée jusqu'au bout.
+  final bool completed;
 }
 
 /// Les deux services vocaux, injectés dans l'éditeur (comme le choix des

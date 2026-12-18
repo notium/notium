@@ -112,3 +112,88 @@ class _OpusLib {
   final int Function(Pointer<Void>, int, Pointer<Int32>) ctlPtr;
   final void Function(Pointer<Void>) destroy;
 }
+
+/// Décodeur Opus de la libopus du système, à 48 kHz, pour la lecture sous
+/// Linux.
+class OpusDecoder {
+  OpusDecoder({this.channels = 1, String library = 'libopus.so.0'}) {
+    final lib = DynamicLibrary.open(library);
+    _decode = lib
+        .lookupFunction<
+          Int32 Function(
+            Pointer<Void>,
+            Pointer<Uint8>,
+            Int32,
+            Pointer<Int16>,
+            Int32,
+            Int32,
+          ),
+          int Function(
+            Pointer<Void>,
+            Pointer<Uint8>,
+            int,
+            Pointer<Int16>,
+            int,
+            int,
+          )
+        >('opus_decode');
+    _destroy = lib
+        .lookupFunction<
+          Void Function(Pointer<Void>),
+          void Function(Pointer<Void>)
+        >('opus_decoder_destroy');
+    final create = lib
+        .lookupFunction<
+          Pointer<Void> Function(Int32, Int32, Pointer<Int32>),
+          Pointer<Void> Function(int, int, Pointer<Int32>)
+        >('opus_decoder_create');
+    final error = calloc<Int32>();
+    try {
+      _decoder = create(OpusEncoder.sampleRate, channels, error);
+      if (error.value != 0 || _decoder == nullptr) {
+        throw StateError('opus_decoder_create: ${error.value}');
+      }
+    } finally {
+      calloc.free(error);
+    }
+  }
+
+  /// Plus longue trame Opus : 120 ms.
+  static const _maxFrame = 5760;
+
+  final int channels;
+  late final int Function(
+    Pointer<Void>,
+    Pointer<Uint8>,
+    int,
+    Pointer<Int16>,
+    int,
+    int,
+  )
+  _decode;
+  late final void Function(Pointer<Void>) _destroy;
+  late final Pointer<Void> _decoder;
+  late final _pcm = calloc<Int16>(_maxFrame * channels);
+  Pointer<Uint8> _in = calloc<Uint8>(1500);
+  int _inSize = 1500;
+
+  /// Décode un paquet ; échantillons entrelacés, 16 bits.
+  Int16List decode(Uint8List packet) {
+    if (packet.length > _inSize) {
+      calloc.free(_in);
+      _inSize = packet.length;
+      _in = calloc<Uint8>(_inSize);
+    }
+    _in.asTypedList(packet.length).setAll(0, packet);
+    final n = _decode(_decoder, _in, packet.length, _pcm, _maxFrame, 0);
+    if (n < 0) throw StateError('opus_decode: $n');
+    return Int16List.fromList(_pcm.asTypedList(n * channels));
+  }
+
+  void dispose() {
+    _destroy(_decoder);
+    calloc
+      ..free(_pcm)
+      ..free(_in);
+  }
+}

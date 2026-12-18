@@ -8,7 +8,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notium/app/voice.dart';
 import 'package:notium/app/voice_device.dart';
+import 'package:notium/core/audio/ogg_opus_reader.dart';
 import 'package:notium/core/audio/ogg_opus_writer.dart';
 
 /// Un la à 440 Hz, en continu, au format de `pw-record --raw` (s16, mono,
@@ -139,4 +141,138 @@ void main() {
     await expectLater(recorder.start(file), throwsA(isA<ProcessException>()));
     expect(file.existsSync(), isFalse);
   }, skip: hasOpus ? false : 'libopus absente');
+
+  group('lecture sous Linux (pw-play simulé)', () {
+    late Directory temp;
+    late File voice;
+    late File log;
+
+    setUp(() async {
+      temp = Directory.systemTemp.createTempSync('notium_voice_play');
+      voice = File('${temp.path}/v.ogg');
+      log = File('${temp.path}/starts.log');
+      final recorder = LinuxVoiceRecorder(
+        command: 'python3',
+        arguments: ['-c', _tone],
+      );
+      await recorder.start(voice);
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      await recorder.stop();
+    });
+    tearDown(() => temp.deleteSync(recursive: true));
+
+    /// Faux `pw-play` : note son lancement et ses arguments, puis copie le son
+    /// reçu (rapide) ou attend sans lire (lent, comme une lecture en cours).
+    String fake({required bool slow}) {
+      final script = File('${temp.path}/${slow ? 'slow' : 'fast'}-pw-play')
+        ..writeAsStringSync(
+          '#!/bin/sh\n'
+          'echo "\$*" >> ${log.path}\n'
+          '${slow ? 'exec sleep 30' : 'exec cat > ${temp.path}/pcm-\$\$'}\n',
+        );
+      Process.runSync('chmod', ['+x', script.path]);
+      return script.path;
+    }
+
+    Iterable<File> outputs() => temp.listSync().whereType<File>().where(
+      (f) => f.path.split('/').last.startsWith('pcm-'),
+    );
+
+    test('décodage : la durée du fichier, et du son, pas du silence', () {
+      final audio = decodeVoiceFile(voice.path, 'libopus.so.0');
+      expect(audio.channels, 1);
+      expect(
+        audio.duration.inMilliseconds,
+        closeTo(oggOpusDuration(voice)!.inMilliseconds, 1),
+      );
+      final middle = audio.pcm.sublist(
+        audio.pcm.length ~/ 4,
+        audio.pcm.length * 3 ~/ 4,
+      );
+      final peak = middle.map((v) => v.abs()).reduce((a, b) => a > b ? a : b);
+      expect(peak, greaterThan(4000), reason: 'le la à 440 Hz est restitué');
+    }, skip: hasOpus ? false : 'libopus absente');
+
+    test('bug du 18/12/2026 : après une lecture complète, play relit '
+        "l'enregistrement depuis le début", () async {
+      final player = PipewireVoicePlayer(command: fake(slow: false));
+      final states = <VoicePlayback>[];
+      player.playback.listen(states.add);
+      final audio = decodeVoiceFile(voice.path, 'libopus.so.0');
+
+      await player.play(voice);
+      await _until(() => states.any((s) => s.completed));
+      states.clear();
+      await player.play(voice);
+      await _until(() => states.any((s) => s.completed));
+      await player.dispose();
+
+      expect(log.readAsLinesSync(), [
+        '--raw --rate 48000 --channels 1 --format s16 -',
+        '--raw --rate 48000 --channels 1 --format s16 -',
+      ]);
+      for (final out in outputs()) {
+        expect(out.lengthSync(), audio.pcm.length * 2);
+      }
+    }, skip: hasOpus ? false : 'libopus absente');
+
+    test('lecture à partir d\'un moment précis', () async {
+      final player = PipewireVoicePlayer(command: fake(slow: false));
+      final states = <VoicePlayback>[];
+      player.playback.listen(states.add);
+      final audio = decodeVoiceFile(voice.path, 'libopus.so.0');
+      await player.play(voice, from: const Duration(seconds: 1));
+      await _until(() => states.any((s) => s.completed));
+      await player.dispose();
+      expect(outputs().single.lengthSync(), (audio.pcm.length - 48000) * 2);
+    }, skip: hasOpus ? false : 'libopus absente');
+
+    test(
+      'pause, reprise et saut relancent pw-play à la bonne position',
+      () async {
+        final player = PipewireVoicePlayer(command: fake(slow: true));
+        final states = <VoicePlayback>[];
+        player.playback.listen(states.add);
+        // Les états arrivent de façon asynchrone.
+        Future<VoicePlayback> last() async {
+          await Future<void>.delayed(Duration.zero);
+          return states.last;
+        }
+
+        await player.play(voice);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect((await last()).playing, isTrue);
+        await player.pause();
+        final paused = await last();
+        expect(paused.playing, isFalse);
+        expect(paused.position.inMilliseconds, inInclusiveRange(250, 600));
+
+        // En pause : le saut déplace seulement la position.
+        await player.seek(const Duration(milliseconds: 1000));
+        expect((await last()).position, const Duration(milliseconds: 1000));
+        expect(log.readAsLinesSync(), hasLength(1));
+
+        await player.resume();
+        expect((await last()).playing, isTrue);
+        expect(
+          (await last()).position.inMilliseconds,
+          inInclusiveRange(1000, 1100),
+        );
+        await player.seek(Duration.zero);
+        expect((await last()).playing, isTrue);
+        expect((await last()).position.inMilliseconds, lessThan(100));
+        expect(log.readAsLinesSync(), hasLength(3));
+        expect(states.any((s) => s.completed), isFalse);
+        await player.dispose();
+      },
+      skip: hasOpus ? false : 'libopus absente',
+    );
+  });
+}
+
+Future<void> _until(bool Function() done) async {
+  for (var i = 0; i < 100 && !done(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  expect(done(), isTrue);
 }

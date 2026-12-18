@@ -775,5 +775,13 @@
   "voiceFailed": "L'enregistrement a échoué.",
   "@voiceFailed": {
     "description": "Enregistrement vocal"
+  },
+  "voiceBack": "Reculer de 10 secondes",
+  "@voiceBack": {
+    "description": "Enregistrement vocal"
+  },
+  "voiceForward": "Avancer de 10 secondes",
+  "@voiceForward": {
+    "description": "Enregistrement vocal"
   }
 }

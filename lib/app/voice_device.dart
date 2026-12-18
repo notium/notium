@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'dart:typed_data';
 
 import 'package:just_audio/just_audio.dart' as ja;
 import 'package:record/record.dart' as rec;
 
+import '../core/audio/ogg_opus_reader.dart';
 import '../core/audio/ogg_opus_writer.dart';
-import 'opus_encoder.dart';
+import 'opus.dart';
 
 import 'voice.dart';
 
@@ -63,9 +65,12 @@ class JustAudioVoicePlayer implements VoicePlayer {
   JustAudioVoicePlayer() {
     _subs = [
       _player.playerStateStream.listen((state) {
-        if (state.processingState == ja.ProcessingState.completed) {
+        if (state.processingState == ja.ProcessingState.completed &&
+            !_completed) {
+          // Fin de lecture : just_audio reste « en lecture » et ignore
+          // play() tant qu'on ne repositionne pas (bug du 18/12/2026).
+          _completed = true;
           unawaited(_player.pause());
-          unawaited(_player.seek(Duration.zero));
         }
         _emit();
       }),
@@ -77,26 +82,32 @@ class JustAudioVoicePlayer implements VoicePlayer {
   final _player = ja.AudioPlayer();
   final _controller = StreamController<VoicePlayback>.broadcast();
   late final List<StreamSubscription<Object?>> _subs;
+  String? _path;
+  bool _completed = false;
 
-  void _emit() => _controller.add(
-    VoicePlayback(
-      playing:
-          _player.playing &&
-          _player.processingState != ja.ProcessingState.completed,
-      position: _player.position,
-      duration: _player.duration,
-    ),
-  );
+  void _emit() {
+    if (_controller.isClosed) return;
+    _controller.add(
+      VoicePlayback(
+        playing: _player.playing && !_completed,
+        position: _completed ? Duration.zero : _player.position,
+        duration: _player.duration,
+        completed: _completed,
+      ),
+    );
+  }
 
   @override
   Stream<VoicePlayback> get playback => _controller.stream;
 
   @override
-  bool get canSeek => true;
-
-  @override
-  Future<void> play(File file) async {
-    await _player.setFilePath(file.path);
+  Future<void> play(File file, {Duration from = Duration.zero}) async {
+    if (_path != file.path) {
+      await _player.setFilePath(file.path);
+      _path = file.path;
+    }
+    _completed = false;
+    await _player.seek(from);
     unawaited(_player.play());
   }
 
@@ -119,115 +130,185 @@ class JustAudioVoicePlayer implements VoicePlayer {
   }
 }
 
-/// Linux : lecture par `pw-play` (PipeWire, installé avec le bureau), qui
-/// lit l'Ogg Opus. La pause suspend le processus ; la position est comptée
-/// par Notium, la durée lue dans le fichier.
+/// Linux : Notium décode l'Ogg Opus avec la libopus du système et envoie le
+/// son à `pw-play` (PipeWire, installé avec le bureau). Pause et saut
+/// arrêtent `pw-play` puis le relancent à la bonne position.
 class PipewireVoicePlayer implements VoicePlayer {
-  PipewireVoicePlayer({this.command = 'pw-play'});
+  PipewireVoicePlayer({
+    this.command = 'pw-play',
+    this.opusLibrary = 'libopus.so.0',
+  });
 
   final String command;
+  final String opusLibrary;
   final _controller = StreamController<VoicePlayback>.broadcast();
   final _clock = Stopwatch();
+  String? _path;
+  DecodedVoice? _audio;
   Process? _process;
   Timer? _tick;
-  Duration? _duration;
+  Duration _offset = Duration.zero;
 
-  void _emit() => _controller.add(
-    VoicePlayback(
-      playing: _process != null && _clock.isRunning,
-      position: _clock.elapsed,
-      duration: _duration,
-    ),
-  );
+  Duration get _duration => _audio?.duration ?? Duration.zero;
+
+  Duration get _position {
+    final at = _offset + _clock.elapsed;
+    return at > _duration ? _duration : at;
+  }
+
+  void _emit({bool completed = false}) {
+    if (_controller.isClosed) return;
+    _controller.add(
+      VoicePlayback(
+        playing: _process != null,
+        position: completed ? Duration.zero : _position,
+        duration: _audio?.duration,
+        completed: completed,
+      ),
+    );
+  }
 
   @override
   Stream<VoicePlayback> get playback => _controller.stream;
 
   @override
-  bool get canSeek => false;
+  Future<void> play(File file, {Duration from = Duration.zero}) async {
+    if (_path != file.path) {
+      final path = file.path;
+      final library = opusLibrary;
+      _audio = await Isolate.run(() => decodeVoiceFile(path, library));
+      _path = path;
+    }
+    await _startAt(from);
+  }
 
-  @override
-  Future<void> play(File file) async {
-    _duration = oggOpusDuration(file);
+  Future<void> _startAt(Duration from) async {
+    await _stop();
+    final audio = _audio!;
+    _offset = from < Duration.zero
+        ? Duration.zero
+        : (from > audio.duration ? audio.duration : from);
+    final process = _process = await Process.start(command, [
+      '--raw',
+      '--rate',
+      '48000',
+      '--channels',
+      '${audio.channels}',
+      '--format',
+      's16',
+      '-',
+    ]);
+    unawaited(process.stdout.drain<void>());
+    unawaited(process.stderr.drain<void>());
+    final start = _offset.inMicroseconds * 48000 ~/ 1000000 * audio.channels;
+    process.stdin.add(
+      audio.pcm.buffer.asUint8List(
+        audio.pcm.offsetInBytes + start * 2,
+        (audio.pcm.length - start) * 2,
+      ),
+    );
+    // Le processus arrêté pour une pause ferme le tube : erreur attendue.
+    unawaited(process.stdin.close().then((_) {}, onError: (_) {}));
     _clock
       ..reset()
       ..start();
-    final process = _process = await Process.start(command, [file.path]);
-    unawaited(process.stdout.drain<void>());
-    unawaited(process.stderr.drain<void>());
     _tick = Timer.periodic(const Duration(milliseconds: 200), (_) => _emit());
     unawaited(
       process.exitCode.then((_) {
         if (_process != process) return;
+        // Fin naturelle : retour au début.
         _process = null;
         _tick?.cancel();
         _clock
           ..stop()
           ..reset();
-        if (!_controller.isClosed) _emit();
+        _offset = Duration.zero;
+        _emit(completed: true);
       }),
     );
     _emit();
   }
 
+  /// Arrête `pw-play` sans signaler de fin de lecture.
+  Future<void> _stop() async {
+    _tick?.cancel();
+    final process = _process;
+    _process = null;
+    if (process == null) return;
+    _offset = _position;
+    _clock
+      ..stop()
+      ..reset();
+    process.kill();
+    await process.exitCode;
+  }
+
   @override
   Future<void> pause() async {
-    _process?.kill(ProcessSignal.sigstop);
-    _clock.stop();
+    await _stop();
     _emit();
   }
 
   @override
   Future<void> resume() async {
-    final process = _process;
-    if (process == null) return;
-    process.kill(ProcessSignal.sigcont);
-    _clock.start();
-    _emit();
+    if (_audio == null || _process != null) return;
+    await _startAt(_offset);
   }
 
   @override
-  Future<void> seek(Duration position) async {}
+  Future<void> seek(Duration position) async {
+    if (_audio == null) return;
+    if (_process != null) {
+      await _startAt(position);
+    } else {
+      _offset = position < Duration.zero
+          ? Duration.zero
+          : (position > _duration ? _duration : position);
+      _emit();
+    }
+  }
 
   @override
   Future<void> dispose() async {
-    _tick?.cancel();
-    final process = _process;
-    _process = null;
-    if (process != null) {
-      process
-        ..kill(ProcessSignal.sigcont)
-        ..kill();
-    }
+    await _stop();
     await _controller.close();
   }
 }
 
-/// Durée d'un fichier Ogg Opus : position de sa dernière page, moins
-/// l'avance de l'en-tête. Null si le fichier n'est pas lisible ainsi.
-Duration? oggOpusDuration(File file) {
+/// Son décodé d'un enregistrement : échantillons 16 bits entrelacés, 48 kHz.
+class DecodedVoice {
+  const DecodedVoice(this.channels, this.pcm);
+
+  final int channels;
+  final Int16List pcm;
+
+  Duration get duration =>
+      Duration(microseconds: pcm.length ~/ channels * 1000000 ~/ 48000);
+}
+
+/// Décode un fichier Ogg Opus, avance de l'encodeur retirée.
+DecodedVoice decodeVoiceFile(String path, String opusLibrary) {
+  final stream = OggOpusStream.parse(File(path).readAsBytesSync());
+  final decoder = OpusDecoder(channels: stream.channels, library: opusLibrary);
   try {
-    final bytes = file.readAsBytesSync();
-    if (bytes.length < 47) return null;
-    final head = ByteData.sublistView(bytes);
-    // Première page : 27 octets d'en-tête, 1 segment, puis OpusHead, dont
-    // l'avance est à l'octet 10.
-    final preSkip = head.getUint16(38, Endian.little);
-    for (var at = bytes.length - 27; at >= 0; at--) {
-      if (bytes[at] == 0x4f &&
-          bytes[at + 1] == 0x67 &&
-          bytes[at + 2] == 0x67 &&
-          bytes[at + 3] == 0x53) {
-        final granule = head.getInt64(at + 6, Endian.little);
-        final samples = granule - preSkip;
-        if (samples <= 0) return null;
-        return Duration(microseconds: samples * 1000000 ~/ 48000);
-      }
+    final total = (stream.preSkip + stream.samples) * stream.channels;
+    final pcm = Int16List(total);
+    var at = 0;
+    for (final packet in stream.packets) {
+      if (at >= total) break;
+      final frame = decoder.decode(packet);
+      final take = frame.length < total - at ? frame.length : total - at;
+      pcm.setRange(at, at + take, frame);
+      at += take;
     }
-  } catch (_) {
-    // Fichier illisible : durée inconnue.
+    final skip = stream.preSkip * stream.channels;
+    return DecodedVoice(
+      stream.channels,
+      Int16List.sublistView(pcm, skip < at ? skip : at, at),
+    );
+  } finally {
+    decoder.dispose();
   }
-  return null;
 }
 
 /// Réglages retenus pour la dictée (Bertrand, 18/12/2026) : Opus mono,
@@ -398,6 +479,11 @@ class LinuxVoiceRecorder implements VoiceRecorder {
     if (!_paused && rest.length >= 2) {
       final padded = Uint8List(OpusEncoder.frameSamples * 2)..setAll(0, rest);
       _encodeFrame(padded, valid: rest.length ~/ 2);
+    }
+    if (_samples > 0) {
+      // Trame de silence : fait sortir de l'encodeur ses derniers
+      // échantillons (son avance), sans quoi la fin serait tronquée.
+      _encodeFrame(Uint8List(OpusEncoder.frameSamples * 2), valid: 0);
     }
     await _writer!.close(validSamples: _samples);
     _encoder!.dispose();

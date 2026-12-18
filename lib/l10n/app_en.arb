@@ -176,5 +176,7 @@
   "voicePlay": "Play",
   "voiceNotFound": "Recording not found",
   "voicePermissionDenied": "Notium has no access to the microphone.",
-  "voiceFailed": "The recording failed."
+  "voiceFailed": "The recording failed.",
+  "voiceBack": "Back 10 seconds",
+  "voiceForward": "Forward 10 seconds"
 }
