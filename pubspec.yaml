@@ -12,6 +12,13 @@ environment:
 # Toute nouvelle dépendance doit être inscrite dans SBOM.csv et licenses/
 # (contrôlé par test/sbom_test.dart).
 dependencies:
+  # Lecture des enregistrements vocaux sous Android (ExoPlayer). Sous Linux,
+  # la lecture passe par pw-play (PipeWire), sans paquet de développement à
+  # installer pour compiler.
+  just_audio: 0.10.6
+  # Encodage Opus par la libopus du système sous Linux (enregistrements
+  # vocaux).
+  ffi: 2.2.0
   # Clé SSH Ed25519 : choix provisoire, à confirmer après l'essai S1 (C.4).
   cryptography: 2.9.0
   flutter:
@@ -26,6 +33,9 @@ dependencies:
   material_ui: ^1.1.0
   path: ^1.9.1
   path_provider: ^2.1.5
+  # Enregistrement vocal sous Android (MediaRecorder, Opus en Ogg dès
+  # Android 10).
+  record: 7.2.0
   # Index local de recherche : SQLite, plein texte FTS5 en trigrammes (D-39).
   sqlite3: 3.9.3
   yaml: ^3.1.3

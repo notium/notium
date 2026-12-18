@@ -10,6 +10,7 @@ import '../core/index/note_search.dart';
 import '../core/log/app_log.dart';
 import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
+import '../core/notes/note_voices.dart';
 import '../core/notes/tags.dart';
 import '../core/notes/trash_purge.dart';
 import '../core/ssh/reachability.dart';
@@ -261,6 +262,19 @@ class NotesController extends ChangeNotifier {
     return _store.addImage(source);
   }
 
+  /// Chemin dans le dépôt et fichier d'un nouvel enregistrement vocal, à
+  /// écrire par l'enregistreur. Comme une image, il est commité avec la note
+  /// à son enregistrement ; sinon, [discardImages] le retire.
+  Future<(String path, File file)> newVoiceFile(String extension) async {
+    await _ready;
+    final path = await _store.newVoicePath(extension);
+    return (path, File(_store.absolute(path)));
+  }
+
+  /// Fichier local d'un enregistrement vocal désigné dans une note, ou null.
+  File? voiceFile(String src) =>
+      NoteVoices.resolve(src, root: _store.root.path);
+
   /// Retire des images copiées mais jamais enregistrées avec leur note.
   Future<void> discardImages(List<String> images) async {
     for (final image in images) {
@@ -320,12 +334,15 @@ class NotesController extends ChangeNotifier {
   /// Supprime les images de [texts] qu'aucune note restante, listée ou dans
   /// la corbeille, ne référence. Rend leurs chemins, pour le commit.
   Future<List<String>> _deleteUnusedImages(List<String> texts) async {
-    final candidates = {
-      for (final text in texts) ...NoteImages.referencedIn(text),
+    // Images et enregistrements vocaux suivent la même règle.
+    Set<String> used(String text) => {
+      ...NoteImages.referencedIn(text),
+      ...NoteVoices.referencedIn(text),
     };
+    final candidates = {for (final text in texts) ...used(text)};
     if (candidates.isEmpty) return const [];
     for (final note in [...await _store.list(), ...await _store.listTrash()]) {
-      candidates.removeAll(NoteImages.referencedIn(note.text));
+      candidates.removeAll(used(note.text));
     }
     for (final image in candidates) {
       await _store.discardImage(image);

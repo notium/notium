@@ -1090,6 +1090,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'La résolution a échoué. Vos choix sont conservés : réessayez.'**
   String get conflictFailed;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer un message vocal'**
+  String get editorAddVoice;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrement en cours'**
+  String get voiceRecording;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'En pause'**
+  String get voicePaused;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Pause'**
+  String get voicePause;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre'**
+  String get voiceResume;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer l\'enregistrement'**
+  String get voiceDelete;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter et ajouter à la note'**
+  String get voiceStop;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Écouter'**
+  String get voicePlay;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrement introuvable'**
+  String get voiceNotFound;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Notium n\'a pas accès au micro.'**
+  String get voicePermissionDenied;
+
+  /// Enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'enregistrement a échoué.'**
+  String get voiceFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -633,4 +633,37 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get conflictFailed =>
       'La résolution a échoué. Vos choix sont conservés : réessayez.';
+
+  @override
+  String get editorAddVoice => 'Enregistrer un message vocal';
+
+  @override
+  String get voiceRecording => 'Enregistrement en cours';
+
+  @override
+  String get voicePaused => 'En pause';
+
+  @override
+  String get voicePause => 'Pause';
+
+  @override
+  String get voiceResume => 'Reprendre';
+
+  @override
+  String get voiceDelete => 'Supprimer l\'enregistrement';
+
+  @override
+  String get voiceStop => 'Arrêter et ajouter à la note';
+
+  @override
+  String get voicePlay => 'Écouter';
+
+  @override
+  String get voiceNotFound => 'Enregistrement introuvable';
+
+  @override
+  String get voicePermissionDenied => 'Notium n\'a pas accès au micro.';
+
+  @override
+  String get voiceFailed => 'L\'enregistrement a échoué.';
 }

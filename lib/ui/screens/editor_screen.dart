@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,13 +8,17 @@ import '../../app/image_picking.dart';
 import '../../app/notes_controller.dart';
 import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
+import '../../app/voice.dart';
+import '../../app/voice_device.dart';
 import '../../core/notes/front_matter.dart';
 import '../../core/notes/note_images.dart';
+import '../../core/notes/note_voices.dart';
 import '../../l10n/app_localizations.dart';
 import '../shortcuts.dart';
 import '../widgets/coming_soon.dart';
 import '../widgets/folder_dialogs.dart';
 import '../widgets/note_markdown.dart';
+import '../widgets/voice_widgets.dart';
 import 'editor_bars_controller.dart';
 
 /// Durée du fondu des barres (B-05).
@@ -39,6 +44,7 @@ class EditorScreen extends StatefulWidget {
     this.path,
     this.initialText = '',
     this.imagePicking = const DeviceImagePicking(),
+    this.voice = deviceVoiceServices,
     this.folder,
   });
 
@@ -52,6 +58,9 @@ class EditorScreen extends StatefulWidget {
 
   /// Choix des images à ajouter (§8.3).
   final ImagePicking imagePicking;
+
+  /// Enregistrement et lecture des messages vocaux.
+  final VoiceServices voice;
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
@@ -88,6 +97,21 @@ class _EditorScreenState extends State<EditorScreen> {
     _lastText = _text.text;
     _text.addListener(_onTextChanged);
     _lifecycle = AppLifecycleListener(onHide: () => unawaited(_save()));
+    unawaited(_checkVoice());
+  }
+
+  /// Le micro n'est proposé que si la plateforme sait enregistrer (Android
+  /// 10 et plus, Linux avec libopus).
+  bool _voiceAvailable = false;
+
+  Future<void> _checkVoice() async {
+    bool available;
+    try {
+      available = await widget.voice.recorder().isAvailable();
+    } catch (_) {
+      available = false;
+    }
+    if (mounted && available) setState(() => _voiceAvailable = true);
   }
 
   @override
@@ -234,6 +258,65 @@ class _EditorScreenState extends State<EditorScreen> {
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.editorImageFailed)));
     }
+  }
+
+  /// Enregistre un message vocal et l'ajoute en fin de note, comme une
+  /// image (demande de Bertrand du 18/12/2026).
+  Future<void> _addVoice() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final notes = NotesScope.read(context);
+    final recorder = widget.voice.recorder();
+    final String path;
+    final File file;
+    try {
+      (path, file) = await notes.newVoiceFile(recorder.extension);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.voiceFailed)));
+      return;
+    }
+    if (!mounted) return;
+    final kept = await showVoiceRecorder(
+      context,
+      recorder: recorder,
+      file: file,
+    );
+    if (!kept || !mounted) return;
+    _pendingImages.add(path);
+    _text.text = NoteVoices.append(
+      _text.text,
+      NoteVoices.markdownLine(NoteVoices.keywordPath(path)),
+    );
+    _text.selection = TextSelection.collapsed(offset: _text.text.length);
+  }
+
+  /// Mode lecture : le Markdown de la note, avec un lecteur à la place de
+  /// chaque `{{Voice}}(…)`.
+  Widget _buildReading() {
+    final text = _text.text;
+    final parts = <Widget>[];
+    var start = 0;
+    void markdown(String chunk) {
+      if (chunk.trim().isEmpty) return;
+      parts.add(NoteMarkdown(text: chunk, imageBuilder: _buildImage));
+    }
+
+    for (final m in NoteVoices.link.allMatches(text)) {
+      markdown(text.substring(start, m.start));
+      final file = NotesScope.read(context).voiceFile(m[1]!);
+      parts.add(
+        file == null
+            ? Text(m[0]!)
+            : VoicePlayerTile(file: file, player: widget.voice.player),
+      );
+      start = m.end;
+    }
+    markdown(text.substring(start));
+    return Column(
+      key: const Key('editor-markdown'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: parts,
+    );
   }
 
   /// Image du mode lecture : fichier local résolu par le mot-clé (§8.3).
@@ -412,6 +495,13 @@ class _EditorScreenState extends State<EditorScreen> {
             icon: const Icon(Icons.add_photo_alternate_outlined),
             onPressed: _addImage,
           ),
+        if (!_reading && _voiceAvailable)
+          IconButton(
+            key: const Key('editor-add-voice'),
+            tooltip: l10n.editorAddVoice,
+            icon: const Icon(Icons.mic_none),
+            onPressed: _addVoice,
+          ),
         IconButton(
           key: const Key('editor-move'),
           tooltip: l10n.editorMoveNote,
@@ -441,11 +531,7 @@ class _EditorScreenState extends State<EditorScreen> {
   Widget _buildBody(AppLocalizations l10n) {
     final style = Theme.of(context).textTheme.bodyLarge;
     final Widget content = _reading
-        ? NoteMarkdown(
-            key: const Key('editor-markdown'),
-            text: _text.text,
-            imageBuilder: _buildImage,
-          )
+        ? _buildReading()
         : TextField(
             key: const Key('editor-text'),
             controller: _text,

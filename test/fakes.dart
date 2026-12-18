@@ -6,6 +6,7 @@ import 'package:notium/core/git/git_engine.dart';
 import 'package:notium/core/index/note_search.dart';
 import 'package:notium/core/notes/note_images.dart';
 import 'package:notium/core/notes/note_store.dart';
+import 'package:notium/core/notes/note_voices.dart';
 import 'package:notium/core/ssh/ssh_key.dart';
 import 'package:notium/core/ssh/ssh_key_store.dart';
 
@@ -103,6 +104,23 @@ class FakeNotesController extends NotesController {
   @override
   Future<void> discardImages(List<String> images) async =>
       discardedImages.addAll(images);
+
+  /// Racine des enregistrements vocaux (créés et lus), si un test en a.
+  Directory? voiceRoot;
+
+  @override
+  Future<(String, File)> newVoiceFile(String extension) async {
+    final path = '.notium_voice/2026/12/18/20261218_204517_123456$extension';
+    final file = File('${(voiceRoot ?? Directory.systemTemp).path}/$path');
+    // Synchrone : une entrée-sortie réelle n'aboutit pas dans un test de
+    // widget.
+    file.parent.createSync(recursive: true);
+    return (path, file);
+  }
+
+  @override
+  File? voiceFile(String src) =>
+      voiceRoot == null ? null : NoteVoices.resolve(src, root: voiceRoot!.path);
 
   /// Racine du dépôt pour résoudre les images du mode lecture.
   Directory? imageRoot;
