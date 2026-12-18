@@ -47,8 +47,11 @@ KbdInteractiveAuthentication no
     return server;
   }
 
+  /// Adds [publicKey] to the keys allowed in; the earlier ones stay, so that
+  /// two devices can share the repository.
   void authorize(String publicKey) =>
-      File('${_dir.path}/authorized').writeAsStringSync('$publicKey\n');
+      File('${_dir.path}/authorized')
+          .writeAsStringSync('$publicKey\n', mode: FileMode.append);
 
   Future<void> resume() async {
     _process = await Process.start('/usr/sbin/sshd', [

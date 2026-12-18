@@ -303,7 +303,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncConflict =>
-      'La même note a changé sur deux appareils. Les deux versions sont conservées.';
+      'La même note a changé sur deux appareils. Choisir la version à garder';
 
   @override
   String get syncStepRepository =>
@@ -516,7 +516,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncStatusConflict =>
-      'Conflit : les deux versions sont conservées';
+      'Conflit : une note a changé sur deux appareils';
 
   @override
   String get syncSettingsPublicKey => 'Clé publique';
@@ -572,4 +572,65 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncStatusOffline => 'Pas de connexion';
+
+  @override
+  String get conflictTitle => 'Notes en conflit';
+
+  @override
+  String get conflictIntro =>
+      'Ces notes ont été modifiées sur cet appareil et sur un autre. Ouvrez chacune pour comparer les deux versions, choisissez, puis appliquez.';
+
+  @override
+  String get conflictPending => 'À choisir';
+
+  @override
+  String get conflictShowLocal => 'Cet appareil';
+
+  @override
+  String get conflictShowRemote => 'Autre appareil';
+
+  @override
+  String get conflictKeepLocal => 'Garder la version de cet appareil';
+
+  @override
+  String get conflictKeepRemote => 'Garder la version de l\'autre appareil';
+
+  @override
+  String get conflictKeepBoth => 'Garder les deux';
+
+  @override
+  String get conflictKeepDeletion => 'Garder la suppression';
+
+  @override
+  String get conflictKeepNote => 'Garder la note';
+
+  @override
+  String get conflictDeletedHere =>
+      'Cette note a été supprimée sur cet appareil.';
+
+  @override
+  String get conflictDeletedThere =>
+      'Cette note a été supprimée sur l\'autre appareil.';
+
+  @override
+  String get conflictDiffHint =>
+      'Les lignes surlignées diffèrent de l\'autre version.';
+
+  @override
+  String get conflictBothHint =>
+      'La version de l\'autre appareil devient une nouvelle note.';
+
+  @override
+  String get conflictApply => 'Appliquer';
+
+  @override
+  String get conflictChanged =>
+      'Les notes ont encore changé entre-temps. Choisissez à nouveau.';
+
+  @override
+  String get conflictNone => 'Plus aucune note en conflit.';
+
+  @override
+  String get conflictFailed =>
+      'La résolution a échoué. Vos choix sont conservés : réessayez.';
 }

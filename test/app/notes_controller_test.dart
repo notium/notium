@@ -122,6 +122,64 @@ void main() {
     await notes.sync();
     expect(notes.syncStatus, SyncStatus.conflict);
   });
+
+  test('S14 (18/12/2026) : les notes en conflit sont gardées, puis la '
+      'résolution fait un commit dédié et synchronise', () async {
+    await notes.connect(address);
+    const conflict = SyncConflict('n.md', local: 'ici', remote: 'là-bas');
+    git.result = const SyncResult(SyncOutcome.conflict, conflicts: [conflict]);
+    await notes.sync();
+    expect(notes.conflicts.single.path, 'n.md');
+
+    git.result = const SyncResult(SyncOutcome.pushed);
+    final syncs = git.remotes.length;
+    expect(await notes.resolveConflicts({'n.md': ConflictChoice.both}), isTrue);
+    expect(git.resolutions.single, {'n.md': ConflictChoice.both});
+    expect(git.messages.last, 'Résolution de conflit : n.md');
+    expect(git.remotes, hasLength(syncs + 1));
+    expect(notes.conflicts, isEmpty);
+    expect(notes.syncStatus, SyncStatus.idle);
+  });
+
+  test('S14 : si les conflits ont changé, ils sont relus', () async {
+    await notes.connect(address);
+    git.result = const SyncResult(
+      SyncOutcome.conflict,
+      conflicts: [SyncConflict('n.md', local: 'a', remote: 'b')],
+    );
+    await notes.sync();
+    git
+      ..failure = const ConflictsChanged()
+      ..resolveOnly = true;
+    git.result = const SyncResult(
+      SyncOutcome.conflict,
+      conflicts: [SyncConflict('m.md', local: 'a', remote: 'b')],
+    );
+    expect(
+      await notes.resolveConflicts({'n.md': ConflictChoice.local}),
+      isFalse,
+    );
+    expect(notes.conflicts.single.path, 'm.md');
+    expect(notes.syncStatus, SyncStatus.conflict);
+  });
+
+  test('bug du 18/12/2026 : une autre erreur de résolution n\'est pas '
+      'présentée comme des notes changées', () async {
+    await notes.connect(address);
+    git.result = const SyncResult(
+      SyncOutcome.conflict,
+      conflicts: [SyncConflict('n.md', local: 'a', remote: 'b')],
+    );
+    await notes.sync();
+    git
+      ..failure = const GitFailure('current tip is not the first parent')
+      ..resolveOnly = true;
+    await expectLater(
+      notes.resolveConflicts({'n.md': ConflictChoice.local}),
+      throwsA(isA<GitFailure>()),
+    );
+    expect(notes.conflicts.single.path, 'n.md');
+  });
 }
 
 /// Attend la fin des synchronisations lancées en tâche de fond.

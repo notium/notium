@@ -298,7 +298,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncConflict =>
-      'The same note changed on two devices. Both versions are kept.';
+      'The same note changed on two devices. Choose the version to keep';
 
   @override
   String get syncStepRepository =>
@@ -509,7 +509,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncStatusFailed => 'Last sync failed';
 
   @override
-  String get syncStatusConflict => 'Conflict: both versions are kept';
+  String get syncStatusConflict => 'Conflict: a note changed on two devices';
 
   @override
   String get syncSettingsPublicKey => 'Public key';
@@ -564,4 +564,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncStatusOffline => 'No connection';
+
+  @override
+  String get conflictTitle => 'Conflicting notes';
+
+  @override
+  String get conflictIntro =>
+      'These notes were changed on this device and on another one. Open each of them to compare both versions, choose, then apply.';
+
+  @override
+  String get conflictPending => 'To choose';
+
+  @override
+  String get conflictShowLocal => 'This device';
+
+  @override
+  String get conflictShowRemote => 'Other device';
+
+  @override
+  String get conflictKeepLocal => 'Keep this device\'s version';
+
+  @override
+  String get conflictKeepRemote => 'Keep the other device\'s version';
+
+  @override
+  String get conflictKeepBoth => 'Keep both';
+
+  @override
+  String get conflictKeepDeletion => 'Keep it deleted';
+
+  @override
+  String get conflictKeepNote => 'Keep the note';
+
+  @override
+  String get conflictDeletedHere => 'This note was deleted on this device.';
+
+  @override
+  String get conflictDeletedThere =>
+      'This note was deleted on the other device.';
+
+  @override
+  String get conflictDiffHint =>
+      'Highlighted lines differ from the other version.';
+
+  @override
+  String get conflictBothHint =>
+      'The other device\'s version becomes a new note.';
+
+  @override
+  String get conflictApply => 'Apply';
+
+  @override
+  String get conflictChanged =>
+      'The notes changed again in the meantime. Choose again.';
+
+  @override
+  String get conflictNone => 'No more conflicting notes.';
+
+  @override
+  String get conflictFailed =>
+      'Applying the choices failed. They are kept: try again.';
 }
