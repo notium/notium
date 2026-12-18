@@ -84,11 +84,37 @@ class FakeNotesController extends NotesController {
     ];
     notifyListeners();
   }
+
+  @override
+  Future<void> restore(List<String> paths) async {
+    if (failing) throw const FileSystemException('plein');
+    notes = [
+      for (final note in trash)
+        if (paths.contains(note.path)) _note(note.path, note.text),
+      ...notes,
+    ];
+    trash = [
+      for (final note in trash)
+        if (!paths.contains(note.path)) note,
+    ];
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteForever(List<String> paths) async {
+    if (failing) throw const FileSystemException('plein');
+    trash = [
+      for (final note in trash)
+        if (!paths.contains(note.path)) note,
+    ];
+    notifyListeners();
+  }
 }
 
 /// Retient les commits et rend les résultats de synchronisation prévus.
 class FakeGit implements GitEngine {
   final commits = <List<String>>[];
+  final messages = <String>[];
   final remotes = <SyncRemote>[];
   Object? failure;
   SyncResult result = const SyncResult(SyncOutcome.upToDate, hostKey: 'hote');
@@ -99,6 +125,7 @@ class FakeGit implements GitEngine {
   @override
   Future<bool> commit(List<String> paths, {required String message}) async {
     commits.add(paths);
+    messages.add(message);
     return true;
   }
 

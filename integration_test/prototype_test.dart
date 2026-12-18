@@ -8,7 +8,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:notium/app/notes_controller.dart';
 import 'package:notium/main.dart' as app;
+import 'package:path_provider/path_provider.dart';
 
 import '../test/ssh_server.dart';
 
@@ -115,6 +117,31 @@ void main() {
     final list = remoteFiles().singleWhere((f) => f != files);
     expect(
       TestSshServer.git(['-C', server.repository, 'show', 'main:$list']),
+      '---\ntype: Checklist\ntitle: Marché\n---\n- [x] Pommes\n- [ ] Poires',
+    );
+
+    // The trash (S16): delete the list, select it, restore it.
+    await tester.tap(find.textContaining('Marché'));
+    await waitFor(find.byKey(const Key('checklist-delete')));
+    await tester.tap(find.byKey(const Key('checklist-delete')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byType(FilledButton));
+    await waitFor(find.byKey(const Key('notes-new')));
+    expect(find.textContaining('Marché'), findsNothing);
+    await tester.tap(find.byType(DrawerButton));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.delete_outline).last);
+    final trashed = find.byKey(ValueKey('trash-$list'));
+    await waitFor(trashed);
+    await tester.longPress(trashed);
+    await waitFor(find.byKey(const Key('trash-restore')));
+    await shoot('7-trash-selection');
+    await tester.tap(find.byKey(const Key('trash-restore')));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(trashed, findsNothing);
+    final root = notesDirectory(await getApplicationSupportDirectory());
+    expect(
+      File('${root.path}/$list').readAsStringSync(),
       '---\ntype: Checklist\ntitle: Marché\n---\n- [x] Pommes\n- [ ] Poires',
     );
   });

@@ -76,6 +76,27 @@ class NoteStore {
     if (await file.exists()) await file.delete();
   }
 
+  /// Puts a trashed note back at [path], its original folder and name, which
+  /// is created again if needed (S16). The bytes are untouched (CA-8.1-1).
+  /// Returns the trash path it came from. Refuses to overwrite a note.
+  Future<String> restore(String path) async {
+    final trashed = p.posix.join(trashFolder, path);
+    final target = File(_absolute(path));
+    if (await target.exists()) {
+      throw FileSystemException('A note already exists there', path);
+    }
+    await target.parent.create(recursive: true);
+    await File(_absolute(trashed)).rename(target.path);
+    return trashed;
+  }
+
+  /// Deletes a trashed note for good and returns its trash path (S16).
+  Future<String> deleteFromTrash(String path) async {
+    final trashed = p.posix.join(trashFolder, path);
+    await File(_absolute(trashed)).delete();
+    return trashed;
+  }
+
   /// All notes, most recently modified first (CA-S05-1). Hidden folders
   /// (`.git`, `.trash`, `.notium_img`) and other file types are skipped.
   ///

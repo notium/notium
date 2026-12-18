@@ -140,6 +140,70 @@
   "@trashEmpty": {
     "description": "Liste vide"
   },
+  "trashRestore": "Restaurer",
+  "@trashRestore": {
+    "description": "Corbeille (S16) : action restaurer"
+  },
+  "trashDeleteForever": "Supprimer définitivement",
+  "@trashDeleteForever": {
+    "description": "Corbeille (S16) : action supprimer définitivement"
+  },
+  "trashDeleteForeverConfirm": "{count, plural, =1{Supprimer définitivement cette note ?} other{Supprimer définitivement ces {count} notes ?}}",
+  "@trashDeleteForeverConfirm": {
+    "description": "Corbeille (S16) : titre de la confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashDeleteForeverDetail": "Elle ne pourra plus être restaurée depuis la corbeille.",
+  "@trashDeleteForeverDetail": {
+    "description": "Corbeille (S16) : texte de la confirmation"
+  },
+  "trashSelected": "{count, plural, =1{1 note sélectionnée} other{{count} notes sélectionnées}}",
+  "@trashSelected": {
+    "description": "Corbeille (S16) : titre en mode sélection",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashRestored": "{count, plural, =1{Note restaurée.} other{{count} notes restaurées.}}",
+  "@trashRestored": {
+    "description": "Corbeille (S16) : message après restauration",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashDeleted": "{count, plural, =1{Note supprimée définitivement.} other{{count} notes supprimées définitivement.}}",
+  "@trashDeleted": {
+    "description": "Corbeille (S16) : message après suppression définitive",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashActionFailed": "L'opération a échoué. Rien n'a été perdu.",
+  "@trashActionFailed": {
+    "description": "Corbeille (S16) : échec de restauration ou de suppression"
+  },
+  "trashCancelSelection": "Annuler la sélection",
+  "@trashCancelSelection": {
+    "description": "Corbeille (S16) : quitter le mode sélection"
+  },
+  "trashSelectAll": "Tout sélectionner",
+  "@trashSelectAll": {
+    "description": "Corbeille (S16) : sélectionner toutes les notes"
+  },
+  "trashSelect": "Sélectionner",
+  "@trashSelect": {
+    "description": "Corbeille (S16) : case de sélection d'une note"
+  },
   "drawerSetupSync": "Configurer la sauvegarde et la synchronisation",
   "@drawerSetupSync": {
     "description": "Menu latéral"

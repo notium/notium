@@ -134,8 +134,7 @@ class NotesController extends ChangeNotifier {
   File? imageFile(String src, {String? notePath}) =>
       NoteImages.resolve(src, root: _store.root.path, notePath: notePath);
 
-  /// Déplace une note vers la corbeille (§8.1). La restauration et la purge
-  /// restent à faire.
+  /// Déplace une note vers la corbeille (§8.1). La purge reste à faire.
   Future<void> moveToTrash(String path) async {
     await _ready;
     final trashed = await _store.moveToTrash(path);
@@ -144,6 +143,75 @@ class NotesController extends ChangeNotifier {
       trashed,
     ], message: 'Déplacement vers la corbeille : $path');
     await _reload();
+    unawaited(sync());
+  }
+
+  /// Remet des notes de la corbeille à leur place d'origine (S16), en un seul
+  /// commit dont le message ne contient que les noms de fichiers (D-29).
+  Future<void> restore(List<String> paths) => _trashAction(
+    paths,
+    _store.restore,
+    (names) => 'Restauration depuis la corbeille : $names',
+  );
+
+  /// Supprime définitivement des notes de la corbeille (S16), en un seul
+  /// commit (D-29). Leurs images sous `.notium_img` partent dans le même
+  /// commit (§8.1), sauf celles qu'une autre note utilise encore.
+  Future<void> deleteForever(List<String> paths) async {
+    final texts = {
+      for (final note in trash)
+        if (paths.contains(note.path)) note.path: note.text,
+    };
+    await _trashAction(
+      paths,
+      _store.deleteFromTrash,
+      (names) => 'Suppression définitive : $names',
+      cleanup: (done) =>
+          _deleteUnusedImages([for (final path in done) ?texts[path]]),
+    );
+  }
+
+  /// Supprime les images de [texts] qu'aucune note restante, listée ou dans
+  /// la corbeille, ne référence. Rend leurs chemins, pour le commit.
+  Future<List<String>> _deleteUnusedImages(List<String> texts) async {
+    final candidates = {
+      for (final text in texts) ...NoteImages.referencedIn(text),
+    };
+    if (candidates.isEmpty) return const [];
+    for (final note in [...await _store.list(), ...await _store.listTrash()]) {
+      candidates.removeAll(NoteImages.referencedIn(note.text));
+    }
+    for (final image in candidates) {
+      await _store.discardImage(image);
+    }
+    return candidates.toList();
+  }
+
+  Future<void> _trashAction(
+    List<String> paths,
+    Future<String> Function(String path) action,
+    String Function(String names) message, {
+    Future<List<String>> Function(List<String> done)? cleanup,
+  }) async {
+    if (paths.isEmpty) return;
+    await _ready;
+    final touched = <String>[];
+    final done = <String>[];
+    try {
+      for (final path in paths) {
+        touched
+          ..add(await action(path))
+          ..add(path);
+        done.add(path);
+      }
+    } finally {
+      // Ce qui a déjà été fait est enregistré, même si une note échoue.
+      if (done.isNotEmpty) {
+        if (cleanup != null) touched.addAll(await cleanup(done));
+        await _git.commit(touched, message: message(done.join(', ')));
+      }
+      await _reload();
+    }
     unawaited(sync());
   }
 

@@ -4,7 +4,7 @@ import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../core/notes/checklist.dart';
-import '../../core/notes/front_matter.dart';
+import '../../core/notes/note_preview.dart';
 import '../../core/notes/note_store.dart';
 import '../../core/notes/tags.dart';
 import '../../l10n/app_localizations.dart';
@@ -155,27 +155,6 @@ class _NoteCard extends StatelessWidget {
 
   final Note note;
 
-  static final _marks = RegExp(
-    r'^\s{0,3}(?:#{1,6}\s+|>\s?)|[*_`~]+',
-    multiLine: true,
-  );
-
-  static final _tasks = RegExp(r'^([ \t]*)-? ?\[([ xX])\] ?', multiLine: true);
-
-  /// Le texte montré sur la carte.
-  static String preview(String text) {
-    if (!isChecklistNote(text)) {
-      return FrontMatter.split(text).body.replaceAll(_marks, '').trim();
-    }
-    final note = ChecklistNote.parse(text);
-    final body = FrontMatter.split(text).body
-        .replaceAllMapped(_tasks, (m) => '${m[1]}${m[2] == ' ' ? '☐' : '☑'} ');
-    return [
-      note.title,
-      body,
-    ].where((s) => s.trim().isNotEmpty).join('\n').trim();
-  }
-
   @override
   Widget build(BuildContext context) {
     final checklist = isChecklistNote(note.text);
@@ -193,7 +172,7 @@ class _NoteCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Text(
-            preview(note.text),
+            notePreview(note.text),
             maxLines: 12,
             overflow: TextOverflow.fade,
           ),

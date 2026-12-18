@@ -119,6 +119,72 @@ class AppLocalizationsEn extends AppLocalizations {
       'The trash is empty.\nDeleted notes stay here for 30 days.';
 
   @override
+  String get trashRestore => 'Restore';
+
+  @override
+  String get trashDeleteForever => 'Delete permanently';
+
+  @override
+  String trashDeleteForeverConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count notes permanently?',
+      one: 'Delete this note permanently?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashDeleteForeverDetail =>
+      'It can no longer be restored from the trash.';
+
+  @override
+  String trashSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes selected',
+      one: '1 note selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashRestored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes restored.',
+      one: 'Note restored.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes deleted permanently.',
+      one: 'Note deleted permanently.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashActionFailed => 'The operation failed. Nothing was lost.';
+
+  @override
+  String get trashCancelSelection => 'Cancel selection';
+
+  @override
+  String get trashSelectAll => 'Select all';
+
+  @override
+  String get trashSelect => 'Select';
+
+  @override
   String get drawerSetupSync => 'Set up backup and sync';
 
   @override

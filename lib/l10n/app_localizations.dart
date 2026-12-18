@@ -305,6 +305,72 @@ abstract class AppLocalizations {
   /// **'La corbeille est vide.\nLes notes supprimées y restent 30 jours.'**
   String get trashEmpty;
 
+  /// Corbeille (S16) : action restaurer
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer'**
+  String get trashRestore;
+
+  /// Corbeille (S16) : action supprimer définitivement
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer définitivement'**
+  String get trashDeleteForever;
+
+  /// Corbeille (S16) : titre de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Supprimer définitivement cette note ?} other{Supprimer définitivement ces {count} notes ?}}'**
+  String trashDeleteForeverConfirm(int count);
+
+  /// Corbeille (S16) : texte de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle ne pourra plus être restaurée depuis la corbeille.'**
+  String get trashDeleteForeverDetail;
+
+  /// Corbeille (S16) : titre en mode sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 note sélectionnée} other{{count} notes sélectionnées}}'**
+  String trashSelected(int count);
+
+  /// Corbeille (S16) : message après restauration
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Note restaurée.} other{{count} notes restaurées.}}'**
+  String trashRestored(int count);
+
+  /// Corbeille (S16) : message après suppression définitive
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Note supprimée définitivement.} other{{count} notes supprimées définitivement.}}'**
+  String trashDeleted(int count);
+
+  /// Corbeille (S16) : échec de restauration ou de suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'opération a échoué. Rien n\'a été perdu.'**
+  String get trashActionFailed;
+
+  /// Corbeille (S16) : quitter le mode sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler la sélection'**
+  String get trashCancelSelection;
+
+  /// Corbeille (S16) : sélectionner toutes les notes
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout sélectionner'**
+  String get trashSelectAll;
+
+  /// Corbeille (S16) : case de sélection d'une note
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionner'**
+  String get trashSelect;
+
   /// Menu latéral
   ///
   /// In fr, this message translates to:

@@ -122,6 +122,72 @@ class AppLocalizationsFr extends AppLocalizations {
       'La corbeille est vide.\nLes notes supprimées y restent 30 jours.';
 
   @override
+  String get trashRestore => 'Restaurer';
+
+  @override
+  String get trashDeleteForever => 'Supprimer définitivement';
+
+  @override
+  String trashDeleteForeverConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Supprimer définitivement ces $count notes ?',
+      one: 'Supprimer définitivement cette note ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashDeleteForeverDetail =>
+      'Elle ne pourra plus être restaurée depuis la corbeille.';
+
+  @override
+  String trashSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes sélectionnées',
+      one: '1 note sélectionnée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashRestored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes restaurées.',
+      one: 'Note restaurée.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes supprimées définitivement.',
+      one: 'Note supprimée définitivement.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashActionFailed => 'L\'opération a échoué. Rien n\'a été perdu.';
+
+  @override
+  String get trashCancelSelection => 'Annuler la sélection';
+
+  @override
+  String get trashSelectAll => 'Tout sélectionner';
+
+  @override
+  String get trashSelect => 'Sélectionner';
+
+  @override
   String get drawerSetupSync =>
       'Configurer la sauvegarde et la synchronisation';
 
