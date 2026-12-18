@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Notium
+GenericName=Notes
+GenericName[fr]=Notes
+Comment=Take notes and sync them with your own Git repository
+Comment[fr]=Prenez des notes et synchronisez-les avec votre propre dépôt Git
+# Remplacé par le chemin absolu du bundle à l'installation
+# (install-desktop-entry.sh).
+Exec=notium
+Icon=org.notium.notium
+Terminal=false
+Categories=Office;
+Keywords=notes;markdown;git;
+StartupNotify=true
+StartupWMClass=org.notium.notium

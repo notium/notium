@@ -25,6 +25,7 @@ flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Andro
 # Construction avec la version affichée dans les réglages
 flutter build apk --dart-define=NOTIUM_VERSION=0.1.0
 flutter build linux --dart-define=NOTIUM_VERSION=0.1.0
+build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le dock (Linux)
 flutter build windows --dart-define=NOTIUM_VERSION=0.1.0
 ```
 
