@@ -8,6 +8,7 @@ import '../../core/notes/note_preview.dart';
 import '../../core/notes/note_store.dart';
 import '../../core/notes/trash_purge.dart';
 import '../../l10n/app_localizations.dart';
+import '../shortcuts.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/note_markdown.dart';
@@ -157,22 +158,25 @@ class _TrashScreenState extends State<TrashScreen> {
               )
             : AppBar(title: Text(l10n.trashTitle)),
         drawer: _selecting ? null : const AppDrawer(),
-        body: trash.isEmpty
-            ? EmptyState(icon: Icons.delete_outline, message: l10n.trashEmpty)
-            : ListView.builder(
-                itemCount: trash.length,
-                itemBuilder: (context, i) {
-                  final note = trash[i];
-                  return _TrashTile(
-                    note,
-                    now: now,
-                    selecting: _selecting,
-                    selected: _selected.contains(note.path),
-                    onTap: () => _selecting ? _toggle(note.path) : _open(note),
-                    onSelect: () => _toggle(note.path),
-                  );
-                },
-              ),
+        body: AltOpensMenu(
+          child: trash.isEmpty
+              ? EmptyState(icon: Icons.delete_outline, message: l10n.trashEmpty)
+              : ListView.builder(
+                  itemCount: trash.length,
+                  itemBuilder: (context, i) {
+                    final note = trash[i];
+                    return _TrashTile(
+                      note,
+                      now: now,
+                      selecting: _selecting,
+                      selected: _selected.contains(note.path),
+                      onTap: () =>
+                          _selecting ? _toggle(note.path) : _open(note),
+                      onSelect: () => _toggle(note.path),
+                    );
+                  },
+                ),
+        ),
       ),
     );
   }

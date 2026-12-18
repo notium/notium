@@ -8,6 +8,7 @@ import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
 import '../../core/notes/checklist.dart';
 import '../../l10n/app_localizations.dart';
+import '../shortcuts.dart';
 import '../widgets/coming_soon.dart';
 import '../widgets/folder_dialogs.dart';
 import 'editor_screen.dart' show editorMaxTextWidth;
@@ -254,29 +255,40 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_saveAndClose());
+    return CallbackShortcuts(
+      // Demande de Bertrand du 18/12/2026 : Échap ou Ctrl+Échap ferme la
+      // liste, en l'enregistrant.
+      bindings: {
+        for (final shortcut in closeNoteShortcuts)
+          shortcut: () => unawaited(_saveAndClose()),
       },
-      child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildTopBar(l10n),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: editorMaxTextWidth,
+      child: Focus(
+        autofocus: true,
+        child: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_saveAndClose());
+          },
+          child: Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _buildTopBar(l10n),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: editorMaxTextWidth,
+                        ),
+                        child: _buildList(l10n),
+                      ),
                     ),
-                    child: _buildList(l10n),
                   ),
-                ),
+                  _buildBottomBar(l10n),
+                ],
               ),
-              _buildBottomBar(l10n),
-            ],
+            ),
           ),
         ),
       ),

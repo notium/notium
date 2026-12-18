@@ -4,6 +4,7 @@ import '../../app/app_version.dart';
 import '../../app/routes.dart';
 import '../../app/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
+import '../shortcuts.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/folder_dialogs.dart';
 import 'logs_screen.dart';
@@ -55,84 +56,86 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       drawer: const AppDrawer(),
-      body: ListView(
-        children: [
-          _Section(l10n.settingsDisplay),
-          ListTile(
-            key: const Key('settings-home-screen'),
-            title: Text(l10n.settingsHomeScreen),
-            subtitle: Text(homeLabel(settings.homeScreen)),
-            onTap: chooseHome,
-          ),
-          _Section(l10n.settingsNotes),
-          ListTile(
-            key: const Key('settings-default-folder'),
-            title: Text(l10n.settingsDefaultFolder),
-            subtitle: Text(
-              settings.defaultFolder.isEmpty
-                  ? l10n.settingsRootFolder
-                  : settings.defaultFolder,
+      body: AltOpensMenu(
+        child: ListView(
+          children: [
+            _Section(l10n.settingsDisplay),
+            ListTile(
+              key: const Key('settings-home-screen'),
+              title: Text(l10n.settingsHomeScreen),
+              subtitle: Text(homeLabel(settings.homeScreen)),
+              onTap: chooseHome,
             ),
-            onTap: () async {
-              final folder = await pickFolder(
-                context,
-                current: settings.defaultFolder,
-                title: l10n.settingsDefaultFolder,
-              );
-              if (folder != null) await settings.setDefaultFolder(folder);
-            },
-          ),
-          _Section(l10n.settingsAuthor),
-          ListTile(
-            key: const Key('settings-author-name'),
-            title: Text(l10n.settingsAuthorName),
-            subtitle: Text(settings.authorName),
-            onTap: () => _editAuthor(context, settings, email: false),
-          ),
-          ListTile(
-            key: const Key('settings-author-email'),
-            title: Text(l10n.settingsAuthorEmail),
-            subtitle: Text(settings.authorEmail),
-            onTap: () => _editAuthor(context, settings, email: true),
-          ),
-          _Section(l10n.settingsSync),
-          ListTile(
-            key: const Key('settings-sync'),
-            title: Text(l10n.settingsSync),
-            // L'adresse configurée est affichée (bug du 18/12/2026).
-            subtitle: Text(switch (settings.syncAddress) {
-              final address? => l10n.settingsSyncAddress(address),
-              null => l10n.settingsSyncNotConfigured,
-            }, key: const Key('settings-sync-address')),
-            onTap: () => settings.syncAddress == null
-                ? Navigator.of(context).pushNamed(Routes.syncSetup)
-                : Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SyncSettingsScreen(),
+            _Section(l10n.settingsNotes),
+            ListTile(
+              key: const Key('settings-default-folder'),
+              title: Text(l10n.settingsDefaultFolder),
+              subtitle: Text(
+                settings.defaultFolder.isEmpty
+                    ? l10n.settingsRootFolder
+                    : settings.defaultFolder,
+              ),
+              onTap: () async {
+                final folder = await pickFolder(
+                  context,
+                  current: settings.defaultFolder,
+                  title: l10n.settingsDefaultFolder,
+                );
+                if (folder != null) await settings.setDefaultFolder(folder);
+              },
+            ),
+            _Section(l10n.settingsAuthor),
+            ListTile(
+              key: const Key('settings-author-name'),
+              title: Text(l10n.settingsAuthorName),
+              subtitle: Text(settings.authorName),
+              onTap: () => _editAuthor(context, settings, email: false),
+            ),
+            ListTile(
+              key: const Key('settings-author-email'),
+              title: Text(l10n.settingsAuthorEmail),
+              subtitle: Text(settings.authorEmail),
+              onTap: () => _editAuthor(context, settings, email: true),
+            ),
+            _Section(l10n.settingsSync),
+            ListTile(
+              key: const Key('settings-sync'),
+              title: Text(l10n.settingsSync),
+              // L'adresse configurée est affichée (bug du 18/12/2026).
+              subtitle: Text(switch (settings.syncAddress) {
+                final address? => l10n.settingsSyncAddress(address),
+                null => l10n.settingsSyncNotConfigured,
+              }, key: const Key('settings-sync-address')),
+              onTap: () => settings.syncAddress == null
+                  ? Navigator.of(context).pushNamed(Routes.syncSetup)
+                  : Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SyncSettingsScreen(),
+                      ),
                     ),
-                  ),
-          ),
-          const Divider(),
-          ListTile(
-            title: Text(l10n.settingsVersion),
-            subtitle: const Text(appVersion),
-          ),
-          ListTile(
-            title: Text(l10n.settingsLicenses),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: l10n.appTitle,
-              applicationVersion: appVersion,
             ),
-          ),
-          ListTile(
-            key: const Key('settings-logs'),
-            title: Text(l10n.settingsLogs),
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const LogsScreen())),
-          ),
-        ],
+            const Divider(),
+            ListTile(
+              title: Text(l10n.settingsVersion),
+              subtitle: const Text(appVersion),
+            ),
+            ListTile(
+              title: Text(l10n.settingsLicenses),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: l10n.appTitle,
+                applicationVersion: appVersion,
+              ),
+            ),
+            ListTile(
+              key: const Key('settings-logs'),
+              title: Text(l10n.settingsLogs),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const LogsScreen()),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
