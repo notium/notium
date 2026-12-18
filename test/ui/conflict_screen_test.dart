@@ -120,4 +120,20 @@ void main() {
     expect(_applyEnabled(tester), isFalse);
     expect(find.textContaining('ont encore changé'), findsOneWidget);
   });
+
+  testWidgets('bug du 18/12/2026 : une autre erreur ne dit pas que les notes '
+      'ont changé, et garde les choix', (tester) async {
+    final notes = await _openConflicts(tester, const [_edited]);
+    notes.resolveError = StateError('échec');
+    await tester.tap(find.byKey(const Key('conflict-courses.md')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('conflict-keep-local')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('conflict-apply')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ont encore changé'), findsNothing);
+    expect(find.textContaining('La résolution a échoué'), findsOneWidget);
+    expect(find.text('Garder la version de cet appareil'), findsOneWidget);
+    expect(_applyEnabled(tester), isTrue);
+  });
 }

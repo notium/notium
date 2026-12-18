@@ -164,5 +164,6 @@
   "conflictBothHint": "The other device's version becomes a new note.",
   "conflictApply": "Apply",
   "conflictChanged": "The notes changed again in the meantime. Choose again.",
-  "conflictNone": "No more conflicting notes."
+  "conflictNone": "No more conflicting notes.",
+  "conflictFailed": "Applying the choices failed. They are kept: try again."
 }

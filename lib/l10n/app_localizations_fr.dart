@@ -629,4 +629,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get conflictNone => 'Plus aucune note en conflit.';
+
+  @override
+  String get conflictFailed =>
+      'La résolution a échoué. Vos choix sont conservés : réessayez.';
 }

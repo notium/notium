@@ -57,9 +57,13 @@ class FakeNotesController extends NotesController {
   final resolvedConflicts = <Map<String, ConflictChoice>>[];
   bool conflictsChanged = false;
 
+  /// Autre erreur levée par [resolveConflicts].
+  Object? resolveError;
+
   @override
   Future<bool> resolveConflicts(Map<String, ConflictChoice> choices) async {
     resolvedConflicts.add(choices);
+    if (resolveError case final error?) throw error;
     if (conflictsChanged) return false;
     setConflicts(const []);
     return true;

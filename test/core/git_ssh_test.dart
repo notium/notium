@@ -193,6 +193,35 @@ void main() {
       },
     );
 
+    test('bug du 18/12/2026 : « Appliquer » échouait après une fusion '
+        'automatique antérieure', () async {
+      // Une première fusion sans conflit, comme sur le téléphone de Bertrand,
+      // laisse sa référence de travail derrière elle. B reprend les
+      // versions de A, et un troisième appareil ajoute une note.
+      final fresh = await device('fresh');
+      await fresh.sync(remote());
+      await write(fresh, 'f.md', 'F');
+      await write(b, 'n.md', 'A n');
+      await write(b, 'm.md', 'A m');
+      File('${b.path}/d.md').deleteSync();
+      await b.commit(['d.md'], message: 'd');
+      await write(b, 'dir/x.md', 'A x');
+      await fresh.sync(remote());
+      expect((await b.sync(remote())).outcome, SyncOutcome.merged);
+      expect(git(['-C', b.path, 'show-ref', 'refs/notium/merge']), isNotEmpty);
+
+      // Puis un vrai conflit, résolu.
+      await write(a, 'n.md', 'A n 2');
+      await a.sync(remote());
+      await write(b, 'n.md', 'B n 2');
+      final result = await b.sync(remote());
+      expect(result.outcome, SyncOutcome.conflict);
+      expect(result.conflicts.map((c) => c.path), ['n.md']);
+      await b.resolve({'n.md': ConflictChoice.remote}, message: 'r');
+      expect(read(b, 'n.md'), 'A n 2');
+      expect((await b.sync(remote())).outcome, SyncOutcome.pushed);
+    });
+
     test('keeping both of a deleted note keeps the one left', () async {
       await b.sync(remote());
       await b.resolve({

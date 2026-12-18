@@ -17,8 +17,9 @@ abstract interface class GitEngine {
 
   /// Settles the conflicts that the last [sync] reported, one [choices] entry
   /// for each of its paths, in one merge commit named [message]; the files
-  /// are updated and the next [sync] sends it (S14). Throws [GitFailure] if
-  /// the conflicts are no longer the same: [sync] again to read them.
+  /// are updated and the next [sync] sends it (S14). Throws
+  /// [ConflictsChanged] if the conflicts are no longer the same: [sync] again
+  /// to read them.
   Future<void> resolve(
     Map<String, ConflictChoice> choices, {
     required String message,
@@ -97,6 +98,11 @@ class GitFailure implements Exception {
 
   @override
   String toString() => 'GitFailure: $message';
+}
+
+/// The conflicts to settle are no longer those that the last sync reported.
+class ConflictsChanged extends GitFailure {
+  const ConflictsChanged() : super('the conflicts have changed');
 }
 
 /// The server does not show the key seen earlier: it may be an impostor.

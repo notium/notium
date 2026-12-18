@@ -149,7 +149,7 @@ void main() {
     );
     await notes.sync();
     git
-      ..failure = const GitFailure('the conflicts have changed')
+      ..failure = const ConflictsChanged()
       ..resolveOnly = true;
     git.result = const SyncResult(
       SyncOutcome.conflict,
@@ -161,6 +161,24 @@ void main() {
     );
     expect(notes.conflicts.single.path, 'm.md');
     expect(notes.syncStatus, SyncStatus.conflict);
+  });
+
+  test('bug du 18/12/2026 : une autre erreur de résolution n\'est pas '
+      'présentée comme des notes changées', () async {
+    await notes.connect(address);
+    git.result = const SyncResult(
+      SyncOutcome.conflict,
+      conflicts: [SyncConflict('n.md', local: 'a', remote: 'b')],
+    );
+    await notes.sync();
+    git
+      ..failure = const GitFailure('current tip is not the first parent')
+      ..resolveOnly = true;
+    await expectLater(
+      notes.resolveConflicts({'n.md': ConflictChoice.local}),
+      throwsA(isA<GitFailure>()),
+    );
+    expect(notes.conflicts.single.path, 'n.md');
   });
 }
 

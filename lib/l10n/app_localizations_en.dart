@@ -620,4 +620,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get conflictNone => 'No more conflicting notes.';
+
+  @override
+  String get conflictFailed =>
+      'Applying the choices failed. They are kept: try again.';
 }

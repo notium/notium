@@ -281,6 +281,20 @@ Commit? _merge(Repository repo, GitAuthor author, Commit ours, Commit theirs) {
   final index = Merge.commits(repo: repo, ourCommit: ours, theirCommit: theirs);
   if (index.hasConflicts) return null;
 
+  return _mergeCommit(repo, author, index, ours, theirs, 'Synchronisation');
+}
+
+/// Writes the merge commit of [index]. Its working reference is cleared
+/// first: a merge left there earlier would refuse the new commit (bug of
+/// 18/12/2026, « Appliquer » always failed on Bertrand's phone).
+Commit _mergeCommit(
+  Repository repo,
+  GitAuthor author,
+  Index index,
+  Commit ours,
+  Commit theirs,
+  String message,
+) {
   if (repo.references.contains(_mergeRef)) {
     Reference.delete(repo: repo, name: _mergeRef);
   }
@@ -290,7 +304,7 @@ Commit? _merge(Repository repo, GitAuthor author, Commit ours, Commit theirs) {
     updateRef: _mergeRef,
     author: signature,
     committer: signature,
-    message: 'Synchronisation',
+    message: message,
     tree: Tree.lookup(repo: repo, oid: index.writeTree(repo)),
     parents: [ours, theirs],
   );
@@ -336,7 +350,7 @@ void _resolve(
     );
     final conflicts = index.conflicts;
     if (!_sameKeys(conflicts.keys, choices.keys)) {
-      throw const GitFailure('the conflicts have changed');
+      throw const ConflictsChanged();
     }
     for (final MapEntry(key: file, value: entry) in conflicts.entries) {
       final local = entry.our, remote = entry.their;
@@ -355,17 +369,7 @@ void _resolve(
     }
     if (index.hasConflicts) throw const GitFailure('conflicts left');
 
-    final signature = _signature(author);
-    final oid = Commit.create(
-      repo: repo,
-      updateRef: _mergeRef,
-      author: signature,
-      committer: signature,
-      message: message,
-      tree: Tree.lookup(repo: repo, oid: index.writeTree(repo)),
-      parents: [ours, theirs],
-    );
-    _moveTo(repo, Commit.lookup(repo: repo, oid: oid));
+    _moveTo(repo, _mergeCommit(repo, author, index, ours, theirs, message));
   } finally {
     repo.free();
   }

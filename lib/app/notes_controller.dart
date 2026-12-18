@@ -524,6 +524,8 @@ class NotesController extends ChangeNotifier {
   /// Garde, pour chaque note en conflit, la version choisie dans S14, en un
   /// seul commit dédié aux noms de fichiers (D-29), puis synchronise. Rend
   /// false si les conflits ont changé entre-temps : ils sont alors relus.
+  /// Toute autre erreur est journalisée et transmise à l'écran, qui ne doit
+  /// pas la présenter comme un changement des notes (bug du 18/12/2026).
   Future<bool> resolveConflicts(Map<String, ConflictChoice> choices) async {
     await _ready;
     try {
@@ -531,10 +533,13 @@ class NotesController extends ChangeNotifier {
         choices,
         message: 'Résolution de conflit : ${choices.keys.join(', ')}',
       );
-    } on GitFailure catch (error) {
-      unawaited(log.error('résolution de conflit', error));
+    } on ConflictsChanged catch (error) {
+      unawaited(log.info('résolution de conflit', '$error'));
       await sync();
       return false;
+    } catch (error) {
+      unawaited(log.error('résolution de conflit', error));
+      rethrow;
     }
     unawaited(log.info('résolution de conflit', '${choices.length} notes'));
     conflicts = const [];

@@ -71,7 +71,19 @@ class _ConflictScreenState extends State<ConflictScreen> {
 
   Future<void> _apply(NotesController notes) async {
     setState(() => _applying = true);
-    final done = await notes.resolveConflicts(Map.of(_choices));
+    final bool done;
+    try {
+      done = await notes.resolveConflicts(Map.of(_choices));
+    } catch (_) {
+      // Une autre erreur que des notes changées : les choix restent
+      // (bug du 18/12/2026).
+      if (!mounted) return;
+      setState(() => _applying = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).conflictFailed)),
+      );
+      return;
+    }
     if (!mounted) return;
     setState(() => _applying = false);
     if (done) {

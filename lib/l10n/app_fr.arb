@@ -727,5 +727,9 @@
   "conflictNone": "Plus aucune note en conflit.",
   "@conflictNone": {
     "description": "Écran de conflit (S14)"
+  },
+  "conflictFailed": "La résolution a échoué. Vos choix sont conservés : réessayez.",
+  "@conflictFailed": {
+    "description": "Écran de conflit (S14)"
   }
 }

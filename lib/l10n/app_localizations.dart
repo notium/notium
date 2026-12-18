@@ -1084,6 +1084,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Plus aucune note en conflit.'**
   String get conflictNone;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'La résolution a échoué. Vos choix sont conservés : réessayez.'**
+  String get conflictFailed;
 }
 
 class _AppLocalizationsDelegate

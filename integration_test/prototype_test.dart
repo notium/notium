@@ -201,6 +201,28 @@ void main() {
     final device = Git2dartEngine(other.path);
     await device.init();
     expect((await device.sync(otherRemote)).outcome, SyncOutcome.pulled);
+
+    // First an automatic merge without conflict, as on Bertrand's phone: it
+    // used to make « Apply » fail (bug of 18/12/2026).
+    File('${other.path}/autre.md').writeAsStringSync('Autre');
+    await device.commit(['autre.md'], message: 'autre.md');
+    expect((await device.sync(otherRemote)).outcome, SyncOutcome.pushed);
+    await tester.tap(find.byKey(const Key('notes-new')));
+    await waitFor(editor);
+    await tester.enterText(editor, 'Fusion');
+    await tester.pump();
+    await showBars();
+    await tester.tap(find.byKey(const Key('editor-save')));
+    await waitFor(find.byKey(const Key('notes-new')));
+    for (var i = 0; i < 100 && !remoteFiles().contains('autre.md'); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    for (var i = 0; i < 100 && remoteFiles().length < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.textContaining('Autre'), findsOneWidget);
+    expect((await device.sync(otherRemote)).outcome, SyncOutcome.pulled);
+
     File('${other.path}/$note').writeAsStringSync('Conflit\nautre appareil');
     await device.commit([note], message: note);
     expect((await device.sync(otherRemote)).outcome, SyncOutcome.pushed);
