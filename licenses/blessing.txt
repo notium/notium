@@ -1,0 +1,13 @@
+The author disclaims copyright to this source code. In place of
+a legal notice, here is a blessing:
+
+   May you do good and not evil.
+   May you find forgiveness for yourself and forgive others.
+   May you share freely, never taking more than you give.
+
+
+=============================================================
+Droits d'auteur des dépendances sous cette licence
+=============================================================
+
+SQLite, version 3.54.1 : domaine public (https://sqlite.org/copyright.html) ; bibliothèque précompilée fournie par le paquet sqlite3.

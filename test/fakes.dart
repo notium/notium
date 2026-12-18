@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:notium/app/notes_controller.dart';
 import 'package:notium/app/settings/app_settings.dart';
 import 'package:notium/core/git/git_engine.dart';
+import 'package:notium/core/index/note_search.dart';
 import 'package:notium/core/notes/note_images.dart';
 import 'package:notium/core/notes/note_store.dart';
 import 'package:notium/core/ssh/ssh_key.dart';
@@ -40,6 +41,16 @@ class FakeNotesController extends NotesController {
 
   @override
   Future<void> sync() async => syncCalls++;
+
+  /// Même règles que le contrôleur (D-44, D-45), en mémoire.
+  @override
+  Future<List<Note>> search(String query) async {
+    final term = query.trim();
+    if (term.isEmpty) return notes;
+    return term.runes.length < fullTextMinLength
+        ? searchSummaries(notes, term)
+        : searchFullText(notes, term);
+  }
 
   /// Simule un état de synchronisation, et prévient les écrans.
   void setSyncStatus(SyncStatus status) {
