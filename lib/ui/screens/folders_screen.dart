@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/notes_controller.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
+import '../shortcuts.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/folder_dialogs.dart';
@@ -187,37 +188,39 @@ class _FoldersScreenState extends State<FoldersScreen> {
               )
             : AppBar(title: Text(l10n.foldersTitle)),
         drawer: _selecting ? null : const AppDrawer(),
-        body: folders.isEmpty
-            ? EmptyState(
-                icon: Icons.folder_outlined,
-                message: l10n.foldersEmpty,
-              )
-            : ListView(
-                padding: const EdgeInsets.only(bottom: 88),
-                children: [
-                  for (final folder in visible)
-                    _FolderTile(
-                      folder: folder,
-                      count: counts[folder] ?? 0,
-                      hasChildren: folders.any(
-                        (f) => folderParent(f) == folder,
+        body: AltOpensMenu(
+          child: folders.isEmpty
+              ? EmptyState(
+                  icon: Icons.folder_outlined,
+                  message: l10n.foldersEmpty,
+                )
+              : ListView(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  children: [
+                    for (final folder in visible)
+                      _FolderTile(
+                        folder: folder,
+                        count: counts[folder] ?? 0,
+                        hasChildren: folders.any(
+                          (f) => folderParent(f) == folder,
+                        ),
+                        expanded: _expanded.contains(folder),
+                        selecting: _selecting,
+                        selected: _selected.contains(folder),
+                        onToggleExpanded: () => setState(() {
+                          if (!_expanded.remove(folder)) _expanded.add(folder);
+                        }),
+                        onSelect: () => _toggleSelection(folder),
+                        onOpen: () => _open(folder),
+                        onAction: (action) => switch (action) {
+                          _FolderAction.rename => _rename(folder),
+                          _FolderAction.subfolder => _create(folder),
+                          _FolderAction.delete => _delete([folder]),
+                        },
                       ),
-                      expanded: _expanded.contains(folder),
-                      selecting: _selecting,
-                      selected: _selected.contains(folder),
-                      onToggleExpanded: () => setState(() {
-                        if (!_expanded.remove(folder)) _expanded.add(folder);
-                      }),
-                      onSelect: () => _toggleSelection(folder),
-                      onOpen: () => _open(folder),
-                      onAction: (action) => switch (action) {
-                        _FolderAction.rename => _rename(folder),
-                        _FolderAction.subfolder => _create(folder),
-                        _FolderAction.delete => _delete([folder]),
-                      },
-                    ),
-                ],
-              ),
+                  ],
+                ),
+        ),
         floatingActionButton: _selecting
             ? null
             : FloatingActionButton(

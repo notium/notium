@@ -2,7 +2,7 @@ name: notium
 description: "Notium : prise de notes simple, en Markdown, synchronisée."
 publish_to: 'none'
 
-version: 0.3.0+3
+version: 0.4.0+4
 
 environment:
   sdk: ^3.14.3
@@ -40,6 +40,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+
+  # Logo du menu latéral (S10), tiré des icônes de l'application (§5.3).
+  assets:
+    - logos/linux/linux-app-icon_128x128.png
 
   # Polices nommées par rôle (spécification §5.4, D-43).
   fonts:

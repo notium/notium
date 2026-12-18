@@ -10,6 +10,7 @@ import '../../app/routes.dart';
 import '../../core/notes/front_matter.dart';
 import '../../core/notes/note_images.dart';
 import '../../l10n/app_localizations.dart';
+import '../shortcuts.dart';
 import '../widgets/coming_soon.dart';
 import '../widgets/folder_dialogs.dart';
 import '../widgets/note_markdown.dart';
@@ -62,6 +63,10 @@ class _EditorScreenState extends State<EditorScreen> {
   late final FrontMatter _front = FrontMatter.split(widget.initialText);
   late final _text = TextEditingController(text: _front.body);
   final _focus = FocusNode();
+
+  /// Garde les raccourcis actifs en mode lecture, quand le champ de saisie
+  /// n'est plus affiché.
+  final _shortcutsFocus = FocusNode(debugLabel: 'editor-shortcuts');
   final _bars = EditorBarsController();
   bool _reading = false;
 
@@ -90,6 +95,7 @@ class _EditorScreenState extends State<EditorScreen> {
     _lifecycle.dispose();
     _text.dispose();
     _focus.dispose();
+    _shortcutsFocus.dispose();
     _bars.dispose();
     super.dispose();
   }
@@ -289,6 +295,20 @@ class _EditorScreenState extends State<EditorScreen> {
     if (mounted) _close();
   }
 
+  /// Bascule entre édition et lecture (bouton, ou Ctrl+Tab). Le focus suit :
+  /// le texte en édition, l'écran en lecture, pour que les raccourcis
+  /// restent actifs.
+  void _toggleReading() {
+    setState(() => _reading = !_reading);
+    if (_reading) {
+      _shortcutsFocus.requestFocus();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_reading) _focus.requestFocus();
+      });
+    }
+  }
+
   void _undoChanges() {
     _text.text = _savedText;
     unawaited(_discardPendingImages());
@@ -308,30 +328,39 @@ class _EditorScreenState extends State<EditorScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return CallbackShortcuts(
-      bindings: {editorToggleBarsShortcut: _bars.toggle},
-      child: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(_saveAndClose());
-        },
-        child: Scaffold(
-          body: SafeArea(
-            child: ListenableBuilder(
-              listenable: _bars,
-              builder: (context, _) => Column(
-                children: [
-                  _FadingBar(
-                    key: const Key('editor-top-bar'),
-                    visible: _bars.barsVisible,
-                    child: _buildTopBar(l10n),
-                  ),
-                  Expanded(child: _buildBody(l10n)),
-                  _FadingBar(
-                    key: const Key('editor-bottom-bar'),
-                    visible: _bars.barsVisible,
-                    child: _buildBottomBar(l10n),
-                  ),
-                ],
+      bindings: {
+        editorToggleBarsShortcut: _bars.toggle,
+        // Demande de Bertrand du 18/12/2026.
+        for (final shortcut in closeNoteShortcuts)
+          shortcut: () => unawaited(_saveAndClose()),
+        toggleReadingShortcut: _toggleReading,
+      },
+      child: Focus(
+        focusNode: _shortcutsFocus,
+        child: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_saveAndClose());
+          },
+          child: Scaffold(
+            body: SafeArea(
+              child: ListenableBuilder(
+                listenable: _bars,
+                builder: (context, _) => Column(
+                  children: [
+                    _FadingBar(
+                      key: const Key('editor-top-bar'),
+                      visible: _bars.barsVisible,
+                      child: _buildTopBar(l10n),
+                    ),
+                    Expanded(child: _buildBody(l10n)),
+                    _FadingBar(
+                      key: const Key('editor-bottom-bar'),
+                      visible: _bars.barsVisible,
+                      child: _buildBottomBar(l10n),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -363,7 +392,7 @@ class _EditorScreenState extends State<EditorScreen> {
           icon: Icon(
             _reading ? Icons.edit_outlined : Icons.visibility_outlined,
           ),
-          onPressed: () => setState(() => _reading = !_reading),
+          onPressed: _toggleReading,
         ),
         IconButton(
           tooltip: l10n.editorDelete,

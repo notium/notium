@@ -5,6 +5,9 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
 
+/// Logo affiché à gauche du nom de l'application dans le menu.
+const drawerLogoAsset = 'logos/linux/linux-app-icon_128x128.png';
+
 /// Menu latéral (S10).
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -36,9 +39,22 @@ class AppDrawer extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: Text(
-                l10n.appTitle,
-                style: Theme.of(context).textTheme.headlineMedium,
+              // Logo à gauche du nom (demande de Bertrand du 18/12/2026).
+              child: Row(
+                children: [
+                  Image.asset(
+                    drawerLogoAsset,
+                    key: const Key('drawer-logo'),
+                    width: 40,
+                    height: 40,
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    l10n.appTitle,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ],
               ),
             ),
             if (!syncConfigured)
