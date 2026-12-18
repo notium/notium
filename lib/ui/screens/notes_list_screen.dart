@@ -559,45 +559,44 @@ class _NoteCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onSelect;
 
-  /// Hauteur de l'aperçu d'image, sur une carte de 200 px.
+  /// Hauteur d'un aperçu d'image, sur une carte de 200 px.
   static const _imageHeight = 110.0;
 
-  /// Aperçu de la première image de la note, s'il y en a une (S05).
+  /// Aperçu d'une image (S05).
   ///
   /// L'image garde ses proportions : elle remplit la largeur de la carte et
   /// la hauteur de l'aperçu, le surplus est rogné au centre. Elle est décodée
   /// à la taille affichée (cacheWidth), en mémoire, sans fichier de vignette.
-  Widget? _image(BuildContext context) {
-    final src = firstImageSource(note.text);
-    if (src == null) return null;
+  Widget? _image(BuildContext context, String src, Key key) {
     final file = NotesScope.read(context).imageFile(src, notePath: note.path);
     if (file == null || !file.existsSync()) return null;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final ratio = MediaQuery.devicePixelRatioOf(context);
-        return Image.file(
-          file,
-          key: ValueKey('note-card-image-${note.path}'),
-          fit: BoxFit.cover,
-          cacheWidth: (constraints.maxWidth * ratio).round(),
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        );
-      },
+    return SizedBox(
+      height: _imageHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final ratio = MediaQuery.devicePixelRatioOf(context);
+          return Image.file(
+            file,
+            key: key,
+            fit: BoxFit.cover,
+            cacheWidth: (constraints.maxWidth * ratio).round(),
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          );
+        },
+      ),
     );
   }
 
-  /// Lecteur du premier enregistrement vocal de la note, à la place de sa
-  /// ligne `{{Voice}}(…)` (demande de Bertrand du 18/12/2026).
-  Widget? _voice(BuildContext context) {
-    final src = firstVoiceSource(note.text);
-    if (src == null) return null;
+  /// Lecteur d'un enregistrement vocal, à la place de sa ligne
+  /// `{{Voice}}(…)` (demande de Bertrand du 18/12/2026).
+  Widget? _voice(BuildContext context, String src, Key key) {
     final file = NotesScope.read(context).voiceFile(src);
     if (file == null || !file.existsSync()) return null;
     // En sélection, un tap sur le lecteur sélectionne la carte.
     return IgnorePointer(
       ignoring: selecting,
       child: VoicePlayerTile(
-        key: ValueKey('note-card-voice-${note.path}'),
+        key: key,
         file: file,
         player: voice.player,
         compact: true,
@@ -605,23 +604,34 @@ class _NoteCard extends StatelessWidget {
     );
   }
 
-  /// Hauteur de l'aperçu d'image quand le lecteur vocal est aussi sur la
-  /// carte : l'image, puis le lecteur dessous, laissent place au texte.
-  static const _imageWithVoiceHeight = 72.0;
-
-  /// Aperçu d'image puis lecteur, chacun dans son bloc, sans recouvrement
-  /// (demande de Bertrand du 18/12/2026).
-  List<Widget> _media(BuildContext context) {
-    final image = _image(context);
-    final voice = _voice(context);
-    return [
-      if (image != null)
-        SizedBox(
-          height: voice == null ? _imageHeight : _imageWithVoiceHeight,
-          child: image,
+  /// Textes, images et lecteurs dans l'ordre de la note, chacun dans son
+  /// bloc (demande de Bertrand du 18/12/2026). Ce qui dépasse de la carte
+  /// est coupé.
+  List<Widget> _parts(BuildContext context) {
+    var images = 0;
+    var voices = 0;
+    String suffix(int n) => n == 0 ? '' : '-$n';
+    final widgets = <Widget>[];
+    for (final part in notePreviewParts(note.text)) {
+      final widget = switch (part) {
+        PreviewText(:final text) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(text),
         ),
-      ?voice,
-    ];
+        PreviewImage(:final src) => _image(
+          context,
+          src,
+          ValueKey('note-card-image-${note.path}${suffix(images++)}'),
+        ),
+        PreviewVoice(:final src) => _voice(
+          context,
+          src,
+          ValueKey('note-card-voice-${note.path}${suffix(voices++)}'),
+        ),
+      };
+      if (widget != null) widgets.add(widget);
+    }
+    return widgets;
   }
 
   void _open(BuildContext context) {
@@ -656,21 +666,25 @@ class _NoteCard extends StatelessWidget {
           onLongPress: onSelect,
           child: Stack(
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ..._media(context),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        notePreview(note.text),
-                        maxLines: 12,
-                        overflow: TextOverflow.fade,
-                      ),
+              // Le bas s'estompe quand le contenu dépasse de la carte.
+              Positioned.fill(
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (rect) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.white, Colors.white, Colors.transparent],
+                    stops: [0, 0.85, 1],
+                  ).createShader(rect),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: _parts(context),
                     ),
                   ),
-                ],
+                ),
               ),
               if (selected)
                 const Positioned(

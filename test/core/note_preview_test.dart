@@ -40,4 +40,23 @@ void main() {
     expect(firstVoiceSource('[Voice]({{notium_voice}}/a.ogg)'), isNull);
     expect(firstVoiceSource('Sans voix'), isNull);
   });
+
+  test('aperçu par morceaux, dans l\'ordre de la note (18/12/2026)', () {
+    const text =
+        '---\ntags: [a]\n---\n# Titre\n\n'
+        '{{Voice}}({{notium_voice}}/2026/12/18/a.ogg)\n\n'
+        'Entre **deux**\n'
+        '![Image]({{notium_img}}/2026/12/18/p.png)\n'
+        '{{Voice}}({{notium_voice}}/2026/12/18/b.ogg)\nFin\n';
+    expect(notePreviewParts(text).map((p) => '$p'), [
+      'texte: Titre',
+      'voix: {{notium_voice}}/2026/12/18/a.ogg',
+      'texte: Entre deux',
+      'image: {{notium_img}}/2026/12/18/p.png',
+      'voix: {{notium_voice}}/2026/12/18/b.ogg',
+      'texte: Fin',
+    ]);
+    expect(notePreviewParts('Seul texte'), hasLength(1));
+    expect(notePreviewParts(''), isEmpty);
+  });
 }

@@ -90,6 +90,11 @@ void main() {
               '$_voice\n',
         ),
         ('m.md', 'Voix absente\n{{Voice}}({{notium_voice}}/2026/12/18/x.ogg)'),
+        (
+          'vi.md',
+          '$_voice\nEntre les deux\n'
+              '![Image]({{notium_img}}/2026/12/18/p.png)\nFin',
+        ),
       ],
     );
     notes
@@ -168,8 +173,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('image et lecteur sont séparés : le lecteur sous l\'image, '
-      'sans recouvrement (18/12/2026)', (tester) async {
+  testWidgets('la carte garde l\'ordre de la note : texte, image et lecteur '
+      'chacun dans son bloc (18/12/2026)', (tester) async {
     tester.view
       ..physicalSize = const Size(1080, 2340)
       ..devicePixelRatio = 3;
@@ -182,19 +187,24 @@ void main() {
       ..imageRoot = root
       ..notifyListeners();
     await tester.pumpAndSettle();
-    final image = tester.getRect(
-      find.byKey(const ValueKey('note-card-image-iv.md')),
-    );
-    final voice = tester.getRect(
-      find.byKey(const ValueKey('note-card-voice-iv.md')),
-    );
-    expect(voice.top, greaterThanOrEqualTo(image.bottom));
-    expect(image.overlaps(voice), isFalse);
-    // Le texte reste lisible sous le lecteur.
+    Rect rect(String key) => tester.getRect(find.byKey(ValueKey(key)));
+
+    // Texte, image, puis voix.
     final text = tester.getRect(find.text('Photo et voix'));
-    expect(text.top, greaterThanOrEqualTo(voice.bottom));
-    final card = tester.getRect(find.byKey(const ValueKey('note-card-iv.md')));
-    expect(text.bottom, lessThanOrEqualTo(card.bottom));
+    final image = rect('note-card-image-iv.md');
+    final voice = rect('note-card-voice-iv.md');
+    expect(text.bottom, lessThanOrEqualTo(image.top));
+    expect(image.bottom, lessThanOrEqualTo(voice.top));
+
+    // Voix, texte, puis image.
+    final voiceFirst = rect('note-card-voice-vi.md');
+    final middle = tester.getRect(find.text('Entre les deux'));
+    final imageLast = rect('note-card-image-vi.md');
+    final card = rect('note-card-vi.md');
+    // En haut de la carte (sa marge Material est de 4 px).
+    expect(voiceFirst.top, lessThanOrEqualTo(card.top + 4));
+    expect(voiceFirst.bottom, lessThanOrEqualTo(middle.top));
+    expect(middle.bottom, lessThanOrEqualTo(imageLast.top));
     expect(tester.takeException(), isNull);
   });
 }
