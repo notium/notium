@@ -101,6 +101,27 @@ class _NotesListScreenState extends State<NotesListScreen> {
     super.dispose();
   }
 
+  /// Résultats de la dernière recherche, et ce qui les a produits.
+  List<Note> _results = const [];
+  String? _searchedQuery;
+  List<Note>? _searchedNotes;
+  int _searchId = 0;
+
+  /// Les résultats pour [query]. Une nouvelle recherche est lancée quand le
+  /// terme ou les notes changent ; les résultats précédents restent affichés
+  /// en attendant, pour éviter un clignotement.
+  List<Note> _resultsFor(NotesController controller, String query) {
+    if (query != _searchedQuery || controller.notes != _searchedNotes) {
+      _searchedQuery = query;
+      _searchedNotes = controller.notes;
+      final id = ++_searchId;
+      controller.search(query).then((results) {
+        if (mounted && id == _searchId) setState(() => _results = results);
+      });
+    }
+    return _results;
+  }
+
   void _toggleSearch() => setState(() {
     _searching = !_searching;
     if (!_searching) _query.clear();
@@ -110,17 +131,19 @@ class _NotesListScreenState extends State<NotesListScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final controller = NotesScope.of(context);
-    final query = _query.text.toLowerCase();
+    final query = _query.text.trim();
     final tag = widget.tag;
     final folder = widget.folder;
-    final notes = [
-      for (final note in controller.notes)
-        if ((tag == null || noteTags(note.text).contains(tag)) &&
-            (folder == null || folderParent(note.path) == folder) &&
-            (note.text.toLowerCase().contains(query) ||
-                note.path.toLowerCase().contains(query)))
-          note,
-    ];
+    // Une recherche porte sur toutes les notes, quel que soit le dossier ou
+    // le tag affiché (D-44) ; sinon, la liste suit le filtre de l'écran.
+    final notes = query.isNotEmpty
+        ? _resultsFor(controller, query)
+        : [
+            for (final note in controller.notes)
+              if ((tag == null || noteTags(note.text).contains(tag)) &&
+                  (folder == null || folderParent(note.path) == folder))
+                note,
+          ];
     // Seules les notes affichées restent sélectionnées.
     _selected.retainAll(notes.map((n) => n.path));
     return PopScope(

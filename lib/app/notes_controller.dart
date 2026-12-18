@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/git/git_engine.dart';
+import '../core/index/note_index.dart';
+import '../core/index/note_search.dart';
 import '../core/log/app_log.dart';
 import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
@@ -39,7 +41,12 @@ class NotesController extends ChangeNotifier {
     AppLog? log,
     this._reachability = const AlwaysReachable(),
     this.offlineRetry = const Duration(seconds: 10),
-  }) : log = log ?? MemoryAppLog();
+    NoteIndex? index,
+  }) : log = log ?? MemoryAppLog(),
+       _index = index ?? MemoryNoteIndex();
+
+  /// Index de recherche (D-39), tenu à jour à chaque rechargement des notes.
+  final NoteIndex _index;
 
   final Reachability _reachability;
 
@@ -120,6 +127,41 @@ class NotesController extends ChangeNotifier {
     trash = await _store.listTrash();
     folders = await _store.listFolders();
     _notify();
+    // Sans attendre : une recherche passe après la mise à jour en cours.
+    unawaited(_updateIndex(notes));
+  }
+
+  Future<void> _updateIndex(List<Note> notes) async {
+    try {
+      await _index.update(notes);
+    } catch (error) {
+      unawaited(log.error('index', error));
+    }
+  }
+
+  /// Notes qui contiennent [query], parmi toutes les notes quel que soit le
+  /// dossier affiché (D-44), dans l'ordre de la liste. À partir de 3
+  /// caractères, le texte complet est cherché par l'index ; avec 1 ou 2
+  /// caractères, seuls les titres et extraits (D-45). Ni la casse ni les
+  /// accents ne comptent (CA-S06-1).
+  Future<List<Note>> search(String query) async {
+    final term = query.trim();
+    if (term.isEmpty) return notes;
+    if (term.runes.length < fullTextMinLength) {
+      return searchSummaries(notes, term);
+    }
+    final current = notes;
+    try {
+      final paths = await _index.search(term);
+      return [
+        for (final note in current)
+          if (paths.contains(note.path)) note,
+      ];
+    } catch (error) {
+      // Index indisponible : la recherche reste juste, en mémoire.
+      unawaited(log.error('index', error));
+      return searchFullText(current, term);
+    }
   }
 
   /// Enregistre une note et rend son chemin ; crée la note si [path] est nul,
@@ -442,6 +484,7 @@ class NotesController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _stopRetrying();
+    unawaited(_index.close());
     super.dispose();
   }
 }

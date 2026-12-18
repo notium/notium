@@ -12,6 +12,7 @@ import 'app/settings/app_settings.dart';
 import 'app/settings/preferences_store.dart';
 import 'core/git/git2dart_engine.dart';
 import 'core/git/git_engine.dart';
+import 'core/index/sqlite_note_index.dart';
 import 'core/log/app_log.dart';
 import 'core/notes/note_store.dart';
 import 'core/ssh/reachability.dart';
@@ -45,6 +46,8 @@ Future<void> main() async {
     settings: settings,
     log: log,
     reachability: const SocketReachability(),
+    // Index jetable, hors du dépôt des notes (D-39, Annexe C.2).
+    index: SqliteNoteIndex(File(p.join(support.path, 'index', 'notes.sqlite'))),
   );
   unawaited(notes.start());
   runApp(NotiumApp(settings: settings, notes: notes));
