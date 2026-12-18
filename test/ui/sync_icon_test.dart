@@ -1,15 +1,18 @@
 // Demandé par Bertrand le 18/12/2026 : l'icône de synchronisation de la liste
-// est à 50 % au repos, passe à 100 % en fondu d'une seconde pendant la
-// synchronisation, puis revient à 50 % en fondu d'une seconde ; sans
-// connexion, une icône dédiée à 50 %, non cliquable ; les boutons de l'écran
-// de synchronisation ont des libellés blancs.
+// apparaît en fondu d'une seconde pendant la synchronisation, puis disparaît
+// entièrement en fondu d'une seconde une fois celle-ci finie, sauf en cas
+// d'erreur ; sans connexion, une icône dédiée à 50 %, non cliquable ; les
+// boutons de l'écran de synchronisation ont des libellés blancs.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/app/notes_controller.dart';
 import 'package:notium/ui/screens/notes_list_screen.dart';
 import 'package:notium/ui/screens/sync_settings_screen.dart';
 
+import '../fakes.dart';
 import 'helpers.dart';
+
+final _button = find.byKey(const Key('notes-sync'));
 
 /// Opacité affichée en ce moment, fondu compris.
 double _opacity(WidgetTester tester) => tester
@@ -22,54 +25,85 @@ double _opacity(WidgetTester tester) => tester
     .opacity
     .value;
 
+/// Vrai si l'icône ne reçoit pas les touchers.
+bool _ignored(WidgetTester tester) => tester
+    .widget<IgnorePointer>(
+      find.ancestor(of: _button, matching: find.byType(IgnorePointer)).first,
+    )
+    .ignoring;
+
+Future<FakeNotesController> _pump(
+  WidgetTester tester, {
+  List<(String, String)> notes = const [],
+}) => pumpScreen(
+  tester,
+  const NotesListScreen(),
+  syncConfigured: true,
+  notes: notes,
+);
+
 void main() {
-  testWidgets('50 % au repos, 100 % en fondu pendant la synchronisation, puis '
-      'retour à 50 % en fondu', (tester) async {
-    final notes = await pumpScreen(
-      tester,
-      const NotesListScreen(),
-      syncConfigured: true,
-    );
-    expect(_opacity(tester), 0.5);
+  testWidgets('au repos, l\'icône est invisible et ne reçoit aucun toucher', (
+    tester,
+  ) async {
+    final notes = await _pump(tester);
+    expect(_opacity(tester), 0);
+    expect(_ignored(tester), isTrue);
+    await tester.tap(_button, warnIfMissed: false);
+    expect(notes.syncCalls, 0);
+  });
+
+  testWidgets('pendant la synchronisation, elle apparaît en fondu d\'une '
+      'seconde, puis disparaît entièrement en fondu d\'une seconde', (
+    tester,
+  ) async {
+    final notes = await _pump(tester);
     expect(syncIconFade, const Duration(seconds: 1));
 
     notes.setSyncStatus(SyncStatus.running);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    // À mi-fondu.
-    expect(_opacity(tester), allOf(greaterThan(0.5), lessThan(1)));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
     await tester.pumpAndSettle();
     expect(_opacity(tester), 1);
-    // Pendant la synchronisation, c'est toujours l'icône de synchronisation.
+    expect(_ignored(tester), isFalse);
     expect(find.byIcon(Icons.sync), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
 
     notes.setSyncStatus(SyncStatus.idle);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(_opacity(tester), allOf(greaterThan(0.5), lessThan(1)));
-    // Le fondu de retour dure lui aussi une seconde.
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(_opacity(tester), greaterThan(0.5));
+    expect(_opacity(tester), greaterThan(0));
     await tester.pumpAndSettle();
-    expect(_opacity(tester), 0.5);
+    expect(_opacity(tester), 0);
+    expect(_ignored(tester), isTrue);
   });
 
-  testWidgets('sans connexion : icône dédiée à 50 %, non cliquable, puis '
-      'retour à l\'icône standard', (tester) async {
-    final notes = await pumpScreen(
-      tester,
-      const NotesListScreen(),
-      syncConfigured: true,
-    );
+  for (final status in [SyncStatus.failed, SyncStatus.conflict]) {
+    testWidgets('en cas d\'erreur (${status.name}), l\'icône reste visible '
+        'et relance la synchronisation', (tester) async {
+      final notes = await _pump(tester);
+      notes.setSyncStatus(SyncStatus.running);
+      await tester.pumpAndSettle();
+      notes.setSyncStatus(status);
+      await tester.pumpAndSettle();
+      expect(_opacity(tester), 1);
+      expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+      await tester.tap(_button);
+      expect(notes.syncCalls, 1);
+    });
+  }
+
+  testWidgets('sans connexion : icône dédiée à 50 %, non cliquable, puis elle '
+      'disparaît au retour de la connexion', (tester) async {
+    final notes = await _pump(tester);
     notes.setSyncStatus(SyncStatus.offline);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.cloud_off), findsOneWidget);
-    expect(find.byIcon(Icons.sync), findsNothing);
     expect(_opacity(tester), 0.5);
-    final button = tester.widget<IconButton>(
-      find.byKey(const Key('notes-sync')),
-    );
+    final button = tester.widget<IconButton>(_button);
     expect(button.onPressed, isNull);
     expect(button.tooltip, fr.syncOffline);
     // Pas de gris des boutons inactifs : seule l'opacité compte.
@@ -78,27 +112,41 @@ void main() {
       Colors.white,
     );
 
-    notes.setSyncStatus(SyncStatus.idle);
+    notes.setSyncStatus(SyncStatus.running);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.cloud_off), findsNothing);
     expect(find.byIcon(Icons.sync), findsOneWidget);
-    expect(_opacity(tester), 0.5);
-    expect(
-      tester.widget<IconButton>(find.byKey(const Key('notes-sync'))).onPressed,
-      isNotNull,
-    );
+    notes.setSyncStatus(SyncStatus.idle);
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 0);
   });
 
-  testWidgets('un échec reste visible à 100 %', (tester) async {
-    final notes = await pumpScreen(
-      tester,
-      const NotesListScreen(),
-      syncConfigured: true,
+  testWidgets('S05 : tirer pour rafraîchir lance la synchronisation', (
+    tester,
+  ) async {
+    final notes = await _pump(tester, notes: const [('a.md', 'Note')]);
+    await tester.fling(
+      find.byKey(const ValueKey('note-card-a.md')),
+      const Offset(0, 400),
+      1000,
     );
-    notes.setSyncStatus(SyncStatus.failed);
     await tester.pumpAndSettle();
-    expect(_opacity(tester), 1);
-    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    expect(notes.syncCalls, 1);
+  });
+
+  testWidgets('tirer pour rafraîchir marche aussi sans note', (tester) async {
+    final notes = await _pump(tester);
+    await tester.fling(find.text(fr.notesEmpty), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(notes.syncCalls, 1);
+  });
+
+  testWidgets('sans synchronisation configurée, ni icône ni rafraîchissement', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const NotesListScreen());
+    expect(_button, findsNothing);
+    expect(find.byKey(const Key('notes-refresh')), findsNothing);
   });
 
   testWidgets('écran de la synchronisation : libellés des boutons en blanc', (

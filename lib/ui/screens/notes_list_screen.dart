@@ -14,8 +14,9 @@ import '../widgets/folder_dialogs.dart';
 import 'checklist_editor_screen.dart';
 import 'editor_screen.dart';
 
-/// Opacité de l'icône de synchronisation au repos, et durée de son fondu.
-const syncIconIdleOpacity = 0.5;
+/// Opacité de l'icône de synchronisation sans connexion, et durée de son
+/// fondu.
+const syncIconOfflineOpacity = 0.5;
 const syncIconFade = Duration(seconds: 1);
 
 /// Nombre de colonnes de la grille selon la largeur (§7.1).
@@ -182,34 +183,47 @@ class _NotesListScreenState extends State<NotesListScreen> {
         drawer: tag == null && folder == null && !_selecting
             ? const AppDrawer()
             : null,
-        body: notes.isEmpty
-            ? EmptyState(
-                icon: Icons.edit_note,
-                message: query.isNotEmpty
-                    ? l10n.searchNoResult
-                    : folder != null
-                    ? l10n.folderNotesEmpty
-                    : l10n.notesEmpty,
-              )
-            : LayoutBuilder(
-                builder: (context, constraints) => GridView.builder(
-                  padding: const EdgeInsets.all(8),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: notesGridColumns(constraints.maxWidth),
-                    mainAxisExtent: 200,
+        body: _refreshable(
+          enabled: controller.syncConfigured && !_selecting,
+          onRefresh: controller.sync,
+          child: notes.isEmpty
+              ? CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyState(
+                        icon: Icons.edit_note,
+                        message: query.isNotEmpty
+                            ? l10n.searchNoResult
+                            : folder != null
+                            ? l10n.folderNotesEmpty
+                            : l10n.notesEmpty,
+                      ),
+                    ),
+                  ],
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) => GridView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(8),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: notesGridColumns(constraints.maxWidth),
+                      mainAxisExtent: 200,
+                    ),
+                    itemCount: notes.length,
+                    itemBuilder: (context, i) {
+                      final path = notes[i].path;
+                      return _NoteCard(
+                        notes[i],
+                        selecting: _selecting,
+                        selected: _selected.contains(path),
+                        onSelect: () => _toggle(path),
+                      );
+                    },
                   ),
-                  itemCount: notes.length,
-                  itemBuilder: (context, i) {
-                    final path = notes[i].path;
-                    return _NoteCard(
-                      notes[i],
-                      selecting: _selecting,
-                      selected: _selected.contains(path),
-                      onSelect: () => _toggle(path),
-                    );
-                  },
                 ),
-              ),
+        ),
         floatingActionButton: _selecting
             ? null
             : FloatingActionButton(
@@ -251,11 +265,26 @@ class _NotesListScreenState extends State<NotesListScreen> {
   }
 }
 
-/// Bouton de synchronisation de la barre du haut (S05). L'icône est à 50 %
-/// au repos et passe à 100 % pendant la synchronisation, avec un fondu d'une
-/// seconde dans les deux sens ; un échec reste bien visible. Sans connexion,
+/// Tirer pour rafraîchir lance la synchronisation (S05), seulement si un
+/// service distant est configuré.
+Widget _refreshable({
+  required bool enabled,
+  required Future<void> Function() onRefresh,
+  required Widget child,
+}) => enabled
+    ? RefreshIndicator(
+        key: const Key('notes-refresh'),
+        onRefresh: onRefresh,
+        child: child,
+      )
+    : child;
+
+/// Bouton de synchronisation de la barre du haut (S05). Pendant la
+/// synchronisation, l'icône apparaît en fondu d'une seconde ; une fois la
+/// synchronisation finie, elle disparaît entièrement en fondu d'une seconde,
+/// sauf en cas d'erreur, où elle reste visible et cliquable. Sans connexion,
 /// une icône dédiée à 50 % informe, sans être cliquable (demandes de
-/// Bertrand du 18/12/2026).
+/// Bertrand du 18/12/2026). La place reste réservée : la barre ne bouge pas.
 class _SyncButton extends StatelessWidget {
   const _SyncButton(this.status, {required this.onPressed});
 
@@ -266,6 +295,22 @@ class _SyncButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final offline = status == SyncStatus.offline;
+    final hidden = status == SyncStatus.idle;
+    // Cachée, l'icône ne reçoit plus de toucher et n'est plus annoncée.
+    return IgnorePointer(
+      ignoring: hidden,
+      child: ExcludeSemantics(
+        excluding: hidden,
+        child: _button(l10n, offline: offline, hidden: hidden),
+      ),
+    );
+  }
+
+  Widget _button(
+    AppLocalizations l10n, {
+    required bool offline,
+    required bool hidden,
+  }) {
     return IconButton(
       key: const Key('notes-sync'),
       tooltip: switch (status) {
@@ -276,12 +321,14 @@ class _SyncButton extends StatelessWidget {
       },
       // Désactivé hors connexion, sans la teinte grise des boutons inactifs :
       // seule l'opacité change.
-      style: IconButton.styleFrom(
-        disabledForegroundColor: Theme.of(context).colorScheme.onSurface,
-      ),
+      style: IconButton.styleFrom(disabledForegroundColor: Colors.white),
       icon: AnimatedOpacity(
         key: const Key('notes-sync-opacity'),
-        opacity: status == SyncStatus.idle || offline ? syncIconIdleOpacity : 1,
+        opacity: hidden
+            ? 0
+            : offline
+            ? syncIconOfflineOpacity
+            : 1,
         duration: syncIconFade,
         child: Icon(switch (status) {
           SyncStatus.idle || SyncStatus.running => Icons.sync,

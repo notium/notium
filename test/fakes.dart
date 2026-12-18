@@ -35,6 +35,12 @@ class FakeNotesController extends NotesController {
     notifyListeners();
   }
 
+  /// Nombre de synchronisations demandées.
+  int syncCalls = 0;
+
+  @override
+  Future<void> sync() async => syncCalls++;
+
   /// Simule un état de synchronisation, et prévient les écrans.
   void setSyncStatus(SyncStatus status) {
     syncStatus = status;
