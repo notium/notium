@@ -105,6 +105,10 @@ class NotesController extends ChangeNotifier {
   Map<String, int> _tags = const {};
   SyncStatus syncStatus = SyncStatus.idle;
 
+  /// Notes modifiées ici et sur le service distant, à départager dans
+  /// l'écran S14. Vide hors de l'état [SyncStatus.conflict].
+  List<SyncConflict> conflicts = const [];
+
   /// Cause du dernier échec, montrée seulement dans l'assistant S13.
   Object? syncError;
 
@@ -517,8 +521,32 @@ class NotesController extends ChangeNotifier {
     _retry = null;
   }
 
+  /// Garde, pour chaque note en conflit, la version choisie dans S14, en un
+  /// seul commit dédié aux noms de fichiers (D-29), puis synchronise. Rend
+  /// false si les conflits ont changé entre-temps : ils sont alors relus.
+  Future<bool> resolveConflicts(Map<String, ConflictChoice> choices) async {
+    await _ready;
+    try {
+      await _git.resolve(
+        choices,
+        message: 'Résolution de conflit : ${choices.keys.join(', ')}',
+      );
+    } on GitFailure catch (error) {
+      unawaited(log.error('résolution de conflit', error));
+      await sync();
+      return false;
+    }
+    unawaited(log.info('résolution de conflit', '${choices.length} notes'));
+    conflicts = const [];
+    _setSync(SyncStatus.idle);
+    await _reload();
+    await sync();
+    return true;
+  }
+
   Future<void> _finish(SyncResult result) async {
     _stopRetrying();
+    conflicts = result.conflicts;
     await _reload();
     _setSync(
       result.outcome == SyncOutcome.conflict

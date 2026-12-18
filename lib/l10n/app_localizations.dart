@@ -548,7 +548,7 @@ abstract class AppLocalizations {
   /// Bouton de la liste (S14)
   ///
   /// In fr, this message translates to:
-  /// **'La même note a changé sur deux appareils. Les deux versions sont conservées.'**
+  /// **'La même note a changé sur deux appareils. Choisir la version à garder'**
   String get syncConflict;
 
   /// Assistant S13
@@ -878,7 +878,7 @@ abstract class AppLocalizations {
   /// Réglages de la synchronisation (S12) : état
   ///
   /// In fr, this message translates to:
-  /// **'Conflit : les deux versions sont conservées'**
+  /// **'Conflit : une note a changé sur deux appareils'**
   String get syncStatusConflict;
 
   /// Réglages de la synchronisation (S12) : libellé de la clé publique (CA-S12-1)
@@ -982,6 +982,108 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Pas de connexion'**
   String get syncStatusOffline;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Notes en conflit'**
+  String get conflictTitle;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces notes ont été modifiées sur cet appareil et sur un autre. Ouvrez chacune pour comparer les deux versions, choisissez, puis appliquez.'**
+  String get conflictIntro;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'À choisir'**
+  String get conflictPending;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet appareil'**
+  String get conflictShowLocal;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre appareil'**
+  String get conflictShowRemote;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder la version de cet appareil'**
+  String get conflictKeepLocal;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder la version de l\'autre appareil'**
+  String get conflictKeepRemote;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder les deux'**
+  String get conflictKeepBoth;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder la suppression'**
+  String get conflictKeepDeletion;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder la note'**
+  String get conflictKeepNote;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette note a été supprimée sur cet appareil.'**
+  String get conflictDeletedHere;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette note a été supprimée sur l\'autre appareil.'**
+  String get conflictDeletedThere;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Les lignes surlignées diffèrent de l\'autre version.'**
+  String get conflictDiffHint;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'La version de l\'autre appareil devient une nouvelle note.'**
+  String get conflictBothHint;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Appliquer'**
+  String get conflictApply;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Les notes ont encore changé entre-temps. Choisissez à nouveau.'**
+  String get conflictChanged;
+
+  /// Écran de conflit (S14)
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus aucune note en conflit.'**
+  String get conflictNone;
 }
 
 class _AppLocalizationsDelegate

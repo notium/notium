@@ -9,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/app/notes_controller.dart';
+import 'package:notium/core/git/git2dart_engine.dart';
+import 'package:notium/core/git/git_engine.dart';
+import 'package:notium/core/ssh/ssh_address.dart';
+import 'package:notium/core/ssh/ssh_key.dart';
 import 'package:notium/main.dart' as app;
 import 'package:path_provider/path_provider.dart';
 
@@ -163,5 +167,83 @@ void main() {
     expect(card, findsNothing);
     expect(File('${root.path}/.trash/$list').existsSync(), isTrue);
     expect(File('${root.path}/.trash/$files').existsSync(), isTrue);
+
+    /// Typing hides the bars; a tap under the text shows them again.
+    Future<void> showBars() async {
+      final area = tester.getRect(find.byKey(const Key('editor-area')));
+      await tester.tapAt(Offset(area.center.dx, area.bottom - 20));
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    // A conflict (S14, asked by Bertrand on 18/12/2026): the same note
+    // changed here and on another device; look at both, keep both.
+    await tester.tap(find.byKey(const Key('notes-new')));
+    await waitFor(editor);
+    await tester.enterText(editor, 'Conflit\nbase');
+    await tester.pump();
+    await showBars();
+    await tester.tap(find.byKey(const Key('editor-save')));
+    await waitFor(find.byKey(const Key('notes-new')));
+    bool isNew(String f) => f.endsWith('.md') && f != files && f != list;
+    for (var i = 0; i < 100 && !remoteFiles().any(isNew); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final note = remoteFiles().singleWhere(isNew);
+
+    final other = Directory.systemTemp.createTempSync('notium_other');
+    addTearDown(() => other.deleteSync(recursive: true));
+    final otherKeys = await generateEd25519KeyPair();
+    server.authorize(otherKeys.publicKey);
+    final otherRemote = SyncRemote(
+      address: SshAddress.tryParse(server.address)!,
+      keys: otherKeys,
+    );
+    final device = Git2dartEngine(other.path);
+    await device.init();
+    expect((await device.sync(otherRemote)).outcome, SyncOutcome.pulled);
+    File('${other.path}/$note').writeAsStringSync('Conflit\nautre appareil');
+    await device.commit([note], message: note);
+    expect((await device.sync(otherRemote)).outcome, SyncOutcome.pushed);
+
+    await tester.tap(find.byKey(ValueKey('note-card-$note')));
+    await waitFor(editor);
+    await tester.enterText(editor, 'Conflit\ncet appareil');
+    await tester.pump();
+    await showBars();
+    await tester.tap(find.byKey(const Key('editor-save')));
+    await waitFor(find.byIcon(Icons.sync_problem));
+    await tester.pump(const Duration(seconds: 2));
+    await shoot('9-conflict-icon');
+    await tester.tap(find.byKey(const Key('notes-sync')));
+    await waitFor(find.byKey(ValueKey('conflict-$note')));
+    await shoot('10-conflicts');
+    await tester.tap(find.byKey(ValueKey('conflict-$note')));
+    await waitFor(find.byKey(const Key('conflict-show-remote')));
+    expect(find.text('cet appareil'), findsOneWidget);
+    await shoot('11-conflict-local');
+    await tester.tap(find.byKey(const Key('conflict-show-remote')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('autre appareil'), findsOneWidget);
+    await shoot('12-conflict-remote');
+    await tester.tap(find.byKey(const Key('conflict-keep-both')));
+    await waitFor(find.byKey(const Key('conflict-apply')));
+    await tester.tap(find.byKey(const Key('conflict-apply')));
+    await waitFor(find.byKey(const Key('notes-new')));
+
+    final copy = note.replaceFirst('.md', '_1.md');
+    for (var i = 0; i < 100 && !remoteFiles().contains(copy); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    String remoteText(String file) =>
+        TestSshServer.git(['-C', server.repository, 'show', 'main:$file']);
+    expect(remoteText(note), 'Conflit\ncet appareil');
+    expect(remoteText(copy), 'Conflit\nautre appareil');
+    expect(find.byKey(ValueKey('note-card-$copy')), findsOneWidget);
+    await shoot('13-both-kept');
+    expect((await device.sync(otherRemote)).outcome, SyncOutcome.pulled);
+    expect(
+      File('${other.path}/$copy').readAsStringSync(),
+      'Conflit\nautre appareil',
+    );
   });
 }

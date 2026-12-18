@@ -335,7 +335,7 @@
   "@syncFailed": {
     "description": "Bouton de la liste"
   },
-  "syncConflict": "La même note a changé sur deux appareils. Les deux versions sont conservées.",
+  "syncConflict": "La même note a changé sur deux appareils. Choisir la version à garder",
   "@syncConflict": {
     "description": "Bouton de la liste (S14)"
   },
@@ -588,7 +588,7 @@
   "@syncStatusFailed": {
     "description": "Réglages de la synchronisation (S12) : état"
   },
-  "syncStatusConflict": "Conflit : les deux versions sont conservées",
+  "syncStatusConflict": "Conflit : une note a changé sur deux appareils",
   "@syncStatusConflict": {
     "description": "Réglages de la synchronisation (S12) : état"
   },
@@ -659,5 +659,73 @@
   "syncStatusOffline": "Pas de connexion",
   "@syncStatusOffline": {
     "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "conflictTitle": "Notes en conflit",
+  "@conflictTitle": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictIntro": "Ces notes ont été modifiées sur cet appareil et sur un autre. Ouvrez chacune pour comparer les deux versions, choisissez, puis appliquez.",
+  "@conflictIntro": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictPending": "À choisir",
+  "@conflictPending": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictShowLocal": "Cet appareil",
+  "@conflictShowLocal": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictShowRemote": "Autre appareil",
+  "@conflictShowRemote": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictKeepLocal": "Garder la version de cet appareil",
+  "@conflictKeepLocal": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictKeepRemote": "Garder la version de l'autre appareil",
+  "@conflictKeepRemote": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictKeepBoth": "Garder les deux",
+  "@conflictKeepBoth": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictKeepDeletion": "Garder la suppression",
+  "@conflictKeepDeletion": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictKeepNote": "Garder la note",
+  "@conflictKeepNote": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictDeletedHere": "Cette note a été supprimée sur cet appareil.",
+  "@conflictDeletedHere": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictDeletedThere": "Cette note a été supprimée sur l'autre appareil.",
+  "@conflictDeletedThere": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictDiffHint": "Les lignes surlignées diffèrent de l'autre version.",
+  "@conflictDiffHint": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictBothHint": "La version de l'autre appareil devient une nouvelle note.",
+  "@conflictBothHint": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictApply": "Appliquer",
+  "@conflictApply": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictChanged": "Les notes ont encore changé entre-temps. Choisissez à nouveau.",
+  "@conflictChanged": {
+    "description": "Écran de conflit (S14)"
+  },
+  "conflictNone": "Plus aucune note en conflit.",
+  "@conflictNone": {
+    "description": "Écran de conflit (S14)"
   }
 }

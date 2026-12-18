@@ -14,6 +14,7 @@ import '../widgets/app_drawer.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/folder_dialogs.dart';
 import 'checklist_editor_screen.dart';
+import 'conflict_screen.dart';
 import 'editor_screen.dart';
 
 /// Opacité de l'icône de synchronisation sans connexion, et durée de son
@@ -195,7 +196,14 @@ class _NotesListScreenState extends State<NotesListScreen> {
                   if (controller.syncConfigured)
                     _SyncButton(
                       controller.syncStatus,
-                      onPressed: controller.sync,
+                      // En conflit, le bouton ouvre l'écran S14.
+                      onPressed: controller.syncStatus == SyncStatus.conflict
+                          ? () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const ConflictScreen(),
+                              ),
+                            )
+                          : controller.sync,
                     ),
                   IconButton(
                     tooltip: l10n.search,

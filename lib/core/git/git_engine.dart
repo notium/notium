@@ -15,6 +15,15 @@ abstract interface class GitEngine {
   /// network error this throws, and the next call starts again (CA-7.3-1).
   Future<SyncResult> sync(SyncRemote remote);
 
+  /// Settles the conflicts that the last [sync] reported, one [choices] entry
+  /// for each of its paths, in one merge commit named [message]; the files
+  /// are updated and the next [sync] sends it (S14). Throws [GitFailure] if
+  /// the conflicts are no longer the same: [sync] again to read them.
+  Future<void> resolve(
+    Map<String, ConflictChoice> choices, {
+    required String message,
+  });
+
   /// Forgets the remote. Local notes and history stay as they are (CA-S12-3).
   Future<void> removeRemote();
 }
@@ -45,11 +54,40 @@ class SyncRemote {
 enum SyncOutcome { upToDate, pushed, pulled, merged, conflict }
 
 class SyncResult {
-  const SyncResult(this.outcome, {this.hostKey});
+  const SyncResult(this.outcome, {this.hostKey, this.conflicts = const []});
 
   /// With [SyncOutcome.conflict], neither side was changed (CA-S14-1).
   final SyncOutcome outcome;
   final String? hostKey;
+
+  /// With [SyncOutcome.conflict], the files changed on both sides.
+  final List<SyncConflict> conflicts;
+}
+
+/// A file changed differently on this device and on the remote (S14).
+class SyncConflict {
+  const SyncConflict(this.path, {this.local, this.remote});
+
+  final String path;
+
+  /// The text on this device, or null if it was deleted here.
+  final String? local;
+
+  /// The text on the remote, or null if it was deleted there.
+  final String? remote;
+}
+
+/// Which version of a conflicting file to keep (S14).
+enum ConflictChoice {
+  /// The version of this device.
+  local,
+
+  /// The version of the remote.
+  remote,
+
+  /// Both: the local one keeps the name, the remote one gets the first free
+  /// `_1`, `_2`… suffix.
+  both,
 }
 
 class GitFailure implements Exception {

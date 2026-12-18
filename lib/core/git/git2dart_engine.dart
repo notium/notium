@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi' show StructPointer;
 import 'dart:io';
 import 'dart:isolate';
 
@@ -39,6 +40,15 @@ class Git2dartEngine implements GitEngine {
   Future<SyncResult> sync(SyncRemote remote) {
     final path = this.path, author = this.author;
     return _run(() => _sync(path, author, remote));
+  }
+
+  @override
+  Future<void> resolve(
+    Map<String, ConflictChoice> choices, {
+    required String message,
+  }) {
+    final path = this.path, author = this.author;
+    return _run(() => _resolve(path, author, choices, message));
   }
 
   @override
@@ -188,7 +198,11 @@ SyncResult _sync(String path, GitAuthor author, SyncRemote target) {
         } else if (behind > 0) {
           final merged = _merge(repo, author, local, theirs);
           if (merged == null) {
-            return SyncResult(SyncOutcome.conflict, hostKey: hostKey);
+            return SyncResult(
+              SyncOutcome.conflict,
+              hostKey: hostKey,
+              conflicts: _conflicts(repo, local, theirs),
+            );
           }
           _moveTo(repo, merged);
           outcome = SyncOutcome.merged;
@@ -282,6 +296,103 @@ Commit? _merge(Repository repo, GitAuthor author, Commit ours, Commit theirs) {
   );
   return Commit.lookup(repo: repo, oid: oid);
 }
+
+/// The files changed on both sides when merging [theirs] into [ours].
+List<SyncConflict> _conflicts(Repository repo, Commit ours, Commit theirs) {
+  final index = Merge.commits(repo: repo, ourCommit: ours, theirCommit: theirs);
+  String? text(IndexEntry? entry) => entry == null
+      ? null
+      : utf8.decode(
+          Blob.lookup(repo: repo, oid: entry.oid).contentBytes,
+          allowMalformed: true,
+        );
+  return [
+    for (final MapEntry(key: path, value: entry) in index.conflicts.entries)
+      SyncConflict(path, local: text(entry.our), remote: text(entry.their)),
+  ]..sort((a, b) => a.path.compareTo(b.path));
+}
+
+void _resolve(
+  String path,
+  GitAuthor author,
+  Map<String, ConflictChoice> choices,
+  String message,
+) {
+  final repo = Repository.open(path);
+  try {
+    final branch = _remoteBranch(repo);
+    final ours = _localCommit(repo);
+    if (branch == null || ours == null) {
+      throw const GitFailure('nothing to resolve');
+    }
+    final theirs = Commit.lookup(
+      repo: repo,
+      oid: Reference.lookup(repo: repo, name: '$_trackingPrefix$branch').target,
+    );
+    final index = Merge.commits(
+      repo: repo,
+      ourCommit: ours,
+      theirCommit: theirs,
+    );
+    final conflicts = index.conflicts;
+    if (!_sameKeys(conflicts.keys, choices.keys)) {
+      throw const GitFailure('the conflicts have changed');
+    }
+    for (final MapEntry(key: file, value: entry) in conflicts.entries) {
+      final local = entry.our, remote = entry.their;
+      entry.remove();
+      final kept = switch (choices[file]!) {
+        ConflictChoice.local => [local],
+        ConflictChoice.remote => [remote],
+        ConflictChoice.both => [local, remote],
+      };
+      for (final (i, version) in kept.indexed) {
+        if (version == null) continue;
+        if (i == 1 && local != null) version.path = _freeName(index, file);
+        _stageZero(version);
+        index.add(version);
+      }
+    }
+    if (index.hasConflicts) throw const GitFailure('conflicts left');
+
+    final signature = _signature(author);
+    final oid = Commit.create(
+      repo: repo,
+      updateRef: _mergeRef,
+      author: signature,
+      committer: signature,
+      message: message,
+      tree: Tree.lookup(repo: repo, oid: index.writeTree(repo)),
+      parents: [ours, theirs],
+    );
+    _moveTo(repo, Commit.lookup(repo: repo, oid: oid));
+  } finally {
+    repo.free();
+  }
+}
+
+bool _sameKeys(Iterable<String> a, Iterable<String> b) =>
+    a.length == b.length && a.toSet().containsAll(b);
+
+/// `note_1.md`, `note_2.md`…: the first name that [index] does not hold.
+String _freeName(Index index, String file) {
+  final extension = p.extension(file);
+  final stem = file.substring(0, file.length - extension.length);
+  for (var n = 1; ; n++) {
+    final name = '${stem}_$n$extension';
+    if (!index.find(name)) return name;
+  }
+}
+
+/// A conflict entry carries its stage (1 to 3) in its flags; the resolved
+/// file goes back to stage 0.
+void _stageZero(IndexEntry entry) {
+  // ignore: invalid_use_of_internal_member
+  final raw = entry.pointer.ref;
+  raw.flags = raw.flags & ~_stageMask;
+}
+
+const _stageMask = 0x3000;
 
 /// Updates the files first, then the branch. The safe checkout refuses to
 /// overwrite a file with unsaved changes, and the branch then stays in place.

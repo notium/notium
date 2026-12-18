@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/app/notes_controller.dart';
+import 'package:notium/ui/screens/conflict_screen.dart';
 import 'package:notium/ui/screens/notes_list_screen.dart';
 import 'package:notium/ui/screens/sync_settings_screen.dart';
 
@@ -216,9 +217,16 @@ void main() {
     expect(_opacity(tester), 0.5);
   });
 
-  for (final status in [SyncStatus.failed, SyncStatus.conflict]) {
+  // En conflit, le bouton ouvre l'écran S14 au lieu de relancer (demande de
+  // Bertrand du 18/12/2026) : voir test/ui/conflict_screen_test.dart.
+  for (final (status, relaunches) in [
+    (SyncStatus.failed, true),
+    (SyncStatus.conflict, false),
+  ]) {
     testWidgets('en cas d\'erreur (${status.name}), l\'icône reste visible '
-        'et relance la synchronisation', (tester) async {
+        '${relaunches ? 'et relance la synchronisation' : 'et ouvre S14'}', (
+      tester,
+    ) async {
       final notes = await _pump(tester);
       notes.setSyncStatus(SyncStatus.running);
       await tester.pumpAndSettle();
@@ -227,7 +235,9 @@ void main() {
       expect(_opacity(tester), 1);
       expect(find.byIcon(Icons.sync_problem), findsOneWidget);
       await tester.tap(_button);
-      expect(notes.syncCalls, 1);
+      await tester.pumpAndSettle();
+      expect(notes.syncCalls, relaunches ? 1 : 0);
+      expect(find.byType(ConflictScreen), relaunches ? findsNothing : findsOne);
     });
   }
 

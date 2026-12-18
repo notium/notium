@@ -117,6 +117,96 @@ void main() {
     expect(git(['-C', server.repository, 'show', 'main:n.md']), 'version A');
   });
 
+  group('S14 (asked by Bertrand on 18/12/2026): conflict screen', () {
+    late Git2dartEngine a, b;
+
+    /// `n.md` and `m.md` changed on both devices, `d.md` deleted on A and
+    /// changed on B, `ok.md` changed on A only, `dir/x.md` in a folder.
+    setUp(() async {
+      a = await device('a');
+      b = await device('b');
+      Directory('${a.path}/dir').createSync();
+      for (final file in ['n.md', 'm.md', 'd.md', 'ok.md', 'dir/x.md']) {
+        await write(a, file, 'base $file');
+      }
+      await a.sync(remote());
+      await b.sync(remote());
+      await write(a, 'n.md', 'A n');
+      await write(a, 'm.md', 'A m');
+      await write(a, 'ok.md', 'A ok');
+      await write(a, 'dir/x.md', 'A x');
+      File('${a.path}/d.md').deleteSync();
+      expect(await a.commit(['d.md'], message: 'd'), isTrue);
+      await a.sync(remote());
+      await write(b, 'n.md', 'B n');
+      await write(b, 'm.md', 'B m');
+      await write(b, 'd.md', 'B d');
+      await write(b, 'dir/x.md', 'B x');
+    });
+
+    test('lists the conflicts with both versions', () async {
+      final result = await b.sync(remote());
+      expect(result.outcome, SyncOutcome.conflict);
+      expect(
+        [for (final c in result.conflicts) (c.path, c.local, c.remote)],
+        [
+          ('d.md', 'B d', null),
+          ('dir/x.md', 'B x', 'A x'),
+          ('m.md', 'B m', 'A m'),
+          ('n.md', 'B n', 'A n'),
+        ],
+      );
+    });
+
+    test(
+      'keeps the chosen versions in one merge commit, then sends it',
+      () async {
+        await b.sync(remote());
+        await expectLater(
+          b.resolve({'n.md': ConflictChoice.local}, message: 'x'),
+          throwsA(isA<GitFailure>()),
+          reason: 'every conflict needs a choice',
+        );
+        await b.resolve({
+          'n.md': ConflictChoice.local,
+          'm.md': ConflictChoice.remote,
+          'd.md': ConflictChoice.remote,
+          'dir/x.md': ConflictChoice.both,
+        }, message: 'Résolution : d.md, dir/x.md, m.md, n.md');
+        expect(read(b, 'n.md'), 'B n');
+        expect(read(b, 'm.md'), 'A m');
+        expect(File('${b.path}/d.md').existsSync(), isFalse);
+        expect(read(b, 'dir/x.md'), 'B x');
+        expect(read(b, 'dir/x_1.md'), 'A x');
+        expect(read(b, 'ok.md'), 'A ok');
+        expect(git(['-C', b.path, 'status', '--porcelain']), isEmpty);
+        expect(
+          git(['-C', b.path, 'log', '-1', '--format=%p']).split(' '),
+          hasLength(2),
+          reason: 'one commit with two parents',
+        );
+
+        expect((await b.sync(remote())).outcome, SyncOutcome.pushed);
+        expect((await a.sync(remote())).outcome, SyncOutcome.pulled);
+        expect(read(a, 'dir/x_1.md'), 'A x');
+        expect(read(a, 'n.md'), 'B n');
+      },
+    );
+
+    test('keeping both of a deleted note keeps the one left', () async {
+      await b.sync(remote());
+      await b.resolve({
+        'n.md': ConflictChoice.both,
+        'm.md': ConflictChoice.both,
+        'd.md': ConflictChoice.both,
+        'dir/x.md': ConflictChoice.local,
+      }, message: 'r');
+      expect(read(b, 'd.md'), 'B d');
+      expect(File('${b.path}/d_1.md').existsSync(), isFalse);
+      expect((read(b, 'n.md'), read(b, 'n_1.md')), ('B n', 'A n'));
+    });
+  });
+
   test(
     'CA-7.3-1: keeps local commits while offline, then sends them',
     () async {

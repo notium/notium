@@ -52,6 +52,26 @@ class FakeNotesController extends NotesController {
         : searchFullText(notes, term);
   }
 
+  /// Choix reçus par [resolveConflicts] ; avec [conflictsChanged], ils sont
+  /// refusés comme si les conflits avaient changé entre-temps.
+  final resolvedConflicts = <Map<String, ConflictChoice>>[];
+  bool conflictsChanged = false;
+
+  @override
+  Future<bool> resolveConflicts(Map<String, ConflictChoice> choices) async {
+    resolvedConflicts.add(choices);
+    if (conflictsChanged) return false;
+    setConflicts(const []);
+    return true;
+  }
+
+  /// Simule des notes en conflit (S14), ou leur fin si [list] est vide.
+  void setConflicts(List<SyncConflict> list) {
+    conflicts = list;
+    syncStatus = list.isEmpty ? SyncStatus.idle : SyncStatus.conflict;
+    notifyListeners();
+  }
+
   /// Simule un état de synchronisation, et prévient les écrans.
   void setSyncStatus(SyncStatus status) {
     syncStatus = status;
@@ -233,11 +253,27 @@ class FakeGit implements GitEngine {
     return true;
   }
 
+  /// Avec [failure], seul [resolve] échoue.
+  bool resolveOnly = false;
+
   @override
   Future<SyncResult> sync(SyncRemote remote) async {
     remotes.add(remote);
-    if (failure case final failure?) throw failure;
+    if (failure case final failure? when !resolveOnly) throw failure;
     return result;
+  }
+
+  /// Choix et messages reçus par [resolve].
+  final resolutions = <Map<String, ConflictChoice>>[];
+
+  @override
+  Future<void> resolve(
+    Map<String, ConflictChoice> choices, {
+    required String message,
+  }) async {
+    if (failure case final failure?) throw failure;
+    resolutions.add(choices);
+    messages.add(message);
   }
 
   /// Nombre d'appels à [removeRemote].
