@@ -29,6 +29,22 @@ build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le 
 flutter build windows --dart-define=NOTIUM_VERSION=0.4.0
 ```
 
+## Signature Android
+
+Les versions publiées sont signées avec la clé de release, décrite dans
+`android/key.properties` (ignoré par git, comme les fichiers `.jks`) :
+
+```properties
+storeFile=/chemin/vers/notium-release.jks
+storePassword=…
+keyAlias=notium
+keyPassword=…
+```
+
+Sans ce fichier (CI, développement), `flutter build apk` signe avec la clé
+de debug. Gardez une copie de la clé et de ses mots de passe hors de la
+machine : sans elles, une version installée ne peut plus être mise à jour.
+
 ## Organisation du dépôt
 
 | Chemin | Contenu |
