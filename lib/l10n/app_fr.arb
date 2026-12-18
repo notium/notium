@@ -542,5 +542,114 @@
   "editorMoveFailed": "Impossible de déplacer la note.",
   "@editorMoveFailed": {
     "description": "Éditeur (S03) : échec du déplacement"
+  },
+  "settingsSyncAddress": "Adresse : {address}",
+  "@settingsSyncAddress": {
+    "description": "Réglages (S11) : adresse SSH du service configuré",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAuthorHelp": "Utilisé seulement dans l'historique des notes. Laissez vide pour la valeur par défaut.",
+  "@settingsAuthorHelp": {
+    "description": "Réglages (S11) : aide du dialogue de l'auteur (CA-S11-2)"
+  },
+  "settingsAuthorEmailInvalid": "Cette adresse e-mail n'est pas valable.",
+  "@settingsAuthorEmailInvalid": {
+    "description": "Réglages (S11) : adresse e-mail refusée"
+  },
+  "settingsSave": "Enregistrer",
+  "@settingsSave": {
+    "description": "Réglages (S11) : valider un dialogue"
+  },
+  "syncSettingsAddress": "Adresse SSH",
+  "@syncSettingsAddress": {
+    "description": "Réglages de la synchronisation (S12) : libellé de l'adresse"
+  },
+  "syncSettingsHost": "Hébergeur",
+  "@syncSettingsHost": {
+    "description": "Réglages de la synchronisation (S12) : libellé de l'hôte"
+  },
+  "syncSettingsStatus": "État",
+  "@syncSettingsStatus": {
+    "description": "Réglages de la synchronisation (S12) : libellé de l'état"
+  },
+  "syncStatusIdle": "À jour",
+  "@syncStatusIdle": {
+    "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "syncStatusRunning": "Synchronisation en cours",
+  "@syncStatusRunning": {
+    "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "syncStatusFailed": "Échec de la dernière synchronisation",
+  "@syncStatusFailed": {
+    "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "syncStatusConflict": "Conflit : les deux versions sont conservées",
+  "@syncStatusConflict": {
+    "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "syncSettingsPublicKey": "Clé publique",
+  "@syncSettingsPublicKey": {
+    "description": "Réglages de la synchronisation (S12) : libellé de la clé publique (CA-S12-1)"
+  },
+  "syncKeyCopied": "Clé copiée.",
+  "@syncKeyCopied": {
+    "description": "Réglages de la synchronisation (S12) : après copie"
+  },
+  "syncChangeAddress": "Changer d'adresse",
+  "@syncChangeAddress": {
+    "description": "Réglages de la synchronisation (S12) : rouvrir l'assistant"
+  },
+  "syncDisconnect": "Dissocier",
+  "@syncDisconnect": {
+    "description": "Réglages de la synchronisation (S12) : bouton"
+  },
+  "syncDisconnectTitle": "Dissocier le service de synchronisation ?",
+  "@syncDisconnectTitle": {
+    "description": "Réglages de la synchronisation (S12) : titre de la confirmation"
+  },
+  "syncDisconnectDetail": "Vos notes restent sur cet appareil, avec leur historique. Elles ne seront plus sauvegardées ni synchronisées tant qu'aucun service n'est relié. Rien n'est supprimé chez l'hébergeur.",
+  "@syncDisconnectDetail": {
+    "description": "Réglages de la synchronisation (S12) : explication (CA-S12-3)"
+  },
+  "syncDisconnected": "Synchronisation dissociée. Vos notes sont toujours là.",
+  "@syncDisconnected": {
+    "description": "Réglages de la synchronisation (S12) : après dissociation"
+  },
+  "syncDisconnectFailed": "Impossible de dissocier le service.",
+  "@syncDisconnectFailed": {
+    "description": "Réglages de la synchronisation (S12) : échec"
+  },
+  "logsTitle": "Journaux",
+  "@logsTitle": {
+    "description": "Journaux (S15) : titre"
+  },
+  "logsEmpty": "Aucune ligne de journal ce jour-là.",
+  "@logsEmpty": {
+    "description": "Journaux (S15) : jour vide"
+  },
+  "logsNone": "Le journal est vide.",
+  "@logsNone": {
+    "description": "Journaux (S15) : aucun fichier"
+  },
+  "logsCopy": "Copier",
+  "@logsCopy": {
+    "description": "Journaux (S15) : copier les lignes du jour"
+  },
+  "logsCopied": "Journal du jour copié.",
+  "@logsCopied": {
+    "description": "Journaux (S15) : après copie"
+  },
+  "logsDay": "Jour",
+  "@logsDay": {
+    "description": "Journaux (S15) : choix du jour"
+  },
+  "logsPrivacy": "Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.",
+  "@logsPrivacy": {
+    "description": "Journaux (S15) : rappel (D-20, CA-S15-1)"
   }
 }

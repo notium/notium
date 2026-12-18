@@ -474,4 +474,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorMoveFailed => 'Could not move the note.';
+
+  @override
+  String settingsSyncAddress(String address) {
+    return 'Address: $address';
+  }
+
+  @override
+  String get settingsAuthorHelp =>
+      'Only used in the notes history. Leave empty for the default value.';
+
+  @override
+  String get settingsAuthorEmailInvalid => 'This e-mail address is not valid.';
+
+  @override
+  String get settingsSave => 'Save';
+
+  @override
+  String get syncSettingsAddress => 'SSH address';
+
+  @override
+  String get syncSettingsHost => 'Host';
+
+  @override
+  String get syncSettingsStatus => 'Status';
+
+  @override
+  String get syncStatusIdle => 'Up to date';
+
+  @override
+  String get syncStatusRunning => 'Syncing';
+
+  @override
+  String get syncStatusFailed => 'Last sync failed';
+
+  @override
+  String get syncStatusConflict => 'Conflict: both versions are kept';
+
+  @override
+  String get syncSettingsPublicKey => 'Public key';
+
+  @override
+  String get syncKeyCopied => 'Key copied.';
+
+  @override
+  String get syncChangeAddress => 'Change address';
+
+  @override
+  String get syncDisconnect => 'Disconnect';
+
+  @override
+  String get syncDisconnectTitle => 'Disconnect the sync service?';
+
+  @override
+  String get syncDisconnectDetail =>
+      'Your notes stay on this device, with their history. They will no longer be backed up or synced until a service is connected. Nothing is deleted at the host.';
+
+  @override
+  String get syncDisconnected =>
+      'Sync disconnected. Your notes are still here.';
+
+  @override
+  String get syncDisconnectFailed => 'Could not disconnect the service.';
+
+  @override
+  String get logsTitle => 'Logs';
+
+  @override
+  String get logsEmpty => 'No log lines that day.';
+
+  @override
+  String get logsNone => 'The log is empty.';
+
+  @override
+  String get logsCopy => 'Copy';
+
+  @override
+  String get logsCopied => 'Day\'s log copied.';
+
+  @override
+  String get logsDay => 'Day';
+
+  @override
+  String get logsPrivacy =>
+      'The log stays on this device. It contains neither the names nor the text of your notes.';
 }

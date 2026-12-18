@@ -84,7 +84,7 @@ void main() {
     await tester.tap(find.text(fr.settingsTitle));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text(_address), findsOneWidget);
+    expect(find.text(fr.settingsSyncAddress(_address)), findsOneWidget);
     expect(find.text(fr.settingsSyncNotConfigured), findsNothing);
   });
 

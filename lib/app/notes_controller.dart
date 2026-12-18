@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../core/git/git_engine.dart';
+import '../core/log/app_log.dart';
 import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
 import '../core/notes/tags.dart';
@@ -25,7 +26,11 @@ class NotesController extends ChangeNotifier {
     required this._git,
     required this._keys,
     required this._settings,
-  });
+    AppLog? log,
+  }) : log = log ?? MemoryAppLog();
+
+  /// Journal local de l'application (S15).
+  final AppLog log;
 
   final NoteStore _store;
   final GitEngine _git;
@@ -77,7 +82,9 @@ class NotesController extends ChangeNotifier {
   Future<void> start() async {
     try {
       await _ready;
+      unawaited(log.info('démarrage', '${notes.length} notes'));
     } catch (error) {
+      unawaited(log.error('démarrage', error));
       _setSync(SyncStatus.failed, error);
       return;
     }
@@ -98,7 +105,8 @@ class NotesController extends ChangeNotifier {
   }
 
   /// Enregistre une note et rend son chemin ; crée la note si [path] est nul,
-  /// dans [folder] ('' pour la racine). Rend null si une nouvelle note est
+  /// dans [folder] ('' pour la racine), par défaut le dossier des nouvelles
+  /// notes choisi dans les réglages (S11). Rend null si une nouvelle note est
   /// vide (CA-S03-7).
   ///
   /// Les [images] ajoutées depuis le dernier enregistrement (chemins rendus
@@ -107,9 +115,11 @@ class NotesController extends ChangeNotifier {
     String text, {
     String? path,
     List<String> images = const [],
-    String folder = '',
+    String? folder,
   }) async {
-    final saved = path ?? await _store.create(text, folder: folder);
+    final saved =
+        path ??
+        await _store.create(text, folder: folder ?? _settings.defaultFolder);
     if (saved == null) return null;
     if (path != null) await _store.update(path, text);
     await _ready;
@@ -117,6 +127,7 @@ class NotesController extends ChangeNotifier {
       saved,
       ...images,
     ], message: path == null ? 'Ajout : $saved' : 'Mise à jour : $saved');
+    unawaited(log.info(path == null ? 'note créée' : 'note modifiée'));
     await _reload();
     unawaited(sync());
     return saved;
@@ -224,6 +235,7 @@ class NotesController extends ChangeNotifier {
       if (done.isNotEmpty) {
         if (cleanup != null) touched.addAll(await cleanup(done));
         await _git.commit(touched, message: message(done.join(', ')));
+        unawaited(log.info('corbeille', '${done.length} notes'));
       }
       await _reload();
     }
@@ -280,6 +292,7 @@ class NotesController extends ChangeNotifier {
       final touched = await action();
       if (touched.isEmpty) return;
       await _git.commit(touched, message: message());
+      unawaited(log.info('dossiers', '${touched.length} fichiers'));
     } finally {
       await _reload();
     }
@@ -308,11 +321,25 @@ class NotesController extends ChangeNotifier {
         SyncRemote(address: address, keys: await _loadOrCreateKeys()),
       );
       await _settings.setSyncRemote(address.url, hostKey: result.hostKey);
+      unawaited(log.info('reliage', result.outcome.name));
       await _finish(result);
     } catch (error) {
+      unawaited(log.error('reliage', error));
       _setSync(SyncStatus.failed, error);
       rethrow;
     }
+  }
+
+  /// Dissocie le service de synchronisation (S12) : les notes et l'historique
+  /// locaux restent intacts (CA-S12-3), et la synchronisation redevient « non
+  /// configurée ». La clé SSH est gardée, pour un nouveau reliage.
+  Future<void> disconnect() async {
+    await _ready;
+    _syncAgain = false;
+    await _git.removeRemote();
+    await _settings.clearSyncRemote();
+    _setSync(SyncStatus.idle);
+    unawaited(log.info('dissociation'));
   }
 
   /// Synchronise, si un service distant est configuré. Un échec ne perd rien :
@@ -331,16 +358,17 @@ class NotesController extends ChangeNotifier {
         await _ready;
         final keys = await _keys.load();
         if (keys == null) throw const GitFailure('SSH key not found');
-        await _finish(
-          await _git.sync(
-            SyncRemote(
-              address: address,
-              keys: keys,
-              knownHostKey: _settings.syncHostKey,
-            ),
+        final result = await _git.sync(
+          SyncRemote(
+            address: address,
+            keys: keys,
+            knownHostKey: _settings.syncHostKey,
           ),
         );
+        unawaited(log.info('synchronisation', result.outcome.name));
+        await _finish(result);
       } catch (error) {
+        unawaited(log.error('synchronisation', error));
         _setSync(SyncStatus.failed, error);
       }
     } while (_syncAgain);

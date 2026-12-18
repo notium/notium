@@ -151,13 +151,17 @@ class _FolderNameDialogState extends State<_FolderNameDialog> {
 
 /// Fait choisir un dossier de destination, la racine comprise (''). Rend
 /// null si l'utilisateur annule.
-Future<String?> pickFolder(BuildContext context, {required String current}) {
+Future<String?> pickFolder(
+  BuildContext context, {
+  required String current,
+  String? title,
+}) {
   final l10n = AppLocalizations.of(context);
   final folders = NotesScope.read(context).folders;
   return showDialog<String>(
     context: context,
     builder: (context) => SimpleDialog(
-      title: Text(l10n.editorMoveTitle),
+      title: Text(title ?? l10n.editorMoveTitle),
       children: [
         for (final folder in ['', ...folders])
           SimpleDialogOption(

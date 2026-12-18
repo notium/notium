@@ -479,4 +479,90 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get editorMoveFailed => 'Impossible de déplacer la note.';
+
+  @override
+  String settingsSyncAddress(String address) {
+    return 'Adresse : $address';
+  }
+
+  @override
+  String get settingsAuthorHelp =>
+      'Utilisé seulement dans l\'historique des notes. Laissez vide pour la valeur par défaut.';
+
+  @override
+  String get settingsAuthorEmailInvalid =>
+      'Cette adresse e-mail n\'est pas valable.';
+
+  @override
+  String get settingsSave => 'Enregistrer';
+
+  @override
+  String get syncSettingsAddress => 'Adresse SSH';
+
+  @override
+  String get syncSettingsHost => 'Hébergeur';
+
+  @override
+  String get syncSettingsStatus => 'État';
+
+  @override
+  String get syncStatusIdle => 'À jour';
+
+  @override
+  String get syncStatusRunning => 'Synchronisation en cours';
+
+  @override
+  String get syncStatusFailed => 'Échec de la dernière synchronisation';
+
+  @override
+  String get syncStatusConflict =>
+      'Conflit : les deux versions sont conservées';
+
+  @override
+  String get syncSettingsPublicKey => 'Clé publique';
+
+  @override
+  String get syncKeyCopied => 'Clé copiée.';
+
+  @override
+  String get syncChangeAddress => 'Changer d\'adresse';
+
+  @override
+  String get syncDisconnect => 'Dissocier';
+
+  @override
+  String get syncDisconnectTitle => 'Dissocier le service de synchronisation ?';
+
+  @override
+  String get syncDisconnectDetail =>
+      'Vos notes restent sur cet appareil, avec leur historique. Elles ne seront plus sauvegardées ni synchronisées tant qu\'aucun service n\'est relié. Rien n\'est supprimé chez l\'hébergeur.';
+
+  @override
+  String get syncDisconnected =>
+      'Synchronisation dissociée. Vos notes sont toujours là.';
+
+  @override
+  String get syncDisconnectFailed => 'Impossible de dissocier le service.';
+
+  @override
+  String get logsTitle => 'Journaux';
+
+  @override
+  String get logsEmpty => 'Aucune ligne de journal ce jour-là.';
+
+  @override
+  String get logsNone => 'Le journal est vide.';
+
+  @override
+  String get logsCopy => 'Copier';
+
+  @override
+  String get logsCopied => 'Journal du jour copié.';
+
+  @override
+  String get logsDay => 'Jour';
+
+  @override
+  String get logsPrivacy =>
+      'Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.';
 }

@@ -11,7 +11,7 @@ import 'package:notium/core/ssh/ssh_key_store.dart';
 /// Contrôleur en mémoire pour les tests d'écran : ni fichier, ni Git.
 class FakeNotesController extends NotesController {
   FakeNotesController(
-    AppSettings settings, [
+    this.settings, [
     List<(String path, String text)> initial = const [],
   ]) : super(
          store: NoteStore(Directory('inutilisé')),
@@ -20,6 +20,19 @@ class FakeNotesController extends NotesController {
          settings: settings,
        ) {
     notes = [for (final (path, text) in initial) _note(path, text)];
+  }
+
+  final AppSettings settings;
+
+  /// Nombre d'appels à [disconnect].
+  int disconnects = 0;
+
+  @override
+  Future<void> disconnect() async {
+    disconnects++;
+    await settings.clearSyncRemote();
+    syncStatus = SyncStatus.idle;
+    notifyListeners();
   }
 
   static Note _note(String path, String text) =>
@@ -57,10 +70,11 @@ class FakeNotesController extends NotesController {
     String text, {
     String? path,
     List<String> images = const [],
-    String folder = '',
+    String? folder,
   }) async {
     if (failing) throw const FileSystemException('plein');
     if (path == null && text.trim().isEmpty) return null;
+    folder ??= settings.defaultFolder;
     final name = 'note-${notes.length + 1}.md';
     final saved = path ?? (folder.isEmpty ? name : '$folder/$name');
     savedImages.addAll(images);
@@ -202,6 +216,12 @@ class FakeGit implements GitEngine {
     if (failure case final failure?) throw failure;
     return result;
   }
+
+  /// Nombre d'appels à [removeRemote].
+  int removedRemotes = 0;
+
+  @override
+  Future<void> removeRemote() async => removedRemotes++;
 }
 
 class MemoryKeyStore implements SshKeyStore {

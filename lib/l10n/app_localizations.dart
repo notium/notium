@@ -814,6 +814,162 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible de déplacer la note.'**
   String get editorMoveFailed;
+
+  /// Réglages (S11) : adresse SSH du service configuré
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse : {address}'**
+  String settingsSyncAddress(String address);
+
+  /// Réglages (S11) : aide du dialogue de l'auteur (CA-S11-2)
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisé seulement dans l\'historique des notes. Laissez vide pour la valeur par défaut.'**
+  String get settingsAuthorHelp;
+
+  /// Réglages (S11) : adresse e-mail refusée
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette adresse e-mail n\'est pas valable.'**
+  String get settingsAuthorEmailInvalid;
+
+  /// Réglages (S11) : valider un dialogue
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get settingsSave;
+
+  /// Réglages de la synchronisation (S12) : libellé de l'adresse
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse SSH'**
+  String get syncSettingsAddress;
+
+  /// Réglages de la synchronisation (S12) : libellé de l'hôte
+  ///
+  /// In fr, this message translates to:
+  /// **'Hébergeur'**
+  String get syncSettingsHost;
+
+  /// Réglages de la synchronisation (S12) : libellé de l'état
+  ///
+  /// In fr, this message translates to:
+  /// **'État'**
+  String get syncSettingsStatus;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'À jour'**
+  String get syncStatusIdle;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation en cours'**
+  String get syncStatusRunning;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de la dernière synchronisation'**
+  String get syncStatusFailed;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'Conflit : les deux versions sont conservées'**
+  String get syncStatusConflict;
+
+  /// Réglages de la synchronisation (S12) : libellé de la clé publique (CA-S12-1)
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé publique'**
+  String get syncSettingsPublicKey;
+
+  /// Réglages de la synchronisation (S12) : après copie
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé copiée.'**
+  String get syncKeyCopied;
+
+  /// Réglages de la synchronisation (S12) : rouvrir l'assistant
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer d\'adresse'**
+  String get syncChangeAddress;
+
+  /// Réglages de la synchronisation (S12) : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Dissocier'**
+  String get syncDisconnect;
+
+  /// Réglages de la synchronisation (S12) : titre de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'Dissocier le service de synchronisation ?'**
+  String get syncDisconnectTitle;
+
+  /// Réglages de la synchronisation (S12) : explication (CA-S12-3)
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos notes restent sur cet appareil, avec leur historique. Elles ne seront plus sauvegardées ni synchronisées tant qu\'aucun service n\'est relié. Rien n\'est supprimé chez l\'hébergeur.'**
+  String get syncDisconnectDetail;
+
+  /// Réglages de la synchronisation (S12) : après dissociation
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation dissociée. Vos notes sont toujours là.'**
+  String get syncDisconnected;
+
+  /// Réglages de la synchronisation (S12) : échec
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de dissocier le service.'**
+  String get syncDisconnectFailed;
+
+  /// Journaux (S15) : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Journaux'**
+  String get logsTitle;
+
+  /// Journaux (S15) : jour vide
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune ligne de journal ce jour-là.'**
+  String get logsEmpty;
+
+  /// Journaux (S15) : aucun fichier
+  ///
+  /// In fr, this message translates to:
+  /// **'Le journal est vide.'**
+  String get logsNone;
+
+  /// Journaux (S15) : copier les lignes du jour
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier'**
+  String get logsCopy;
+
+  /// Journaux (S15) : après copie
+  ///
+  /// In fr, this message translates to:
+  /// **'Journal du jour copié.'**
+  String get logsCopied;
+
+  /// Journaux (S15) : choix du jour
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour'**
+  String get logsDay;
+
+  /// Journaux (S15) : rappel (D-20, CA-S15-1)
+  ///
+  /// In fr, this message translates to:
+  /// **'Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.'**
+  String get logsPrivacy;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,9 @@ abstract interface class GitEngine {
   /// Fetches, merges and pushes. Local commits are kept whatever happens: on a
   /// network error this throws, and the next call starts again (CA-7.3-1).
   Future<SyncResult> sync(SyncRemote remote);
+
+  /// Forgets the remote. Local notes and history stay as they are (CA-S12-3).
+  Future<void> removeRemote();
 }
 
 /// Author of the commits (D-28).

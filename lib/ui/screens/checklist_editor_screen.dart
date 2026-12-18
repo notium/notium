@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/notes_controller.dart';
+import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
 import '../../core/notes/checklist.dart';
 import '../../l10n/app_localizations.dart';
@@ -22,14 +23,15 @@ class ChecklistEditorScreen extends StatefulWidget {
     super.key,
     this.path,
     this.initialText = '',
-    this.folder = '',
+    this.folder,
   });
 
   /// Chemin de la liste ouverte, ou null pour une nouvelle liste.
   final String? path;
 
-  /// Dossier où créer une nouvelle liste ('' pour la racine).
-  final String folder;
+  /// Dossier où créer une nouvelle note ('' pour la racine), par défaut
+  /// celui des réglages (S11).
+  final String? folder;
   final String initialText;
 
   @override
@@ -57,7 +59,7 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   final _rows = <_TaskRow>[];
 
   late String? _path = widget.path;
-  late String _folder = widget.folder;
+  late String? _folder = widget.folder;
   late String _savedText;
   Future<void> _saving = Future.value();
   late final AppLifecycleListener _lifecycle;
@@ -122,7 +124,7 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
     final notes = NotesScope.read(context);
     final current = switch (_path) {
       final path? => folderParent(path),
-      null => _folder,
+      null => _folder ?? SettingsScope.of(context).defaultFolder,
     };
     final target = await pickFolder(context, current: current);
     if (target == null || target == current || !mounted) return;

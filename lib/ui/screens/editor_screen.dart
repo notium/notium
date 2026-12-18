@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/image_picking.dart';
 import '../../app/notes_controller.dart';
+import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
 import '../../core/notes/front_matter.dart';
 import '../../core/notes/note_images.dart';
@@ -37,14 +38,15 @@ class EditorScreen extends StatefulWidget {
     this.path,
     this.initialText = '',
     this.imagePicking = const DeviceImagePicking(),
-    this.folder = '',
+    this.folder,
   });
 
   /// Chemin de la note ouverte, ou null pour une nouvelle note.
   final String? path;
 
-  /// Dossier où créer une nouvelle note ('' pour la racine).
-  final String folder;
+  /// Dossier où créer une nouvelle note ('' pour la racine), par défaut
+  /// celui des réglages (S11).
+  final String? folder;
   final String initialText;
 
   /// Choix des images à ajouter (§8.3).
@@ -64,7 +66,7 @@ class _EditorScreenState extends State<EditorScreen> {
   bool _reading = false;
 
   late String? _path = widget.path;
-  late String _folder = widget.folder;
+  late String? _folder = widget.folder;
   late String _savedText = _front.body;
 
   /// Images copiées dans `.notium_img` depuis le dernier enregistrement :
@@ -117,7 +119,7 @@ class _EditorScreenState extends State<EditorScreen> {
     final notes = NotesScope.read(context);
     final current = switch (_path) {
       final path? => folderParent(path),
-      null => _folder,
+      null => _folder ?? SettingsScope.of(context).defaultFolder,
     };
     final target = await pickFolder(context, current: current);
     if (target == null || target == current || !mounted) return;
