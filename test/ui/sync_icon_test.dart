@@ -3,6 +3,8 @@
 // entièrement en fondu d'une seconde une fois celle-ci finie, sauf en cas
 // d'erreur ; sans connexion, une icône dédiée à 50 %, non cliquable ; les
 // boutons de l'écran de synchronisation ont des libellés blancs.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/app/notes_controller.dart';
@@ -16,12 +18,7 @@ final _button = find.byKey(const Key('notes-sync'));
 
 /// Opacité affichée en ce moment, fondu compris.
 double _opacity(WidgetTester tester) => tester
-    .widget<FadeTransition>(
-      find.descendant(
-        of: find.byKey(const Key('notes-sync-opacity')),
-        matching: find.byType(FadeTransition),
-      ),
-    )
+    .widget<FadeTransition>(find.byKey(const Key('notes-sync-opacity')))
     .opacity
     .value;
 
@@ -79,6 +76,144 @@ void main() {
     await tester.pumpAndSettle();
     expect(_opacity(tester), 0);
     expect(_ignored(tester), isTrue);
+  });
+
+  testWidgets('bug du 18/12/2026 : une liste ouverte pendant la '
+      'synchronisation montre l\'icône en fondu, et non d\'emblée à 100 %', (
+    tester,
+  ) async {
+    // Cas courant : la note est enregistrée, la synchronisation démarre,
+    // puis la liste s'affiche.
+    final notes = await pumpScreen(
+      tester,
+      const SizedBox(key: Key('accueil')),
+      syncConfigured: true,
+    );
+    notes.setSyncStatus(SyncStatus.running);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const NotesListScreen()),
+      ),
+    );
+    // La première image de la nouvelle page est hors écran (mesure des
+    // héros) : on regarde la suivante.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_opacity(tester), lessThan(0.05));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 1);
+  });
+
+  testWidgets('bug du 18/12/2026 (2e signalement) : une synchronisation '
+      'courte fait monter l\'icône jusqu\'à 100 %, puis elle disparaît', (
+    tester,
+  ) async {
+    final notes = await _pump(tester);
+    notes.setSyncStatus(SyncStatus.running);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    notes.setSyncStatus(SyncStatus.idle);
+    await tester.pump();
+    // Le fondu d'apparition continue malgré la fin de la synchronisation.
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(_opacity(tester), allOf(greaterThan(0.6), lessThan(1)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_opacity(tester), 1);
+    // Puis la disparition, en fondu d'une seconde elle aussi.
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_opacity(tester), 0);
+  });
+
+  /// Laisse l'éditeur se fermer : l'icône reste cachée tant qu'on le voit.
+  Future<void> waitEditorClosed(WidgetTester tester) async {
+    var frames = 0;
+    while (find.text('éditeur').evaluate().isNotEmpty) {
+      expect(_opacity(tester), 0, reason: 'sous l\'éditeur');
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(++frames, lessThan(100));
+    }
+    expect(frames, greaterThan(3));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+
+  /// Ouvre un écran au-dessus de la liste, comme l'éditeur.
+  Future<NavigatorState> openEditor(WidgetTester tester) async {
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('éditeur')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return navigator;
+  }
+
+  testWidgets('bug du 18/12/2026 (2e signalement) : le fondu attend la fin '
+      'de la fermeture de l\'éditeur', (tester) async {
+    final notes = await _pump(tester);
+    final navigator = await openEditor(tester);
+    // L'enregistrement lance la synchronisation, puis l'éditeur se ferme.
+    notes.setSyncStatus(SyncStatus.running);
+    navigator.pop();
+    await tester.pump();
+    await waitEditorClosed(tester);
+    // L'éditeur fermé, la liste est visible : le fondu commence.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0.3), lessThan(0.7)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_opacity(tester), 1);
+  });
+
+  testWidgets('bug du 18/12/2026 (2e signalement) : une synchronisation '
+      'finie pendant la fermeture de l\'éditeur reste montrée', (tester) async {
+    final notes = await _pump(tester);
+    final navigator = await openEditor(tester);
+    notes.setSyncStatus(SyncStatus.running);
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    notes.setSyncStatus(SyncStatus.idle);
+    await tester.pump();
+    await waitEditorClosed(tester);
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(_opacity(tester), 1);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 0);
+  });
+
+  testWidgets('sans connexion dès l\'ouverture : fondu jusqu\'à 50 %', (
+    tester,
+  ) async {
+    final notes = await pumpScreen(
+      tester,
+      const SizedBox(),
+      syncConfigured: true,
+    );
+    notes.setSyncStatus(SyncStatus.offline);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const NotesListScreen()),
+      ),
+    );
+    // La première image de la nouvelle page est hors écran (mesure des
+    // héros) : on regarde la suivante.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_opacity(tester), lessThan(0.05));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 0.5);
   });
 
   for (final status in [SyncStatus.failed, SyncStatus.conflict]) {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/notes_controller.dart';
@@ -308,58 +310,151 @@ Widget _refreshable({
 /// sauf en cas d'erreur, où elle reste visible et cliquable. Sans connexion,
 /// une icône dédiée à 50 % informe, sans être cliquable (demandes de
 /// Bertrand du 18/12/2026). La place reste réservée : la barre ne bouge pas.
-class _SyncButton extends StatelessWidget {
+/// Icône de synchronisation de la liste (demandes de Bertrand du 18/12/2026).
+///
+/// - Elle apparaît en fondu d'une seconde jusqu'à 100 % (50 % hors
+///   connexion), et ce fondu va toujours à son terme, même si la
+///   synchronisation finit avant : une synchronisation courte reste visible.
+/// - Le fondu attend que la liste soit visible : ni pendant la transition
+///   qui l'ouvre, ni sous l'éditeur qui se ferme.
+/// - Une fois la synchronisation finie, elle disparaît en fondu d'une
+///   seconde, sauf en cas d'erreur.
+class _SyncButton extends StatefulWidget {
   const _SyncButton(this.status, {required this.onPressed});
 
   final SyncStatus status;
   final VoidCallback onPressed;
 
   @override
+  State<_SyncButton> createState() => _SyncButtonState();
+}
+
+class _SyncButtonState extends State<_SyncButton>
+    with SingleTickerProviderStateMixin {
+  late final _fade = AnimationController(vsync: this);
+  ModalRoute<Object?>? _route;
+
+  /// Niveau que l'icône doit encore atteindre au moins une fois : une
+  /// synchronisation passée alors que la liste était cachée, ou plus courte
+  /// que le fondu.
+  double _owed = 0;
+
+  /// Vrai pendant un fondu d'apparition, qui n'est jamais interrompu.
+  bool _rising = false;
+
+  /// Niveau visé par le fondu en cours.
+  double? _heading;
+
+  static double _level(SyncStatus status) => switch (status) {
+    SyncStatus.idle => 0,
+    SyncStatus.offline => syncIconOfflineOpacity,
+    _ => 1,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _owed = _level(widget.status);
+    _fade.addStatusListener((status) {
+      if (status.isAnimating) return;
+      _rising = false;
+      _update();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      _route?.animation?.removeStatusListener(_onRoute);
+      _route?.secondaryAnimation?.removeStatusListener(_onRoute);
+      _route = route;
+      route?.animation?.addStatusListener(_onRoute);
+      route?.secondaryAnimation?.addStatusListener(_onRoute);
+    }
+    _update();
+  }
+
+  @override
+  void didUpdateWidget(_SyncButton old) {
+    super.didUpdateWidget(old);
+    if (widget.status != SyncStatus.idle) {
+      _owed = max(_owed, _level(widget.status));
+    }
+    _update();
+  }
+
+  @override
+  void dispose() {
+    _route?.animation?.removeStatusListener(_onRoute);
+    _route?.secondaryAnimation?.removeStatusListener(_onRoute);
+    _fade.dispose();
+    super.dispose();
+  }
+
+  void _onRoute(AnimationStatus _) => _update();
+
+  /// La liste est affichée : sa transition d'ouverture est finie, et aucun
+  /// écran ne la recouvre, même en train de se fermer.
+  bool get _visible {
+    final route = _route;
+    if (route == null) return true;
+    return (route.animation?.isCompleted ?? true) &&
+        (route.secondaryAnimation?.isDismissed ?? true);
+  }
+
+  void _update() {
+    if (!mounted || _rising || !_visible) return;
+    final target = _level(widget.status);
+    final peak = max(target, _owed);
+    _owed = 0;
+    if (peak > _fade.value) {
+      _rising = true;
+      _fade.animateTo(peak, duration: syncIconFade);
+    } else if (target != _fade.value &&
+        !(_fade.isAnimating && _heading == target)) {
+      _fade.animateTo(target, duration: syncIconFade);
+    } else {
+      return;
+    }
+    _heading = _rising ? peak : target;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final status = widget.status;
     final offline = status == SyncStatus.offline;
     final hidden = status == SyncStatus.idle;
-    // Cachée, l'icône ne reçoit plus de toucher et n'est plus annoncée.
+    // Au repos, l'icône ne reçoit plus de toucher et n'est plus annoncée.
     return IgnorePointer(
       ignoring: hidden,
       child: ExcludeSemantics(
         excluding: hidden,
-        child: _button(l10n, offline: offline, hidden: hidden),
+        child: IconButton(
+          key: const Key('notes-sync'),
+          tooltip: switch (status) {
+            SyncStatus.failed => l10n.syncFailed,
+            SyncStatus.conflict => l10n.syncConflict,
+            SyncStatus.offline => l10n.syncOffline,
+            _ => l10n.syncNow,
+          },
+          // Désactivé hors connexion, sans la teinte grise des boutons
+          // inactifs : seule l'opacité change.
+          style: IconButton.styleFrom(disabledForegroundColor: Colors.white),
+          icon: FadeTransition(
+            key: const Key('notes-sync-opacity'),
+            opacity: _fade,
+            child: Icon(switch (status) {
+              SyncStatus.idle || SyncStatus.running => Icons.sync,
+              SyncStatus.offline => Icons.cloud_off,
+              _ => Icons.sync_problem,
+            }),
+          ),
+          onPressed: offline ? null : widget.onPressed,
+        ),
       ),
-    );
-  }
-
-  Widget _button(
-    AppLocalizations l10n, {
-    required bool offline,
-    required bool hidden,
-  }) {
-    return IconButton(
-      key: const Key('notes-sync'),
-      tooltip: switch (status) {
-        SyncStatus.failed => l10n.syncFailed,
-        SyncStatus.conflict => l10n.syncConflict,
-        SyncStatus.offline => l10n.syncOffline,
-        _ => l10n.syncNow,
-      },
-      // Désactivé hors connexion, sans la teinte grise des boutons inactifs :
-      // seule l'opacité change.
-      style: IconButton.styleFrom(disabledForegroundColor: Colors.white),
-      icon: AnimatedOpacity(
-        key: const Key('notes-sync-opacity'),
-        opacity: hidden
-            ? 0
-            : offline
-            ? syncIconOfflineOpacity
-            : 1,
-        duration: syncIconFade,
-        child: Icon(switch (status) {
-          SyncStatus.idle || SyncStatus.running => Icons.sync,
-          SyncStatus.offline => Icons.cloud_off,
-          _ => Icons.sync_problem,
-        }),
-      ),
-      onPressed: offline ? null : onPressed,
     );
   }
 }

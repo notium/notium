@@ -50,5 +50,7 @@ Future<void> main() async {
     index: SqliteNoteIndex(File(p.join(support.path, 'index', 'notes.sqlite'))),
   );
   unawaited(notes.start());
+  // Purge de la corbeille relancée au retour au premier plan (D-32).
+  AppLifecycleListener(onResume: () => unawaited(notes.resumed()));
   runApp(NotiumApp(settings: settings, notes: notes));
 }
