@@ -112,21 +112,23 @@ void main() {
       expect(synced.syncCalls, 0);
     });
 
-    testWidgets('Ctrl+Entrée crée une note, Ctrl+L une liste', (tester) async {
+    testWidgets('Ctrl+N crée une note, Ctrl+L une liste', (tester) async {
       await pumpScreen(tester, const NotesListScreen());
-      await _press(tester, LogicalKeyboardKey.enter, control: true);
+      await _press(tester, LogicalKeyboardKey.keyN, control: true);
       expect(find.byType(EditorScreen), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(EditorScreen), findsNothing);
 
-      await _press(tester, LogicalKeyboardKey.numpadEnter, control: true);
-      expect(find.byType(EditorScreen), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-
       await _press(tester, LogicalKeyboardKey.keyL, control: true);
       expect(find.byType(ChecklistEditorScreen), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+Entrée ne crée plus de note (remplacé par Ctrl+N le '
+        '18/12/2026)', (tester) async {
+      await pumpScreen(tester, const NotesListScreen());
+      await _press(tester, LogicalKeyboardKey.enter, control: true);
+      expect(find.byType(EditorScreen), findsNothing);
     });
 
     testWidgets('les raccourcis marchent aussi pendant la recherche', (
@@ -134,7 +136,7 @@ void main() {
     ) async {
       await pumpScreen(tester, const NotesListScreen());
       await _press(tester, LogicalKeyboardKey.keyF, control: true);
-      await _press(tester, LogicalKeyboardKey.enter, control: true);
+      await _press(tester, LogicalKeyboardKey.keyN, control: true);
       expect(find.byType(EditorScreen), findsOneWidget);
     });
   });

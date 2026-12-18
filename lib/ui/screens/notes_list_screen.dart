@@ -186,7 +186,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
           controller.syncStatus != SyncStatus.offline)
         syncShortcut: () => unawaited(controller.sync()),
       if (!_selecting) ...{
-        for (final shortcut in newNoteShortcuts) shortcut: _newNote,
+        newNoteShortcut: _newNote,
         newChecklistShortcut: _newChecklist,
       },
     };

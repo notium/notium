@@ -12,12 +12,9 @@ const closeSearchShortcut = SingleActivator(LogicalKeyboardKey.escape);
 /// Liste des notes : lance la synchronisation.
 const syncShortcut = SingleActivator(LogicalKeyboardKey.f5);
 
-/// Liste des notes : nouvelle note (Entrée du clavier principal ou du pavé
-/// numérique).
-const newNoteShortcuts = [
-  SingleActivator(LogicalKeyboardKey.enter, control: true),
-  SingleActivator(LogicalKeyboardKey.numpadEnter, control: true),
-];
+/// Liste des notes : nouvelle note (Ctrl+N, à la place de Ctrl+Entrée
+/// d'abord demandé, le 18/12/2026).
+const newNoteShortcut = SingleActivator(LogicalKeyboardKey.keyN, control: true);
 
 /// Liste des notes : nouvelle liste.
 const newChecklistShortcut = SingleActivator(
