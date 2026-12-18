@@ -17,23 +17,10 @@ import 'helpers.dart';
 final _button = find.byKey(const Key('notes-sync'));
 
 /// Opacité affichée en ce moment, fondu compris.
-double _opacity(WidgetTester tester) {
-  final fade = find.descendant(
-    of: find.byKey(const Key('notes-sync-opacity')),
-    matching: find.byType(FadeTransition),
-  );
-  if (fade.evaluate().isNotEmpty) {
-    return tester.widget<FadeTransition>(fade.first).opacity.value;
-  }
-  return tester
-      .widget<Opacity>(
-        find.descendant(
-          of: find.byKey(const Key('notes-sync-opacity')),
-          matching: find.byType(Opacity),
-        ),
-      )
-      .opacity;
-}
+double _opacity(WidgetTester tester) => tester
+    .widget<FadeTransition>(find.byKey(const Key('notes-sync-opacity')))
+    .opacity
+    .value;
 
 /// Vrai si l'icône ne reçoit pas les touchers.
 bool _ignored(WidgetTester tester) => tester
@@ -118,6 +105,91 @@ void main() {
     expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
     await tester.pumpAndSettle();
     expect(_opacity(tester), 1);
+  });
+
+  testWidgets('bug du 18/12/2026 (2e signalement) : une synchronisation '
+      'courte fait monter l\'icône jusqu\'à 100 %, puis elle disparaît', (
+    tester,
+  ) async {
+    final notes = await _pump(tester);
+    notes.setSyncStatus(SyncStatus.running);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    notes.setSyncStatus(SyncStatus.idle);
+    await tester.pump();
+    // Le fondu d'apparition continue malgré la fin de la synchronisation.
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(_opacity(tester), allOf(greaterThan(0.6), lessThan(1)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_opacity(tester), 1);
+    // Puis la disparition, en fondu d'une seconde elle aussi.
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_opacity(tester), 0);
+  });
+
+  /// Laisse l'éditeur se fermer : l'icône reste cachée tant qu'on le voit.
+  Future<void> waitEditorClosed(WidgetTester tester) async {
+    var frames = 0;
+    while (find.text('éditeur').evaluate().isNotEmpty) {
+      expect(_opacity(tester), 0, reason: 'sous l\'éditeur');
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(++frames, lessThan(100));
+    }
+    expect(frames, greaterThan(3));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+
+  /// Ouvre un écran au-dessus de la liste, comme l'éditeur.
+  Future<NavigatorState> openEditor(WidgetTester tester) async {
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('éditeur')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return navigator;
+  }
+
+  testWidgets('bug du 18/12/2026 (2e signalement) : le fondu attend la fin '
+      'de la fermeture de l\'éditeur', (tester) async {
+    final notes = await _pump(tester);
+    final navigator = await openEditor(tester);
+    // L'enregistrement lance la synchronisation, puis l'éditeur se ferme.
+    notes.setSyncStatus(SyncStatus.running);
+    navigator.pop();
+    await tester.pump();
+    await waitEditorClosed(tester);
+    // L'éditeur fermé, la liste est visible : le fondu commence.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0.3), lessThan(0.7)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_opacity(tester), 1);
+  });
+
+  testWidgets('bug du 18/12/2026 (2e signalement) : une synchronisation '
+      'finie pendant la fermeture de l\'éditeur reste montrée', (tester) async {
+    final notes = await _pump(tester);
+    final navigator = await openEditor(tester);
+    notes.setSyncStatus(SyncStatus.running);
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    notes.setSyncStatus(SyncStatus.idle);
+    await tester.pump();
+    await waitEditorClosed(tester);
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(_opacity(tester), 1);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 0);
   });
 
   testWidgets('sans connexion dès l\'ouverture : fondu jusqu\'à 50 %', (
