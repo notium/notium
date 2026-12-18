@@ -1,0 +1,34 @@
+# Contrôles lancés à chaque push et pull request : format, analyse et tests
+# (le brief demande que les tests soient lancés avant chaque construction).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Le dépôt utilise des empreintes SHA-256, qu'actions/checkout ne sait
+      # pas récupérer par empreinte : clone direct (git détecte le format).
+      - name: Checkout
+        run: |
+          git clone --no-checkout --filter=blob:none \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --no-tags origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          git log -1 --format='%H %s'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: flutter analyze
+      - run: flutter test

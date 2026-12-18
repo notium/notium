@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond de l'écran de démarrage (S01, §5.1). -->
+    <color name="notium_background">#303030</color>
+</resources>

@@ -1,0 +1,71 @@
+# Notium
+
+Notium est une application de prise de notes simple, sans distraction et respectueuse de la vie privée. Les notes sont des fichiers Markdown (`.md`) gérés dans un dépôt Git local, synchronisable avec le service de votre choix.
+
+Plateformes, par ordre de priorité : **Android**, puis **Linux** (Ubuntu 26.04 LTS), puis **Windows 11**. Langues : **français** (par défaut) et **anglais (US)**. Thème : **sombre uniquement**.
+
+> État : squelette de l'application (écrans de base, thème, langues, polices, licences). La logique des notes, l'index local et la couche Git arrivent dans `lib/core/`.
+
+## Prérequis
+
+- Flutter **3.50.3** (canal stable), Dart 3.14
+- Android : Android Studio et le SDK Android
+- Linux : `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev`
+- Windows : Visual Studio 2022 avec la charge de travail « Développement Desktop en C++ »
+
+## Commandes
+
+```sh
+flutter pub get          # dépendances (pubspec.lock est versionné)
+flutter test             # tous les tests, à lancer avant chaque construction
+flutter analyze          # analyse statique
+flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Android)
+
+# Construction avec la version affichée dans les réglages
+flutter build apk --dart-define=NOTIUM_VERSION=0.1.0
+flutter build linux --dart-define=NOTIUM_VERSION=0.1.0
+flutter build windows --dart-define=NOTIUM_VERSION=0.1.0
+```
+
+## Organisation du dépôt
+
+| Chemin | Contenu |
+|---|---|
+| `lib/app/` | Racine de l'application : thème, langues, routes, réglages |
+| `lib/ui/` | Écrans et composants d'interface |
+| `lib/core/` | Logique métier (notes, tags, Git…) derrière des interfaces, sans dépendance à l'interface |
+| `lib/l10n/` | Traductions (`app_fr.arb` modèle, `app_en.arb`) ; le code Dart est généré par `flutter gen-l10n` |
+| `fonts/` | Polices, nommées par rôle (voir `fonts/README.md`) |
+| `licenses/` | Texte de chaque licence tierce, suivi des droits d'auteur des dépendances concernées |
+| `SBOM.csv` | Liste des dépendances embarquées : nom, version, licence (SPDX) |
+| `tool/` | Outils de développement (génération du SBOM) |
+| `test/` | Tests unitaires et de widgets ; chaque critère d'acceptation de la spécification a son test |
+
+Les identifiants entre parenthèses dans le code et les tests (`S03`, `B-04`, `CA-S03-1`, `D-21`…) renvoient à la spécification des écrans.
+
+## Traductions
+
+Toute chaîne d'interface est dans `lib/l10n/`. Pour ajouter un texte : ajoutez la clé dans `app_fr.arb` (avec sa description) **et** dans `app_en.arb`, puis lancez `flutter gen-l10n`. Un test vérifie que les deux fichiers ont les mêmes clés.
+
+## Dépendances, SBOM et licences
+
+Les dépendances sont limitées à la liste validée de la spécification (Annexe C.4). Après tout ajout ou mise à jour de dépendance :
+
+```sh
+flutter pub get
+dart run tool/generate_sbom.dart
+```
+
+Le script met à jour `SBOM.csv` et les sections de droits d'auteur de `licenses/`. Il s'arrête si une licence n'est pas reconnue : elle doit alors être revue à la main avant l'ajout. Le test `test/repo/sbom_test.dart` échoue si le SBOM ou les licences ne correspondent plus aux dépendances résolues. Les ressources qui ne sont pas des paquets Dart (polices) sont déclarées dans `tool/sbom/extra_resources.csv`.
+
+## Polices et logos
+
+Les polices de `fonts/` sont provisoires pour le texte (IBM Plex Sans ExtraLight, cible : Light). Pour les remplacer, suivez `fonts/README.md`. Un test affiche un avertissement tant qu'une police est provisoire, sans jamais faire échouer la construction.
+
+Le répertoire `logos/` sera ajouté quand ses fichiers seront fournis.
+
+## Licence
+
+Copyright © 2026 les auteurs de Notium.
+
+Notium est un logiciel libre distribué sous la licence **CeCILL v2.1** (texte dans [`LICENSE`](LICENSE), version anglaise ; les versions française et anglaise font également foi, voir https://cecill.info). Les composants tiers conservent leur propre licence : voir `SBOM.csv` et `licenses/`.
