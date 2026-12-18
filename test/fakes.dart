@@ -35,6 +35,12 @@ class FakeNotesController extends NotesController {
     notifyListeners();
   }
 
+  /// Simule un état de synchronisation, et prévient les écrans.
+  void setSyncStatus(SyncStatus status) {
+    syncStatus = status;
+    notifyListeners();
+  }
+
   static Note _note(String path, String text) =>
       Note(path: path, modified: DateTime(2026), text: text);
 

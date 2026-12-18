@@ -14,6 +14,10 @@ import '../widgets/folder_dialogs.dart';
 import 'checklist_editor_screen.dart';
 import 'editor_screen.dart';
 
+/// Opacité de l'icône de synchronisation au repos, et durée de son fondu.
+const syncIconIdleOpacity = 0.5;
+const syncIconFade = Duration(milliseconds: 500);
+
 /// Nombre de colonnes de la grille selon la largeur (§7.1).
 int notesGridColumns(double width) => switch (width) {
   < 600 => 2,
@@ -170,17 +174,20 @@ class _NotesListScreenState extends State<NotesListScreen> {
                         SyncStatus.conflict => l10n.syncConflict,
                         _ => l10n.syncNow,
                       },
-                      icon: switch (controller.syncStatus) {
-                        SyncStatus.running => const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        SyncStatus.idle => const Opacity(
-                          opacity: 0.6,
-                          child: Icon(Icons.sync),
-                        ),
-                        _ => const Icon(Icons.sync_problem),
-                      },
+                      // 50 % au repos, 100 % pendant la synchronisation,
+                      // avec un fondu dans les deux sens (demande de
+                      // Bertrand du 18/12/2026). Un échec reste bien visible.
+                      icon: AnimatedOpacity(
+                        key: const Key('notes-sync-opacity'),
+                        opacity: controller.syncStatus == SyncStatus.idle
+                            ? syncIconIdleOpacity
+                            : 1,
+                        duration: syncIconFade,
+                        child: Icon(switch (controller.syncStatus) {
+                          SyncStatus.idle || SyncStatus.running => Icons.sync,
+                          _ => Icons.sync_problem,
+                        }),
+                      ),
                       onPressed: controller.sync,
                     ),
                   IconButton(
