@@ -6,13 +6,11 @@ import '../../core/notes/checklist.dart';
 import '../../core/notes/front_matter.dart';
 import '../../core/notes/note_preview.dart';
 import '../../core/notes/note_store.dart';
+import '../../core/notes/trash_purge.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/note_markdown.dart';
-
-/// Durée de conservation dans la corbeille avant la purge (§8.1).
-const trashRetention = Duration(days: 30);
 
 /// Jours restants avant la purge d'une note supprimée le [deleted], arrondis
 /// au jour supérieur : une note supprimée à l'instant a encore 30 jours.
@@ -84,7 +82,7 @@ Future<bool> _run(
 /// sélection de plusieurs notes, sur lesquelles les mêmes actions s'appliquent
 /// en un seul commit (D-29) : restaurer et supprimer définitivement, rien
 /// d'autre (demande de Bertrand le 18/12/2026). La purge automatique (§8.1)
-/// reste à faire.
+/// est faite par [NotesController.purgeTrash].
 class TrashScreen extends StatefulWidget {
   const TrashScreen({super.key, this.now});
 

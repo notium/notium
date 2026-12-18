@@ -9,6 +9,7 @@ import '../core/log/app_log.dart';
 import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
 import '../core/notes/tags.dart';
+import '../core/notes/trash_purge.dart';
 import '../core/ssh/reachability.dart';
 import '../core/ssh/ssh_address.dart';
 import '../core/ssh/ssh_key.dart';
@@ -39,7 +40,14 @@ class NotesController extends ChangeNotifier {
     AppLog? log,
     this._reachability = const AlwaysReachable(),
     this.offlineRetry = const Duration(seconds: 10),
+    this._clock = DateTime.now,
   }) : log = log ?? MemoryAppLog();
+
+  /// Horloge : remplacée dans les tests de la purge (CA-8.1-2, CA-8.1-5).
+  final DateTime Function() _clock;
+
+  /// Heure de la dernière purge de la corbeille, réussie ou non.
+  DateTime? _lastPurge;
 
   final Reachability _reachability;
 
@@ -106,7 +114,55 @@ class NotesController extends ChangeNotifier {
       _setSync(SyncStatus.failed, error);
       return;
     }
+    await _purgeQuietly();
     await sync();
+  }
+
+  /// Retour au premier plan : relance la purge si la dernière a plus de
+  /// 24 h (D-32, CA-8.1-5).
+  Future<void> resumed() async {
+    final last = _lastPurge;
+    if (last == null || _clock().difference(last) <= trashPurgeInterval) {
+      return;
+    }
+    await _purgeQuietly();
+    await sync();
+  }
+
+  /// Purge sans interrompre le démarrage : un échec est journalisé, et la
+  /// note reste dans la corbeille jusqu'à la purge suivante.
+  Future<void> _purgeQuietly() async {
+    try {
+      await purgeTrash();
+    } catch (error) {
+      unawaited(log.error('purge de la corbeille', error));
+    }
+  }
+
+  /// Supprime définitivement les notes de la corbeille supprimées depuis plus
+  /// de 30 jours (§8.1), avec leurs images qu'aucune autre note n'utilise, en
+  /// **un seul commit** dédié (CA-8.1-3). Le commit est local, envoyé à la
+  /// synchronisation suivante ; sans service distant, la purge a lieu de même
+  /// (CA-8.1-4). Rend le nombre de notes purgées.
+  Future<int> purgeTrash() async {
+    await _ready;
+    final now = _clock();
+    _lastPurge = now;
+    final expired = [for (final note in expiredTrash(trash, now)) note.path];
+    if (expired.isEmpty) return 0;
+    final texts = {
+      for (final note in trash)
+        if (expired.contains(note.path)) note.path: note.text,
+    };
+    await _trashAction(
+      expired,
+      _store.deleteFromTrash,
+      (names) => 'Purge de la corbeille (plus de 30 jours) : $names',
+      cleanup: (done) =>
+          _deleteUnusedImages([for (final path in done) ?texts[path]]),
+      syncAfter: false,
+    );
+    return expired.length;
   }
 
   Future<void> _prepare() async {
@@ -236,6 +292,7 @@ class NotesController extends ChangeNotifier {
     Future<String> Function(String path) action,
     String Function(String names) message, {
     Future<List<String>> Function(List<String> done)? cleanup,
+    bool syncAfter = true,
   }) async {
     if (paths.isEmpty) return;
     await _ready;
@@ -257,7 +314,7 @@ class NotesController extends ChangeNotifier {
       }
       await _reload();
     }
-    unawaited(sync());
+    if (syncAfter) unawaited(sync());
   }
 
   /// Crée le dossier [folder], en un commit (CA-S07-1).
