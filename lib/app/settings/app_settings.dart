@@ -12,6 +12,11 @@ class AppSettings extends ChangeNotifier {
 
   static const _onboardingDoneKey = 'onboardingDone';
   static const _homeScreenKey = 'homeScreen';
+  static const _syncAddressKey = 'syncAddress';
+  static const _syncHostKeyKey = 'syncHostKey';
+  static const _defaultFolderKey = 'defaultFolder';
+  static const _authorNameKey = 'authorName';
+  static const _authorEmailKey = 'authorEmail';
 
   /// Identité utilisée pour les commits quand l'utilisateur n'en a pas
   /// saisi (D-28).
@@ -39,6 +44,50 @@ class AppSettings extends ChangeNotifier {
 
   Future<void> setHomeScreen(HomeScreen value) =>
       _set(_homeScreenKey, value.name);
+
+  /// Adresse SSH du service distant, ou null s'il n'y en a pas.
+  String? get syncAddress => _values[_syncAddressKey] as String?;
+
+  /// Empreinte du serveur relevée à la première connexion.
+  String? get syncHostKey => _values[_syncHostKeyKey] as String?;
+
+  Future<void> setSyncRemote(String address, {String? hostKey}) async {
+    await _set(_syncHostKeyKey, hostKey);
+    await _set(_syncAddressKey, address);
+  }
+
+  /// Oublie le service distant (S12). Les notes locales ne sont pas touchées.
+  Future<void> clearSyncRemote() async {
+    await _set(_syncAddressKey, null);
+    await _set(_syncHostKeyKey, null);
+  }
+
+  /// Dossier des nouvelles notes, en chemin relatif ('' pour la racine, S11).
+  String get defaultFolder => _values[_defaultFolderKey] as String? ?? '';
+
+  Future<void> setDefaultFolder(String folder) =>
+      _set(_defaultFolderKey, folder.isEmpty ? null : folder);
+
+  /// Nom de l'auteur des commits (CA-S11-2, D-28).
+  String get authorName =>
+      _values[_authorNameKey] as String? ?? defaultAuthorName;
+
+  /// Adresse e-mail de l'auteur des commits (CA-S11-2, D-28).
+  String get authorEmail =>
+      _values[_authorEmailKey] as String? ?? defaultAuthorEmail;
+
+  /// Enregistre l'auteur des commits ; une valeur vide redonne la valeur par
+  /// défaut.
+  Future<void> setAuthor({String? name, String? email}) async {
+    if (name != null) {
+      final value = name.trim();
+      await _set(_authorNameKey, value.isEmpty ? null : value);
+    }
+    if (email != null) {
+      final value = email.trim();
+      await _set(_authorEmailKey, value.isEmpty ? null : value);
+    }
+  }
 
   Future<void> _set(String key, Object? value) async {
     if (_values[key] == value) return;

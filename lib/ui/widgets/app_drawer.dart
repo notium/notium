@@ -1,21 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
-import 'coming_soon.dart';
 
 /// Menu latéral (S10).
 class AppDrawer extends StatelessWidget {
-  const AppDrawer({super.key, this.syncConfigured = false});
-
-  /// L'entrée de configuration n'apparaît que si aucun service de
-  /// synchronisation n'est configuré (CA-S10-1). Branché sur la couche Git
-  /// plus tard.
-  final bool syncConfigured;
+  const AppDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // L'entrée de configuration n'apparaît que si aucun service de
+    // synchronisation n'est configuré (CA-S10-1). L'état est lu ici, et non
+    // passé par l'écran, pour être le même depuis tous les écrans.
+    final syncConfigured = NotesScope.of(context).syncConfigured;
     final l10n = AppLocalizations.of(context);
     final current = ModalRoute.of(context)?.settings.name;
 
@@ -61,12 +60,6 @@ class AppDrawer extends StatelessWidget {
             entry(Icons.label_outline, l10n.tagsTitle, Routes.tags),
             entry(Icons.delete_outline, l10n.trashTitle, Routes.trash),
             const Divider(color: NotiumColors.selection),
-            ListTile(
-              leading: const Icon(Icons.bug_report_outlined),
-              title: Text(l10n.drawerReportProblem),
-              // E-mail pré-rempli via url_launcher, à brancher (S10).
-              onTap: () => showComingSoon(context),
-            ),
             entry(Icons.settings_outlined, l10n.settingsTitle, Routes.settings),
           ],
         ),

@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Synchronisation des notes (§7.3). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Notium"
+        android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

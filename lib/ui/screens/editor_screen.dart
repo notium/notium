@@ -1,9 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/image_picking.dart';
+import '../../app/notes_controller.dart';
+import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
+import '../../core/notes/front_matter.dart';
+import '../../core/notes/note_images.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/coming_soon.dart';
+import '../widgets/folder_dialogs.dart';
+import '../widgets/note_markdown.dart';
 import 'editor_bars_controller.dart';
 
 /// Durée du fondu des barres (B-05).
@@ -18,37 +27,67 @@ const editorToggleBarsShortcut = SingleActivator(
   control: true,
 );
 
-/// Éditeur de note (S03) : saisie sans champ titre, mode lecture, barres
-/// masquées par défaut (mode zen).
+/// Éditeur de note (S03) : saisie sans champ titre, mode lecture rendu en
+/// Markdown, barres masquées à l'ouverture et pendant la saisie.
 ///
-/// L'enregistrement, le brouillon et la suppression réels seront branchés
-/// sur la couche des notes (`lib/core/`).
+/// La note est enregistrée à la fermeture et au passage en arrière-plan. Le
+/// brouillon automatique (§8.2) reste à faire.
 class EditorScreen extends StatefulWidget {
-  const EditorScreen({super.key, this.initialText = ''});
+  const EditorScreen({
+    super.key,
+    this.path,
+    this.initialText = '',
+    this.imagePicking = const DeviceImagePicking(),
+    this.folder,
+  });
 
+  /// Chemin de la note ouverte, ou null pour une nouvelle note.
+  final String? path;
+
+  /// Dossier où créer une nouvelle note ('' pour la racine), par défaut
+  /// celui des réglages (S11).
+  final String? folder;
   final String initialText;
+
+  /// Choix des images à ajouter (§8.3).
+  final ImagePicking imagePicking;
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
 }
 
 class _EditorScreenState extends State<EditorScreen> {
-  late final _text = TextEditingController(text: widget.initialText);
+  /// En-tête YAML de la note (notes de notium-v1) : invisible dans l'éditeur
+  /// et en lecture, remis tel quel à l'enregistrement (§10).
+  late final FrontMatter _front = FrontMatter.split(widget.initialText);
+  late final _text = TextEditingController(text: _front.body);
   final _focus = FocusNode();
   final _bars = EditorBarsController();
   bool _reading = false;
 
-  bool get _modified => _text.text != widget.initialText;
+  late String? _path = widget.path;
+  late String? _folder = widget.folder;
+  late String _savedText = _front.body;
+
+  /// Images copiées dans `.notium_img` depuis le dernier enregistrement :
+  /// commitées avec la note, ou retirées si la note ne les garde pas.
+  final _pendingImages = <String>[];
+  Future<void> _saving = Future.value();
+  late final AppLifecycleListener _lifecycle;
+
+  bool get _modified => _text.text != _savedText;
 
   @override
   void initState() {
     super.initState();
     _lastText = _text.text;
     _text.addListener(_onTextChanged);
+    _lifecycle = AppLifecycleListener(onHide: () => unawaited(_save()));
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _text.dispose();
     _focus.dispose();
     _bars.dispose();
@@ -64,9 +103,155 @@ class _EditorScreenState extends State<EditorScreen> {
     }
   }
 
+  /// Enregistre la note si elle est modifiée. Les appels se suivent : le
+  /// second voit le chemin que le premier a créé.
+  Future<bool> _save() {
+    final result = _saving.then((_) => _saveNow());
+    _saving = result;
+    return result;
+  }
+
+  /// Déplace la note vers un autre dossier (S03). Une note pas encore
+  /// enregistrée sera créée dans le dossier choisi.
+  Future<void> _moveNote() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final notes = NotesScope.read(context);
+    final current = switch (_path) {
+      final path? => folderParent(path),
+      null => _folder ?? SettingsScope.of(context).defaultFolder,
+    };
+    final target = await pickFolder(context, current: current);
+    if (target == null || target == current || !mounted) return;
+    try {
+      await _saving;
+      if (_path case final path?) {
+        _path = await notes.moveNote(path, target);
+      } else {
+        _folder = target;
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.editorMoved(
+              target.isEmpty ? l10n.foldersRoot : folderName(target),
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.editorMoveFailed)));
+    }
+  }
+
+  Future<bool> _saveNow() async {
+    if (!mounted || !_modified) return true;
+    final text = _text.text;
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = AppLocalizations.of(context).editorSaveFailed;
+    try {
+      final images = List.of(_pendingImages);
+      _path = await NotesScope.read(context).save(
+        _front.header + text,
+        path: _path,
+        images: images,
+        folder: _folder,
+      );
+      _savedText = _path == null ? '' : text;
+      if (_path != null) _pendingImages.removeWhere(images.contains);
+      if (mounted) setState(() {});
+      return true;
+    } catch (_) {
+      // Filet de sécurité de l'existant (S03, SEC-05).
+      await Clipboard.setData(ClipboardData(text: text));
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      return false;
+    }
+  }
+
+  Future<void> _saveAndClose() async {
+    if (await _save() && mounted) {
+      await _discardPendingImages();
+      if (mounted) _close();
+    }
+  }
+
+  /// Retire les images ajoutées puis abandonnées (annulation, suppression).
+  Future<void> _discardPendingImages() async {
+    if (_pendingImages.isEmpty) return;
+    final images = List.of(_pendingImages);
+    _pendingImages.clear();
+    await NotesScope.read(context).discardImages(images);
+  }
+
+  /// Ajoute une image en fin de note (§8.3) : photo ou galerie sur Android,
+  /// fichier sur PC.
+  Future<void> _addImage() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final notes = NotesScope.read(context);
+    var camera = false;
+    if (widget.imagePicking.hasCamera) {
+      final choice = await showModalBottomSheet<bool>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(l10n.editorImageCamera),
+                onTap: () => Navigator.of(context).pop(true),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(l10n.editorImageGallery),
+                onTap: () => Navigator.of(context).pop(false),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (choice == null) return;
+      camera = choice;
+    }
+    try {
+      final file = await widget.imagePicking.pick(camera: camera);
+      if (file == null || !mounted) return;
+      final path = await notes.addImage(file);
+      _pendingImages.add(path);
+      _text.text = NoteImages.append(
+        _text.text,
+        NoteImages.markdownLine(NoteImages.keywordPath(path)),
+      );
+      _text.selection = TextSelection.collapsed(offset: _text.text.length);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.editorImageFailed)));
+    }
+  }
+
+  /// Image du mode lecture : fichier local résolu par le mot-clé (§8.3).
+  Widget _buildImage(Uri uri, String? alt) {
+    final file = NotesScope.read(context)
+        .imageFile(uri.toString(), notePath: _path);
+    Widget missing() => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.broken_image_outlined),
+        const SizedBox(width: 8),
+        Flexible(child: Text(AppLocalizations.of(context).imageNotFound)),
+      ],
+    );
+    if (file == null || !file.existsSync()) return missing();
+    return Image.file(
+      file,
+      key: ValueKey('note-image-${file.path}'),
+      semanticLabel: alt,
+      errorBuilder: (_, _, _) => missing(),
+    );
+  }
+
   void _close() {
-    // TODO(core): enregistrer la note si elle est modifiée et non vide
-    // (CA-S03-7), créer le commit, supprimer le brouillon (§8.2).
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();
@@ -93,11 +278,21 @@ class _EditorScreenState extends State<EditorScreen> {
         ],
       ),
     );
-    // TODO(core): déplacer la note vers la corbeille (§8.1).
-    if (confirmed == true && mounted) _close();
+    if (confirmed != true || !mounted) return;
+    final notes = NotesScope.read(context);
+    await _saving;
+    if (!mounted) return;
+    await _discardPendingImages();
+    _text.text = _savedText; // La fermeture n'a plus rien à enregistrer.
+    final path = _path;
+    if (path != null) await notes.moveToTrash(path);
+    if (mounted) _close();
   }
 
-  void _undoChanges() => _text.text = widget.initialText;
+  void _undoChanges() {
+    _text.text = _savedText;
+    unawaited(_discardPendingImages());
+  }
 
   /// Tap dans la marge ou sous le texte : affiche les barres et place le
   /// curseur en fin de texte.
@@ -114,24 +309,30 @@ class _EditorScreenState extends State<EditorScreen> {
     final l10n = AppLocalizations.of(context);
     return CallbackShortcuts(
       bindings: {editorToggleBarsShortcut: _bars.toggle},
-      child: Scaffold(
-        body: SafeArea(
-          child: ListenableBuilder(
-            listenable: _bars,
-            builder: (context, _) => Column(
-              children: [
-                _FadingBar(
-                  key: const Key('editor-top-bar'),
-                  visible: _bars.barsVisible,
-                  child: _buildTopBar(l10n),
-                ),
-                Expanded(child: _buildBody(l10n)),
-                _FadingBar(
-                  key: const Key('editor-bottom-bar'),
-                  visible: _bars.barsVisible,
-                  child: _buildBottomBar(l10n),
-                ),
-              ],
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_saveAndClose());
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: ListenableBuilder(
+              listenable: _bars,
+              builder: (context, _) => Column(
+                children: [
+                  _FadingBar(
+                    key: const Key('editor-top-bar'),
+                    visible: _bars.barsVisible,
+                    child: _buildTopBar(l10n),
+                  ),
+                  Expanded(child: _buildBody(l10n)),
+                  _FadingBar(
+                    key: const Key('editor-bottom-bar'),
+                    visible: _bars.barsVisible,
+                    child: _buildBottomBar(l10n),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -147,13 +348,13 @@ class _EditorScreenState extends State<EditorScreen> {
                 key: const Key('editor-save'),
                 tooltip: l10n.editorSave,
                 icon: const Icon(Icons.check),
-                onPressed: _close,
+                onPressed: _saveAndClose,
               )
             : IconButton(
                 key: const Key('editor-close'),
                 tooltip: l10n.editorClose,
                 icon: const Icon(Icons.close),
-                onPressed: _close,
+                onPressed: _saveAndClose,
               ),
         const Spacer(),
         IconButton(
@@ -180,12 +381,13 @@ class _EditorScreenState extends State<EditorScreen> {
           IconButton(
             tooltip: l10n.editorAddImage,
             icon: const Icon(Icons.add_photo_alternate_outlined),
-            onPressed: () => showComingSoon(context),
+            onPressed: _addImage,
           ),
         IconButton(
+          key: const Key('editor-move'),
           tooltip: l10n.editorMoveNote,
           icon: const Icon(Icons.drive_file_move_outlined),
-          onPressed: () => showComingSoon(context),
+          onPressed: _moveNote,
         ),
         const Spacer(),
         PopupMenuButton<void>(
@@ -201,12 +403,6 @@ class _EditorScreenState extends State<EditorScreen> {
               onTap: () => showComingSoon(this.context),
               child: Text(l10n.editorShare),
             ),
-            CheckedPopupMenuItem(
-              key: const Key('editor-zen-toggle'),
-              checked: _bars.zenMode,
-              onTap: () => _bars.setZenMode(!_bars.zenMode),
-              child: Text(l10n.editorZenMode),
-            ),
           ],
         ),
       ],
@@ -216,8 +412,11 @@ class _EditorScreenState extends State<EditorScreen> {
   Widget _buildBody(AppLocalizations l10n) {
     final style = Theme.of(context).textTheme.bodyLarge;
     final Widget content = _reading
-        // TODO: rendu Markdown (flutter_markdown_plus, Annexe C.4).
-        ? SelectableText(_text.text, style: style)
+        ? NoteMarkdown(
+            key: const Key('editor-markdown'),
+            text: _text.text,
+            imageBuilder: _buildImage,
+          )
         : TextField(
             key: const Key('editor-text'),
             controller: _text,

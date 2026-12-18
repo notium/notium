@@ -29,6 +29,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: dart format --output=none --set-exit-if-changed lib test tool integration_test
       - run: flutter analyze
+      # test/core/git_ssh_test.dart démarre un vrai serveur SSH local.
+      - run: command -v /usr/sbin/sshd || (sudo apt-get update && sudo apt-get install -y openssh-server)
       - run: flutter test

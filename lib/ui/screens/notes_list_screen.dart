@@ -1,10 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
+import '../../app/theme.dart';
+import '../../core/notes/checklist.dart';
+import '../../core/notes/note_preview.dart';
+import '../../core/notes/note_store.dart';
+import '../../core/notes/tags.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/app_drawer.dart';
-import '../widgets/coming_soon.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/folder_dialogs.dart';
+import 'checklist_editor_screen.dart';
+import 'editor_screen.dart';
+
+/// Opacité de l'icône de synchronisation sans connexion, et durée de son
+/// fondu.
+const syncIconOfflineOpacity = 0.5;
+const syncIconFade = Duration(seconds: 1);
 
 /// Nombre de colonnes de la grille selon la largeur (§7.1).
 int notesGridColumns(double width) => switch (width) {
@@ -14,14 +27,20 @@ int notesGridColumns(double width) => switch (width) {
   _ => 5,
 };
 
-/// Liste des notes en grille (S05). Les cartes seront alimentées par
-/// l'index local ; tant qu'il n'existe pas, la liste est vide.
+/// Liste des notes en grille (S05). La recherche parcourt toutes les notes en
+/// mémoire (D-44) ; l'index local (D-39) la remplacera.
+///
+/// Avec [tag], seules les notes qui portent ce tag sont listées (S09). Avec
+/// [folder], seules les notes de ce dossier, sans ses sous-dossiers, et les
+/// nouvelles notes y sont créées (S07).
 class NotesListScreen extends StatefulWidget {
-  const NotesListScreen({super.key, this.syncConfigured = false});
+  const NotesListScreen({super.key, this.tag, this.folder});
 
-  /// Le bouton de synchronisation n'apparaît qu'avec un service distant
-  /// configuré (CA-S05-2).
-  final bool syncConfigured;
+  /// Tag à filtrer, sans `#`, en minuscules.
+  final String? tag;
+
+  /// Dossier affiché, en chemin relatif ('' pour la racine).
+  final String? folder;
 
   @override
   State<NotesListScreen> createState() => _NotesListScreenState();
@@ -30,6 +49,51 @@ class NotesListScreen extends StatefulWidget {
 class _NotesListScreenState extends State<NotesListScreen> {
   bool _searching = false;
   final _query = TextEditingController();
+
+  /// Notes sélectionnées par appui long, ou clic droit sur PC (§7.1).
+  final _selected = <String>{};
+
+  bool get _selecting => _selected.isNotEmpty;
+
+  void _toggle(String path) => setState(() {
+    if (!_selected.remove(path)) _selected.add(path);
+  });
+
+  /// Met les notes sélectionnées à la corbeille, après confirmation, en un
+  /// seul commit (D-29).
+  Future<void> _deleteSelected() async {
+    final l10n = AppLocalizations.of(context);
+    final paths = _selected.toList();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.notesDeleteConfirm(paths.length)),
+        content: Text(l10n.notesDeleteDetail),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const Key('notes-confirm-delete'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.notesDeleteSelected),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await NotesScope.read(context).moveAllToTrash(paths);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.notesMovedToTrash(paths.length))),
+      );
+      if (mounted) setState(_selected.clear);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.notesDeleteFailed)));
+    }
+  }
 
   @override
   void dispose() {
@@ -45,50 +109,337 @@ class _NotesListScreenState extends State<NotesListScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: _searching
-            ? TextField(
-                key: const Key('notes-search-field'),
-                controller: _query,
-                autofocus: true,
-                decoration: InputDecoration.collapsed(
-                  hintText: l10n.searchHint,
+    final controller = NotesScope.of(context);
+    final query = _query.text.toLowerCase();
+    final tag = widget.tag;
+    final folder = widget.folder;
+    final notes = [
+      for (final note in controller.notes)
+        if ((tag == null || noteTags(note.text).contains(tag)) &&
+            (folder == null || folderParent(note.path) == folder) &&
+            (note.text.toLowerCase().contains(query) ||
+                note.path.toLowerCase().contains(query)))
+          note,
+    ];
+    // Seules les notes affichées restent sélectionnées.
+    _selected.retainAll(notes.map((n) => n.path));
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(_selected.clear);
+      },
+      child: Scaffold(
+        appBar: _selecting
+            ? AppBar(
+                leading: IconButton(
+                  key: const Key('notes-cancel-selection'),
+                  tooltip: l10n.trashCancelSelection,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(_selected.clear),
                 ),
+                title: Text(l10n.notesSelected(_selected.length)),
+                actions: [
+                  IconButton(
+                    key: const Key('notes-delete-selected'),
+                    tooltip: l10n.notesDeleteSelected,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _deleteSelected,
+                  ),
+                ],
               )
-            : Text(l10n.notesTitle),
-        actions: [
-          if (widget.syncConfigured)
-            IconButton(
-              key: const Key('notes-sync'),
-              icon: const Icon(Icons.sync),
-              onPressed: () => showComingSoon(context),
-            ),
-          IconButton(
-            tooltip: l10n.search,
-            icon: Icon(_searching ? Icons.close : Icons.search),
-            onPressed: _toggleSearch,
+            : AppBar(
+                title: _searching
+                    ? TextField(
+                        key: const Key('notes-search-field'),
+                        controller: _query,
+                        autofocus: true,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration.collapsed(
+                          hintText: l10n.searchHint,
+                        ),
+                      )
+                    : Text(switch ((tag, folder)) {
+                        (final tag?, _) => '#$tag',
+                        (_, final folder?) when folder.isNotEmpty => folderName(
+                          folder,
+                        ),
+                        _ => l10n.notesTitle,
+                      }),
+                actions: [
+                  // Visible seulement avec un service distant configuré (CA-S05-2).
+                  if (controller.syncConfigured)
+                    _SyncButton(
+                      controller.syncStatus,
+                      onPressed: controller.sync,
+                    ),
+                  IconButton(
+                    tooltip: l10n.search,
+                    icon: Icon(_searching ? Icons.close : Icons.search),
+                    onPressed: _toggleSearch,
+                  ),
+                ],
+              ),
+        // Liste filtrée par tag : flèche de retour vers les tags, sans menu.
+        drawer: tag == null && folder == null && !_selecting
+            ? const AppDrawer()
+            : null,
+        body: _refreshable(
+          enabled: controller.syncConfigured && !_selecting,
+          onRefresh: controller.sync,
+          child: notes.isEmpty
+              ? CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyState(
+                        icon: Icons.edit_note,
+                        message: query.isNotEmpty
+                            ? l10n.searchNoResult
+                            : folder != null
+                            ? l10n.folderNotesEmpty
+                            : l10n.notesEmpty,
+                      ),
+                    ),
+                  ],
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) => GridView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(8),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: notesGridColumns(constraints.maxWidth),
+                      mainAxisExtent: 200,
+                    ),
+                    itemCount: notes.length,
+                    itemBuilder: (context, i) {
+                      final path = notes[i].path;
+                      return _NoteCard(
+                        notes[i],
+                        selecting: _selecting,
+                        selected: _selected.contains(path),
+                        onSelect: () => _toggle(path),
+                      );
+                    },
+                  ),
+                ),
+        ),
+        floatingActionButton: _selecting
+            ? null
+            : FloatingActionButton(
+                key: const Key('notes-new'),
+                tooltip: l10n.notesNew,
+                onPressed: () => folder == null
+                    ? Navigator.of(context).pushNamed(Routes.newNote)
+                    : Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => EditorScreen(folder: folder),
+                        ),
+                      ),
+                child: const Icon(Icons.add),
+              ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.endContained,
+        bottomNavigationBar: _selecting
+            ? null
+            : BottomAppBar(
+                child: Row(
+                  children: [
+                    IconButton(
+                      key: const Key('notes-new-checklist'),
+                      tooltip: l10n.notesNewChecklist,
+                      icon: const Icon(Icons.checklist),
+                      onPressed: () => folder == null
+                          ? Navigator.of(context).pushNamed(Routes.newChecklist)
+                          : Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ChecklistEditorScreen(folder: folder),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// Tirer pour rafraîchir lance la synchronisation (S05), seulement si un
+/// service distant est configuré.
+Widget _refreshable({
+  required bool enabled,
+  required Future<void> Function() onRefresh,
+  required Widget child,
+}) => enabled
+    ? RefreshIndicator(
+        key: const Key('notes-refresh'),
+        onRefresh: onRefresh,
+        child: child,
+      )
+    : child;
+
+/// Bouton de synchronisation de la barre du haut (S05). Pendant la
+/// synchronisation, l'icône apparaît en fondu d'une seconde ; une fois la
+/// synchronisation finie, elle disparaît entièrement en fondu d'une seconde,
+/// sauf en cas d'erreur, où elle reste visible et cliquable. Sans connexion,
+/// une icône dédiée à 50 % informe, sans être cliquable (demandes de
+/// Bertrand du 18/12/2026). La place reste réservée : la barre ne bouge pas.
+class _SyncButton extends StatelessWidget {
+  const _SyncButton(this.status, {required this.onPressed});
+
+  final SyncStatus status;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final offline = status == SyncStatus.offline;
+    final hidden = status == SyncStatus.idle;
+    // Cachée, l'icône ne reçoit plus de toucher et n'est plus annoncée.
+    return IgnorePointer(
+      ignoring: hidden,
+      child: ExcludeSemantics(
+        excluding: hidden,
+        child: _button(l10n, offline: offline, hidden: hidden),
+      ),
+    );
+  }
+
+  Widget _button(
+    AppLocalizations l10n, {
+    required bool offline,
+    required bool hidden,
+  }) {
+    return IconButton(
+      key: const Key('notes-sync'),
+      tooltip: switch (status) {
+        SyncStatus.failed => l10n.syncFailed,
+        SyncStatus.conflict => l10n.syncConflict,
+        SyncStatus.offline => l10n.syncOffline,
+        _ => l10n.syncNow,
+      },
+      // Désactivé hors connexion, sans la teinte grise des boutons inactifs :
+      // seule l'opacité change.
+      style: IconButton.styleFrom(disabledForegroundColor: Colors.white),
+      icon: AnimatedOpacity(
+        key: const Key('notes-sync-opacity'),
+        opacity: hidden
+            ? 0
+            : offline
+            ? syncIconOfflineOpacity
+            : 1,
+        duration: syncIconFade,
+        child: Icon(switch (status) {
+          SyncStatus.idle || SyncStatus.running => Icons.sync,
+          SyncStatus.offline => Icons.cloud_off,
+          _ => Icons.sync_problem,
+        }),
+      ),
+      onPressed: offline ? null : onPressed,
+    );
+  }
+}
+
+/// Carte de hauteur fixe : le début du texte, sans l'en-tête YAML ni les
+/// marques Markdown. Une liste montre son titre et ses cases (S04).
+class _NoteCard extends StatelessWidget {
+  const _NoteCard(
+    this.note, {
+    required this.selecting,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final Note note;
+  final bool selecting;
+  final bool selected;
+  final VoidCallback onSelect;
+
+  /// Hauteur de l'aperçu d'image, sur une carte de 200 px.
+  static const _imageHeight = 110.0;
+
+  /// Aperçu de la première image de la note, s'il y en a une (S05).
+  ///
+  /// L'image garde ses proportions : elle remplit la largeur de la carte et
+  /// la hauteur de l'aperçu, le surplus est rogné au centre. Elle est décodée
+  /// à la taille affichée (cacheWidth), en mémoire, sans fichier de vignette.
+  Widget? _image(BuildContext context) {
+    final src = firstImageSource(note.text);
+    if (src == null) return null;
+    final file = NotesScope.read(context).imageFile(src, notePath: note.path);
+    if (file == null || !file.existsSync()) return null;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ratio = MediaQuery.devicePixelRatioOf(context);
+        return Image.file(
+          file,
+          key: ValueKey('note-card-image-${note.path}'),
+          fit: BoxFit.cover,
+          cacheWidth: (constraints.maxWidth * ratio).round(),
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        );
+      },
+    );
+  }
+
+  void _open(BuildContext context) {
+    final checklist = isChecklistNote(note.text);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => checklist
+            ? ChecklistEditorScreen(path: note.path, initialText: note.text)
+            : EditorScreen(path: note.path, initialText: note.text),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      // Clic droit sur PC : équivalent de l'appui long (§7.1).
+      onSecondaryTap: onSelect,
+      child: Card(
+        key: ValueKey('note-card-${note.path}'),
+        color: NotiumColors.selection,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: selected
+              ? const BorderSide(color: NotiumColors.accent, width: 3)
+              : BorderSide.none,
+        ),
+        child: InkWell(
+          // En sélection, un tap sélectionne au lieu d'ouvrir.
+          onTap: selecting ? onSelect : () => _open(context),
+          onLongPress: onSelect,
+          child: Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_image(context) case final image?)
+                    SizedBox(height: _imageHeight, child: image),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        notePreview(note.text),
+                        maxLines: 12,
+                        overflow: TextOverflow.fade,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (selected)
+                const Positioned(
+                  top: 6,
+                  right: 6,
+                  child: Icon(Icons.check_circle, color: NotiumColors.accent),
+                ),
+            ],
           ),
-        ],
-      ),
-      drawer: AppDrawer(syncConfigured: widget.syncConfigured),
-      body: EmptyState(icon: Icons.edit_note, message: l10n.notesEmpty),
-      floatingActionButton: FloatingActionButton(
-        key: const Key('notes-new'),
-        tooltip: l10n.notesNew,
-        onPressed: () => Navigator.of(context).pushNamed(Routes.newNote),
-        child: const Icon(Icons.add),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endContained,
-      bottomNavigationBar: BottomAppBar(
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: l10n.notesNewChecklist,
-              icon: const Icon(Icons.checklist),
-              onPressed: () => showComingSoon(context),
-            ),
-          ],
         ),
       ),
     );

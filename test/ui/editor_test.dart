@@ -1,4 +1,4 @@
-// Éditeur de note (S03) : barres masquées et mode zen.
+// Éditeur de note (S03) : barres masquées, mode lecture.
 import 'package:flutter/gestures.dart' show kDoubleTapMinTime;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,27 +49,19 @@ Future<void> _doubleTapAt(WidgetTester tester, Offset position) async {
 
 void main() {
   group('EditorBarsController', () {
-    test('B-01 : zen par défaut, barres masquées', () {
-      final c = EditorBarsController();
-      expect(c.zenMode, isTrue);
-      expect(c.barsVisible, isFalse);
+    test('B-01 : barres masquées à l\'ouverture', () {
+      expect(EditorBarsController().barsVisible, isFalse);
     });
 
-    test('B-02, B-03, B-04, B-06', () {
+    test('B-02, B-03, B-04', () {
       final c = EditorBarsController()..onTap();
       expect(c.barsVisible, isTrue);
       c.onTextInput();
       expect(c.barsVisible, isFalse);
-      c
-        ..toggle()
-        ..toggle();
+      c.toggle();
+      expect(c.barsVisible, isTrue);
+      c.toggle();
       expect(c.barsVisible, isFalse);
-      c.setZenMode(false);
-      expect(c.barsVisible, isTrue);
-      c
-        ..onTextInput()
-        ..toggle();
-      expect(c.barsVisible, isTrue);
     });
   });
 
@@ -123,19 +115,18 @@ void main() {
     expect(_barsVisible(tester), isFalse);
   });
 
-  testWidgets('CA-S03-6 : sans mode zen, la saisie ne masque plus les barres', (
-    tester,
-  ) async {
+  testWidgets('demande du 17/12/2026 : le menu ⋮ n\'a plus d\'option '
+      '« mode zen »', (tester) async {
     await pumpScreen(tester, const EditorScreen());
     await tapBelowEditorText(tester);
     await tester.tap(find.byKey(const Key('editor-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('editor-zen-toggle')));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(_text, 'abc');
-    await tester.pumpAndSettle();
-    expect(_barsVisible(tester), isTrue);
+    expect(find.text(fr.editorUndoChanges), findsOneWidget);
+    expect(find.byType(CheckedPopupMenuItem<void>), findsNothing);
+    expect(
+      find.textContaining(RegExp('zen', caseSensitive: false)),
+      findsNothing,
+    );
   });
 
   testWidgets('CA-S03-8 : double tap sur un mot sans changer les barres', (

@@ -80,9 +80,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editorShare => 'Partager';
 
   @override
-  String get editorZenMode => 'Mode zen';
-
-  @override
   String get editorToggleBars => 'Afficher ou masquer les outils';
 
   @override
@@ -125,11 +122,114 @@ class AppLocalizationsFr extends AppLocalizations {
       'La corbeille est vide.\nLes notes supprimées y restent 30 jours.';
 
   @override
-  String get drawerSetupSync =>
-      'Configurer la sauvegarde et la synchronisation';
+  String notesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes sélectionnées',
+      one: '1 note sélectionnée',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get drawerReportProblem => 'Signaler un problème';
+  String get notesDeleteSelected => 'Supprimer';
+
+  @override
+  String notesDeleteConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Supprimer ces $count notes ?',
+      one: 'Supprimer cette note ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesDeleteDetail => 'Elles restent 30 jours dans la corbeille.';
+
+  @override
+  String notesMovedToTrash(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes déplacées dans la corbeille.',
+      one: 'Note déplacée dans la corbeille.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesDeleteFailed =>
+      'La suppression a échoué. Rien n\'a été perdu.';
+
+  @override
+  String get trashRestore => 'Restaurer';
+
+  @override
+  String get trashDeleteForever => 'Supprimer définitivement';
+
+  @override
+  String trashDeleteForeverConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Supprimer définitivement ces $count notes ?',
+      one: 'Supprimer définitivement cette note ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashDeleteForeverDetail =>
+      'Elle ne pourra plus être restaurée depuis la corbeille.';
+
+  @override
+  String trashSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes sélectionnées',
+      one: '1 note sélectionnée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashRestored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes restaurées.',
+      one: 'Note restaurée.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes supprimées définitivement.',
+      one: 'Note supprimée définitivement.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashActionFailed => 'L\'opération a échoué. Rien n\'a été perdu.';
+
+  @override
+  String get trashCancelSelection => 'Annuler la sélection';
+
+  @override
+  String get trashSelect => 'Sélectionner';
+
+  @override
+  String get drawerSetupSync =>
+      'Configurer la sauvegarde et la synchronisation';
 
   @override
   String get settingsTitle => 'Réglages';
@@ -187,4 +287,289 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get comingSoon => 'Bientôt disponible.';
+
+  @override
+  String get editorSaveFailed =>
+      'Échec de l\'enregistrement. Le texte a été copié dans le presse-papiers.';
+
+  @override
+  String get searchNoResult => 'Aucune note trouvée.';
+
+  @override
+  String get syncNow => 'Synchroniser';
+
+  @override
+  String get syncFailed => 'Échec de la synchronisation. Réessayer';
+
+  @override
+  String get syncConflict =>
+      'La même note a changé sur deux appareils. Les deux versions sont conservées.';
+
+  @override
+  String get syncStepRepository =>
+      '1. Créez un dépôt privé chez votre hébergeur et collez son adresse SSH.';
+
+  @override
+  String get syncAddressLabel => 'Adresse SSH';
+
+  @override
+  String get syncAddressInvalid =>
+      'Cette adresse n\'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git';
+
+  @override
+  String get syncStepKey =>
+      '2. Ajoutez cette clé de déploiement au dépôt, avec le droit d\'écriture.';
+
+  @override
+  String get syncCopyKey => 'Copier la clé';
+
+  @override
+  String get syncKeyUnavailable =>
+      'Le coffre sécurisé du système est inaccessible. La clé ne peut pas être créée.';
+
+  @override
+  String get syncConnect => 'Synchroniser mes notes';
+
+  @override
+  String get syncConnected => 'Vos notes sont synchronisées.';
+
+  @override
+  String get syncConnectFailed =>
+      'La connexion a échoué. Vérifiez l\'adresse, la clé et son droit d\'écriture.';
+
+  @override
+  String get syncUnsupportedFormat =>
+      'Ce dépôt utilise le format SHA-256, que Notium ne sait pas encore synchroniser. Créez un dépôt au format SHA-1.';
+
+  @override
+  String trashDeletedOn(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'encore $days jours',
+      one: 'encore 1 jour',
+      zero: 'supprimée définitivement au prochain démarrage',
+    );
+    return 'Supprimée le $date · $_temp0';
+  }
+
+  @override
+  String get checklistTitleHint => 'Titre';
+
+  @override
+  String get checklistTaskHint => 'Tâche';
+
+  @override
+  String get checklistAddTask => 'Ajouter';
+
+  @override
+  String get checklistRemoveTask => 'Retirer la tâche';
+
+  @override
+  String get checklistMoveTask => 'Déplacer la tâche';
+
+  @override
+  String get checklistDeleteConfirmTitle => 'Supprimer cette liste ?';
+
+  @override
+  String get editorImageCamera => 'Prendre une photo';
+
+  @override
+  String get editorImageGallery => 'Choisir une image';
+
+  @override
+  String get editorImageFailed => 'Impossible d\'ajouter l\'image.';
+
+  @override
+  String get imageNotFound => 'Image introuvable';
+
+  @override
+  String get foldersNew => 'Nouveau dossier';
+
+  @override
+  String get foldersNewSubfolder => 'Nouveau sous-dossier';
+
+  @override
+  String get foldersRename => 'Renommer';
+
+  @override
+  String get foldersDelete => 'Supprimer';
+
+  @override
+  String get foldersActions => 'Actions du dossier';
+
+  @override
+  String get foldersExpand => 'Déplier';
+
+  @override
+  String get foldersCollapse => 'Replier';
+
+  @override
+  String get foldersNameLabel => 'Nom du dossier';
+
+  @override
+  String get foldersNameInvalid =>
+      'Ce nom n\'est pas possible : pas de point au début, ni de / \\ : * ? \" < > |.';
+
+  @override
+  String get foldersNameTaken => 'Un dossier porte déjà ce nom ici.';
+
+  @override
+  String get foldersCreate => 'Créer';
+
+  @override
+  String foldersSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dossiers sélectionnés',
+      one: '1 dossier sélectionné',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foldersDeleteConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Supprimer ces $count dossiers ?',
+      one: 'Supprimer ce dossier ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersDeleteDetail =>
+      'Leurs notes, sous-dossiers compris, partent dans la corbeille.';
+
+  @override
+  String foldersDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dossiers supprimés. Leurs notes sont dans la corbeille.',
+      one: 'Dossier supprimé. Ses notes sont dans la corbeille.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersCreateFailed => 'Impossible de créer le dossier.';
+
+  @override
+  String get foldersRenameFailed => 'Impossible de renommer le dossier.';
+
+  @override
+  String get foldersDeleteFailed => 'Impossible de supprimer le dossier.';
+
+  @override
+  String get folderNotesEmpty => 'Aucune note dans ce dossier.';
+
+  @override
+  String get foldersRoot => 'Notes (racine)';
+
+  @override
+  String get editorMoveTitle => 'Déplacer vers';
+
+  @override
+  String editorMoved(String folder) {
+    return 'Note déplacée dans « $folder ».';
+  }
+
+  @override
+  String get editorMoveFailed => 'Impossible de déplacer la note.';
+
+  @override
+  String settingsSyncAddress(String address) {
+    return 'Adresse : $address';
+  }
+
+  @override
+  String get settingsAuthorHelp =>
+      'Utilisé seulement dans l\'historique des notes. Laissez vide pour la valeur par défaut.';
+
+  @override
+  String get settingsAuthorEmailInvalid =>
+      'Cette adresse e-mail n\'est pas valable.';
+
+  @override
+  String get settingsSave => 'Enregistrer';
+
+  @override
+  String get syncSettingsAddress => 'Adresse SSH';
+
+  @override
+  String get syncSettingsHost => 'Hébergeur';
+
+  @override
+  String get syncSettingsStatus => 'État';
+
+  @override
+  String get syncStatusIdle => 'À jour';
+
+  @override
+  String get syncStatusRunning => 'Synchronisation en cours';
+
+  @override
+  String get syncStatusFailed => 'Échec de la dernière synchronisation';
+
+  @override
+  String get syncStatusConflict =>
+      'Conflit : les deux versions sont conservées';
+
+  @override
+  String get syncSettingsPublicKey => 'Clé publique';
+
+  @override
+  String get syncKeyCopied => 'Clé copiée.';
+
+  @override
+  String get syncChangeAddress => 'Changer d\'adresse';
+
+  @override
+  String get syncDisconnect => 'Dissocier';
+
+  @override
+  String get syncDisconnectTitle => 'Dissocier le service de synchronisation ?';
+
+  @override
+  String get syncDisconnectDetail =>
+      'Vos notes restent sur cet appareil, avec leur historique. Elles ne seront plus sauvegardées ni synchronisées tant qu\'aucun service n\'est relié. Rien n\'est supprimé chez l\'hébergeur.';
+
+  @override
+  String get syncDisconnected =>
+      'Synchronisation dissociée. Vos notes sont toujours là.';
+
+  @override
+  String get syncDisconnectFailed => 'Impossible de dissocier le service.';
+
+  @override
+  String get logsTitle => 'Journaux';
+
+  @override
+  String get logsEmpty => 'Aucune ligne de journal ce jour-là.';
+
+  @override
+  String get logsNone => 'Le journal est vide.';
+
+  @override
+  String get logsCopy => 'Copier';
+
+  @override
+  String get logsCopied => 'Journal du jour copié.';
+
+  @override
+  String get logsDay => 'Jour';
+
+  @override
+  String get logsPrivacy =>
+      'Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.';
+
+  @override
+  String get syncOffline =>
+      'Pas de connexion. La synchronisation reprendra d\'elle-même.';
+
+  @override
+  String get syncStatusOffline => 'Pas de connexion';
 }

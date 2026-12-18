@@ -79,9 +79,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorShare => 'Share';
 
   @override
-  String get editorZenMode => 'Zen mode';
-
-  @override
   String get editorToggleBars => 'Show or hide the tools';
 
   @override
@@ -122,10 +119,112 @@ class AppLocalizationsEn extends AppLocalizations {
       'The trash is empty.\nDeleted notes stay here for 30 days.';
 
   @override
-  String get drawerSetupSync => 'Set up backup and sync';
+  String notesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes selected',
+      one: '1 note selected',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get drawerReportProblem => 'Report a problem';
+  String get notesDeleteSelected => 'Delete';
+
+  @override
+  String notesDeleteConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count notes?',
+      one: 'Delete this note?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesDeleteDetail => 'They stay in the trash for 30 days.';
+
+  @override
+  String notesMovedToTrash(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes moved to the trash.',
+      one: 'Note moved to the trash.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesDeleteFailed => 'Deleting failed. Nothing was lost.';
+
+  @override
+  String get trashRestore => 'Restore';
+
+  @override
+  String get trashDeleteForever => 'Delete permanently';
+
+  @override
+  String trashDeleteForeverConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count notes permanently?',
+      one: 'Delete this note permanently?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashDeleteForeverDetail =>
+      'It can no longer be restored from the trash.';
+
+  @override
+  String trashSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes selected',
+      one: '1 note selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashRestored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes restored.',
+      one: 'Note restored.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes deleted permanently.',
+      one: 'Note deleted permanently.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashActionFailed => 'The operation failed. Nothing was lost.';
+
+  @override
+  String get trashCancelSelection => 'Cancel selection';
+
+  @override
+  String get trashSelect => 'Select';
+
+  @override
+  String get drawerSetupSync => 'Set up backup and sync';
 
   @override
   String get settingsTitle => 'Settings';
@@ -183,4 +282,286 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingSoon => 'Coming soon.';
+
+  @override
+  String get editorSaveFailed =>
+      'Saving failed. The text was copied to the clipboard.';
+
+  @override
+  String get searchNoResult => 'No notes found.';
+
+  @override
+  String get syncNow => 'Sync';
+
+  @override
+  String get syncFailed => 'Sync failed. Try again';
+
+  @override
+  String get syncConflict =>
+      'The same note changed on two devices. Both versions are kept.';
+
+  @override
+  String get syncStepRepository =>
+      '1. Create a private repository at your Git host and paste its SSH address.';
+
+  @override
+  String get syncAddressLabel => 'SSH address';
+
+  @override
+  String get syncAddressInvalid =>
+      'This is not an SSH address. Example: git@github.com:name/notes.git';
+
+  @override
+  String get syncStepKey =>
+      '2. Add this deploy key to the repository, with write access.';
+
+  @override
+  String get syncCopyKey => 'Copy key';
+
+  @override
+  String get syncKeyUnavailable =>
+      'The system\'s secure storage is not available. The key cannot be created.';
+
+  @override
+  String get syncConnect => 'Sync my notes';
+
+  @override
+  String get syncConnected => 'Your notes are synced.';
+
+  @override
+  String get syncConnectFailed =>
+      'The connection failed. Check the address, the key and its write access.';
+
+  @override
+  String get syncUnsupportedFormat =>
+      'This repository uses the SHA-256 format, which Notium cannot sync yet. Create a repository in the SHA-1 format.';
+
+  @override
+  String trashDeletedOn(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+      zero: 'permanently deleted at next start',
+    );
+    return 'Deleted on $date · $_temp0';
+  }
+
+  @override
+  String get checklistTitleHint => 'Title';
+
+  @override
+  String get checklistTaskHint => 'Task';
+
+  @override
+  String get checklistAddTask => 'Add';
+
+  @override
+  String get checklistRemoveTask => 'Remove task';
+
+  @override
+  String get checklistMoveTask => 'Move task';
+
+  @override
+  String get checklistDeleteConfirmTitle => 'Delete this list?';
+
+  @override
+  String get editorImageCamera => 'Take a photo';
+
+  @override
+  String get editorImageGallery => 'Choose an image';
+
+  @override
+  String get editorImageFailed => 'Could not add the image.';
+
+  @override
+  String get imageNotFound => 'Image not found';
+
+  @override
+  String get foldersNew => 'New folder';
+
+  @override
+  String get foldersNewSubfolder => 'New subfolder';
+
+  @override
+  String get foldersRename => 'Rename';
+
+  @override
+  String get foldersDelete => 'Delete';
+
+  @override
+  String get foldersActions => 'Folder actions';
+
+  @override
+  String get foldersExpand => 'Expand';
+
+  @override
+  String get foldersCollapse => 'Collapse';
+
+  @override
+  String get foldersNameLabel => 'Folder name';
+
+  @override
+  String get foldersNameInvalid =>
+      'This name is not allowed: no leading dot, and none of / \\ : * ? \" < > |.';
+
+  @override
+  String get foldersNameTaken => 'A folder with this name already exists here.';
+
+  @override
+  String get foldersCreate => 'Create';
+
+  @override
+  String foldersSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders selected',
+      one: '1 folder selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foldersDeleteConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count folders?',
+      one: 'Delete this folder?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersDeleteDetail =>
+      'Their notes, subfolders included, go to the trash.';
+
+  @override
+  String foldersDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders deleted. Their notes are in the trash.',
+      one: 'Folder deleted. Its notes are in the trash.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersCreateFailed => 'Could not create the folder.';
+
+  @override
+  String get foldersRenameFailed => 'Could not rename the folder.';
+
+  @override
+  String get foldersDeleteFailed => 'Could not delete the folder.';
+
+  @override
+  String get folderNotesEmpty => 'No notes in this folder.';
+
+  @override
+  String get foldersRoot => 'Notes (root)';
+
+  @override
+  String get editorMoveTitle => 'Move to';
+
+  @override
+  String editorMoved(String folder) {
+    return 'Note moved to “$folder”.';
+  }
+
+  @override
+  String get editorMoveFailed => 'Could not move the note.';
+
+  @override
+  String settingsSyncAddress(String address) {
+    return 'Address: $address';
+  }
+
+  @override
+  String get settingsAuthorHelp =>
+      'Only used in the notes history. Leave empty for the default value.';
+
+  @override
+  String get settingsAuthorEmailInvalid => 'This e-mail address is not valid.';
+
+  @override
+  String get settingsSave => 'Save';
+
+  @override
+  String get syncSettingsAddress => 'SSH address';
+
+  @override
+  String get syncSettingsHost => 'Host';
+
+  @override
+  String get syncSettingsStatus => 'Status';
+
+  @override
+  String get syncStatusIdle => 'Up to date';
+
+  @override
+  String get syncStatusRunning => 'Syncing';
+
+  @override
+  String get syncStatusFailed => 'Last sync failed';
+
+  @override
+  String get syncStatusConflict => 'Conflict: both versions are kept';
+
+  @override
+  String get syncSettingsPublicKey => 'Public key';
+
+  @override
+  String get syncKeyCopied => 'Key copied.';
+
+  @override
+  String get syncChangeAddress => 'Change address';
+
+  @override
+  String get syncDisconnect => 'Disconnect';
+
+  @override
+  String get syncDisconnectTitle => 'Disconnect the sync service?';
+
+  @override
+  String get syncDisconnectDetail =>
+      'Your notes stay on this device, with their history. They will no longer be backed up or synced until a service is connected. Nothing is deleted at the host.';
+
+  @override
+  String get syncDisconnected =>
+      'Sync disconnected. Your notes are still here.';
+
+  @override
+  String get syncDisconnectFailed => 'Could not disconnect the service.';
+
+  @override
+  String get logsTitle => 'Logs';
+
+  @override
+  String get logsEmpty => 'No log lines that day.';
+
+  @override
+  String get logsNone => 'The log is empty.';
+
+  @override
+  String get logsCopy => 'Copy';
+
+  @override
+  String get logsCopied => 'Day\'s log copied.';
+
+  @override
+  String get logsDay => 'Day';
+
+  @override
+  String get logsPrivacy =>
+      'The log stays on this device. It contains neither the names nor the text of your notes.';
+
+  @override
+  String get syncOffline => 'No connection. Sync will resume on its own.';
+
+  @override
+  String get syncStatusOffline => 'No connection';
 }
