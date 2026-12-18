@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../core/notes/checklist.dart';
+import '../../core/notes/front_matter.dart';
 import '../../core/notes/note_store.dart';
 import '../../core/notes/tags.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/app_drawer.dart';
-import '../widgets/coming_soon.dart';
 import '../widgets/empty_state.dart';
+import 'checklist_editor_screen.dart';
 import 'editor_screen.dart';
 
 /// Nombre de colonnes de la grille selon la largeur (§7.1).
@@ -133,9 +135,11 @@ class _NotesListScreenState extends State<NotesListScreen> {
         child: Row(
           children: [
             IconButton(
+              key: const Key('notes-new-checklist'),
               tooltip: l10n.notesNewChecklist,
               icon: const Icon(Icons.checklist),
-              onPressed: () => showComingSoon(context),
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(Routes.newChecklist),
             ),
           ],
         ),
@@ -144,7 +148,8 @@ class _NotesListScreenState extends State<NotesListScreen> {
   }
 }
 
-/// Carte de hauteur fixe : le début du texte, sans les marques Markdown.
+/// Carte de hauteur fixe : le début du texte, sans l'en-tête YAML ni les
+/// marques Markdown. Une liste montre son titre et ses cases (S04).
 class _NoteCard extends StatelessWidget {
   const _NoteCard(this.note);
 
@@ -155,22 +160,40 @@ class _NoteCard extends StatelessWidget {
     multiLine: true,
   );
 
+  static final _tasks = RegExp(r'^([ \t]*)-? ?\[([ xX])\] ?', multiLine: true);
+
+  /// Le texte montré sur la carte.
+  static String preview(String text) {
+    if (!isChecklistNote(text)) {
+      return FrontMatter.split(text).body.replaceAll(_marks, '').trim();
+    }
+    final note = ChecklistNote.parse(text);
+    final body = FrontMatter.split(text).body
+        .replaceAllMapped(_tasks, (m) => '${m[1]}${m[2] == ' ' ? '☐' : '☑'} ');
+    return [
+      note.title,
+      body,
+    ].where((s) => s.trim().isNotEmpty).join('\n').trim();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final checklist = isChecklistNote(note.text);
     return Card(
       color: NotiumColors.selection,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) =>
-                EditorScreen(path: note.path, initialText: note.text),
+            builder: (_) => checklist
+                ? ChecklistEditorScreen(path: note.path, initialText: note.text)
+                : EditorScreen(path: note.path, initialText: note.text),
           ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Text(
-            note.text.replaceAll(_marks, '').trim(),
+            preview(note.text),
             maxLines: 12,
             overflow: TextOverflow.fade,
           ),

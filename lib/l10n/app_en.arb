@@ -71,5 +71,11 @@
   "syncConnected": "Your notes are synced.",
   "syncConnectFailed": "The connection failed. Check the address, the key and its write access.",
   "syncUnsupportedFormat": "This repository uses the SHA-256 format, which Notium cannot sync yet. Create a repository in the SHA-1 format.",
-  "trashDeletedOn": "Deleted on {date} · {days, plural, =0{permanently deleted at next start} =1{1 day left} other{{days} days left}}"
+  "trashDeletedOn": "Deleted on {date} · {days, plural, =0{permanently deleted at next start} =1{1 day left} other{{days} days left}}",
+  "checklistTitleHint": "Title",
+  "checklistTaskHint": "Task",
+  "checklistAddTask": "Add",
+  "checklistRemoveTask": "Remove task",
+  "checklistMoveTask": "Move task",
+  "checklistDeleteConfirmTitle": "Delete this list?"
 }

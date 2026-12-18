@@ -249,4 +249,22 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return 'Supprimée le $date · $_temp0';
   }
+
+  @override
+  String get checklistTitleHint => 'Titre';
+
+  @override
+  String get checklistTaskHint => 'Tâche';
+
+  @override
+  String get checklistAddTask => 'Ajouter';
+
+  @override
+  String get checklistRemoveTask => 'Retirer la tâche';
+
+  @override
+  String get checklistMoveTask => 'Déplacer la tâche';
+
+  @override
+  String get checklistDeleteConfirmTitle => 'Supprimer cette liste ?';
 }

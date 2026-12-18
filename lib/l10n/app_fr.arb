@@ -295,5 +295,29 @@
         "type": "int"
       }
     }
+  },
+  "checklistTitleHint": "Titre",
+  "@checklistTitleHint": {
+    "description": "Éditeur de liste (S04) : champ titre"
+  },
+  "checklistTaskHint": "Tâche",
+  "@checklistTaskHint": {
+    "description": "Éditeur de liste (S04) : champ d'une tâche vide"
+  },
+  "checklistAddTask": "Ajouter",
+  "@checklistAddTask": {
+    "description": "Éditeur de liste (S04) : bouton en bas de liste"
+  },
+  "checklistRemoveTask": "Retirer la tâche",
+  "@checklistRemoveTask": {
+    "description": "Éditeur de liste (S04) : bouton ✕ de la tâche active"
+  },
+  "checklistMoveTask": "Déplacer la tâche",
+  "@checklistMoveTask": {
+    "description": "Éditeur de liste (S04) : poignée de déplacement"
+  },
+  "checklistDeleteConfirmTitle": "Supprimer cette liste ?",
+  "@checklistDeleteConfirmTitle": {
+    "description": "Éditeur de liste (S04) : confirmation de suppression"
   }
 }

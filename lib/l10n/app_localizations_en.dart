@@ -245,4 +245,22 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Deleted on $date · $_temp0';
   }
+
+  @override
+  String get checklistTitleHint => 'Title';
+
+  @override
+  String get checklistTaskHint => 'Task';
+
+  @override
+  String get checklistAddTask => 'Add';
+
+  @override
+  String get checklistRemoveTask => 'Remove task';
+
+  @override
+  String get checklistMoveTask => 'Move task';
+
+  @override
+  String get checklistDeleteConfirmTitle => 'Delete this list?';
 }

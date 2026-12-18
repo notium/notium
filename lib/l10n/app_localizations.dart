@@ -526,6 +526,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Supprimée le {date} · {days, plural, =0{supprimée définitivement au prochain démarrage} =1{encore 1 jour} other{encore {days} jours}}'**
   String trashDeletedOn(String date, int days);
+
+  /// Éditeur de liste (S04) : champ titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Titre'**
+  String get checklistTitleHint;
+
+  /// Éditeur de liste (S04) : champ d'une tâche vide
+  ///
+  /// In fr, this message translates to:
+  /// **'Tâche'**
+  String get checklistTaskHint;
+
+  /// Éditeur de liste (S04) : bouton en bas de liste
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter'**
+  String get checklistAddTask;
+
+  /// Éditeur de liste (S04) : bouton ✕ de la tâche active
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la tâche'**
+  String get checklistRemoveTask;
+
+  /// Éditeur de liste (S04) : poignée de déplacement
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplacer la tâche'**
+  String get checklistMoveTask;
+
+  /// Éditeur de liste (S04) : confirmation de suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cette liste ?'**
+  String get checklistDeleteConfirmTitle;
 }
 
 class _AppLocalizationsDelegate

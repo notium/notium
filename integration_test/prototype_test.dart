@@ -86,5 +86,36 @@ void main() {
       TestSshServer.git(['-C', server.repository, 'show', 'main:$files']),
       '# Courses\n- pain\n- café #maison',
     );
+
+    // A list (S04), saved and then pushed by the automatic sync.
+    await tester.tap(find.byKey(const Key('notes-new-checklist')));
+    await waitFor(find.byKey(const Key('checklist-title')));
+    await tester.enterText(find.byKey(const Key('checklist-title')), 'Marché');
+    await tester.enterText(find.byKey(const Key('checklist-task-0')), 'Pommes');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byKey(const Key('checklist-task-1')), 'Poires');
+    await tester.tap(find.byKey(const Key('checklist-check-0')));
+    await tester.pump(const Duration(milliseconds: 500));
+    await shoot('5-checklist');
+    await tester.tap(find.byKey(const Key('checklist-save')));
+    await waitFor(find.byKey(const Key('notes-new')));
+    await shoot('6-notes-with-list');
+
+    List<String> remoteFiles() => TestSshServer.git([
+      '-C',
+      server.repository,
+      'ls-tree',
+      '--name-only',
+      'main',
+    ]).split('\n');
+    for (var i = 0; i < 100 && remoteFiles().length < 2; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final list = remoteFiles().singleWhere((f) => f != files);
+    expect(
+      TestSshServer.git(['-C', server.repository, 'show', 'main:$list']),
+      '---\ntype: Checklist\ntitle: Marché\n---\n- [x] Pommes\n- [ ] Poires',
+    );
   });
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/screens/checklist_editor_screen.dart';
 import '../ui/screens/editor_screen.dart';
 import '../ui/screens/folders_screen.dart';
 import '../ui/screens/notes_list_screen.dart';
@@ -14,6 +15,7 @@ import 'settings/app_settings.dart';
 abstract final class Routes {
   static const onboarding = '/onboarding';
   static const newNote = '/note/new';
+  static const newChecklist = '/checklist/new';
   static const notes = '/notes';
   static const folders = '/folders';
   static const tags = '/tags';
@@ -24,6 +26,7 @@ abstract final class Routes {
   static final Map<String, WidgetBuilder> table = {
     onboarding: (_) => const OnboardingScreen(),
     newNote: (_) => const EditorScreen(),
+    newChecklist: (_) => const ChecklistEditorScreen(),
     notes: (_) => const NotesListScreen(),
     folders: (_) => const FoldersScreen(),
     tags: (_) => const TagsScreen(),
