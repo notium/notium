@@ -144,5 +144,24 @@ void main() {
       File('${root.path}/$list').readAsStringSync(),
       '---\ntype: Checklist\ntitle: Marché\n---\n- [x] Pommes\n- [ ] Poires',
     );
+
+    // Several notes deleted at once from the notes list (S05).
+    await tester.tap(find.byType(DrawerButton));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.notes));
+    final card = find.byKey(ValueKey('note-card-$list'));
+    await waitFor(card);
+    await tester.longPress(card);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(ValueKey('note-card-$files')));
+    await waitFor(find.byKey(const Key('notes-delete-selected')));
+    await shoot('8-notes-selection');
+    await tester.tap(find.byKey(const Key('notes-delete-selected')));
+    await waitFor(find.byKey(const Key('notes-confirm-delete')));
+    await tester.tap(find.byKey(const Key('notes-confirm-delete')));
+    await waitFor(find.byKey(const Key('notes-new')));
+    expect(card, findsNothing);
+    expect(File('${root.path}/.trash/$list').existsSync(), isTrue);
+    expect(File('${root.path}/.trash/$files').existsSync(), isTrue);
   });
 }

@@ -146,6 +146,14 @@ class NotesController extends ChangeNotifier {
     unawaited(sync());
   }
 
+  /// Déplace plusieurs notes vers la corbeille (S05, S09), en un seul commit
+  /// dont le message ne contient que les noms de fichiers (D-29).
+  Future<void> moveAllToTrash(List<String> paths) => _trashAction(
+    paths,
+    _store.moveToTrash,
+    (names) => 'Déplacement vers la corbeille : $names',
+  );
+
   /// Remet des notes de la corbeille à leur place d'origine (S16), en un seul
   /// commit dont le message ne contient que les noms de fichiers (D-29).
   Future<void> restore(List<String> paths) => _trashAction(

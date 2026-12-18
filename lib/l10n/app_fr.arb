@@ -140,6 +140,45 @@
   "@trashEmpty": {
     "description": "Liste vide"
   },
+  "notesSelected": "{count, plural, =1{1 note sélectionnée} other{{count} notes sélectionnées}}",
+  "@notesSelected": {
+    "description": "Liste des notes (S05) : titre en mode sélection",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesDeleteSelected": "Supprimer",
+  "@notesDeleteSelected": {
+    "description": "Liste des notes (S05) : supprimer la sélection"
+  },
+  "notesDeleteConfirm": "{count, plural, =1{Supprimer cette note ?} other{Supprimer ces {count} notes ?}}",
+  "@notesDeleteConfirm": {
+    "description": "Liste des notes (S05) : titre de la confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesDeleteDetail": "Elles restent 30 jours dans la corbeille.",
+  "@notesDeleteDetail": {
+    "description": "Liste des notes (S05) : texte de la confirmation"
+  },
+  "notesMovedToTrash": "{count, plural, =1{Note déplacée dans la corbeille.} other{{count} notes déplacées dans la corbeille.}}",
+  "@notesMovedToTrash": {
+    "description": "Liste des notes (S05) : message après suppression",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesDeleteFailed": "La suppression a échoué. Rien n'a été perdu.",
+  "@notesDeleteFailed": {
+    "description": "Liste des notes (S05) : échec de la suppression"
+  },
   "trashRestore": "Restaurer",
   "@trashRestore": {
     "description": "Corbeille (S16) : action restaurer"
@@ -195,10 +234,6 @@
   "trashCancelSelection": "Annuler la sélection",
   "@trashCancelSelection": {
     "description": "Corbeille (S16) : quitter le mode sélection"
-  },
-  "trashSelectAll": "Tout sélectionner",
-  "@trashSelectAll": {
-    "description": "Corbeille (S16) : sélectionner toutes les notes"
   },
   "trashSelect": "Sélectionner",
   "@trashSelect": {

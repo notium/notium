@@ -122,6 +122,49 @@ class AppLocalizationsFr extends AppLocalizations {
       'La corbeille est vide.\nLes notes supprimées y restent 30 jours.';
 
   @override
+  String notesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes sélectionnées',
+      one: '1 note sélectionnée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesDeleteSelected => 'Supprimer';
+
+  @override
+  String notesDeleteConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Supprimer ces $count notes ?',
+      one: 'Supprimer cette note ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesDeleteDetail => 'Elles restent 30 jours dans la corbeille.';
+
+  @override
+  String notesMovedToTrash(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes déplacées dans la corbeille.',
+      one: 'Note déplacée dans la corbeille.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesDeleteFailed =>
+      'La suppression a échoué. Rien n\'a été perdu.';
+
+  @override
   String get trashRestore => 'Restaurer';
 
   @override
@@ -180,9 +223,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get trashCancelSelection => 'Annuler la sélection';
-
-  @override
-  String get trashSelectAll => 'Tout sélectionner';
 
   @override
   String get trashSelect => 'Sélectionner';

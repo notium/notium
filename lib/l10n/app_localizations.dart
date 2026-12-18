@@ -305,6 +305,42 @@ abstract class AppLocalizations {
   /// **'La corbeille est vide.\nLes notes supprimées y restent 30 jours.'**
   String get trashEmpty;
 
+  /// Liste des notes (S05) : titre en mode sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 note sélectionnée} other{{count} notes sélectionnées}}'**
+  String notesSelected(int count);
+
+  /// Liste des notes (S05) : supprimer la sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get notesDeleteSelected;
+
+  /// Liste des notes (S05) : titre de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Supprimer cette note ?} other{Supprimer ces {count} notes ?}}'**
+  String notesDeleteConfirm(int count);
+
+  /// Liste des notes (S05) : texte de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'Elles restent 30 jours dans la corbeille.'**
+  String get notesDeleteDetail;
+
+  /// Liste des notes (S05) : message après suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Note déplacée dans la corbeille.} other{{count} notes déplacées dans la corbeille.}}'**
+  String notesMovedToTrash(int count);
+
+  /// Liste des notes (S05) : échec de la suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'La suppression a échoué. Rien n\'a été perdu.'**
+  String get notesDeleteFailed;
+
   /// Corbeille (S16) : action restaurer
   ///
   /// In fr, this message translates to:
@@ -358,12 +394,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Annuler la sélection'**
   String get trashCancelSelection;
-
-  /// Corbeille (S16) : sélectionner toutes les notes
-  ///
-  /// In fr, this message translates to:
-  /// **'Tout sélectionner'**
-  String get trashSelectAll;
 
   /// Corbeille (S16) : case de sélection d'une note
   ///

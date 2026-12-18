@@ -138,14 +138,27 @@ void main() {
     },
   );
 
-  testWidgets('tout sélectionner, puis annuler la sélection', (tester) async {
+  // Bug signalé le 18/12/2026 : un troisième bouton (« Tout sélectionner »)
+  // apparaissait en sélection ; seuls Restaurer et Supprimer définitivement
+  // doivent rester.
+  testWidgets('bug du 18/12/2026 : la sélection n\'a que deux actions', (
+    tester,
+  ) async {
+    await _pumpTrash(tester);
+    await tester.longPress(_tile('b.md'));
+    await tester.pumpAndSettle();
+    final actions = tester.widget<AppBar>(find.byType(AppBar)).actions!;
+    expect(
+      [for (final a in actions) a.key],
+      [const Key('trash-restore'), const Key('trash-delete-forever')],
+    );
+    expect(find.byKey(const Key('trash-select-all')), findsNothing);
+  });
+
+  testWidgets('annuler la sélection revient à la corbeille', (tester) async {
     final notes = await _pumpTrash(tester);
     await tester.longPress(_tile('b.md'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('trash-select-all')));
-    await tester.pumpAndSettle();
-    expect(find.text(fr.trashSelected(3)), findsOneWidget);
-
     await tester.tap(find.byKey(const Key('trash-cancel-selection')));
     await tester.pumpAndSettle();
     expect(find.text(fr.trashTitle), findsOneWidget);

@@ -82,7 +82,9 @@ Future<bool> _run(
 /// Un tap ouvre la note en lecture, avec les actions restaurer et supprimer
 /// définitivement. Un appui long, ou un clic droit sur PC (§7.1), démarre la
 /// sélection de plusieurs notes, sur lesquelles les mêmes actions s'appliquent
-/// en un seul commit (D-29). La purge automatique (§8.1) reste à faire.
+/// en un seul commit (D-29) : restaurer et supprimer définitivement, rien
+/// d'autre (demande de Bertrand le 18/12/2026). La purge automatique (§8.1)
+/// reste à faire.
 class TrashScreen extends StatefulWidget {
   const TrashScreen({super.key, this.now});
 
@@ -141,14 +143,6 @@ class _TrashScreenState extends State<TrashScreen> {
                 ),
                 title: Text(l10n.trashSelected(_selected.length)),
                 actions: [
-                  IconButton(
-                    key: const Key('trash-select-all'),
-                    tooltip: l10n.trashSelectAll,
-                    icon: const Icon(Icons.select_all),
-                    onPressed: () => setState(
-                      () => _selected.addAll(trash.map((n) => n.path)),
-                    ),
-                  ),
                   IconButton(
                     key: const Key('trash-restore'),
                     tooltip: l10n.trashRestore,

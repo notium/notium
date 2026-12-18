@@ -89,6 +89,23 @@ void main() {
   );
 
   test(
+    'D-29 : mettre plusieurs notes à la corbeille fait un seul commit',
+    () async {
+      final a = (await notes.save('secret A'))!;
+      final b = (await notes.save('secret B'))!;
+      final c = (await notes.save('C'))!;
+      final before = git.commits.length;
+
+      await notes.moveAllToTrash([a, b]);
+      expect(git.commits.length, before + 1);
+      expect(git.commits.last.toSet(), {a, b, '.trash/$a', '.trash/$b'});
+      expect(git.messages.last, 'Déplacement vers la corbeille : $a, $b');
+      expect(notes.notes.single.path, c);
+      expect(notes.trash.map((n) => n.path).toSet(), {a, b});
+    },
+  );
+
+  test(
     'D-29 : supprimer définitivement plusieurs notes fait un seul commit',
     () async {
       final a = (await notes.save('A'))!;
