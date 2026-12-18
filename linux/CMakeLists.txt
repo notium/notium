@@ -103,6 +103,16 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../logos/linux/"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons"
   COMPONENT Runtime)
 
+# Entrée de menu (.desktop) et son script d'installation : sous GNOME
+# Wayland, le dock prend l'icône dans le fichier .desktop qui porte
+# l'identifiant de l'application, pas dans la fenêtre.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/${APPLICATION_ID}.desktop"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
+  COMPONENT Runtime)
+install(PROGRAMS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/install-desktop-entry.sh"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)
+
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
