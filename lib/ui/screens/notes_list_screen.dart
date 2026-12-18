@@ -322,14 +322,23 @@ class _SyncButton extends StatelessWidget {
       // Désactivé hors connexion, sans la teinte grise des boutons inactifs :
       // seule l'opacité change.
       style: IconButton.styleFrom(disabledForegroundColor: Colors.white),
-      icon: AnimatedOpacity(
+      // Le fondu part de 0 dès la première image : la liste est souvent
+      // construite alors que la synchronisation tourne déjà (après
+      // l'enregistrement d'une note, ou au démarrage). Un AnimatedOpacity
+      // l'affichait alors d'emblée à 100 % (bug du 18/12/2026).
+      icon: TweenAnimationBuilder<double>(
         key: const Key('notes-sync-opacity'),
-        opacity: hidden
-            ? 0
-            : offline
-            ? syncIconOfflineOpacity
-            : 1,
+        tween: Tween(
+          begin: 0,
+          end: hidden
+              ? 0
+              : offline
+              ? syncIconOfflineOpacity
+              : 1,
+        ),
         duration: syncIconFade,
+        builder: (context, opacity, icon) =>
+            Opacity(opacity: opacity, child: icon),
         child: Icon(switch (status) {
           SyncStatus.idle || SyncStatus.running => Icons.sync,
           SyncStatus.offline => Icons.cloud_off,

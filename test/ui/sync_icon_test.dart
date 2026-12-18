@@ -3,6 +3,8 @@
 // entièrement en fondu d'une seconde une fois celle-ci finie, sauf en cas
 // d'erreur ; sans connexion, une icône dédiée à 50 %, non cliquable ; les
 // boutons de l'écran de synchronisation ont des libellés blancs.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/app/notes_controller.dart';
@@ -15,15 +17,23 @@ import 'helpers.dart';
 final _button = find.byKey(const Key('notes-sync'));
 
 /// Opacité affichée en ce moment, fondu compris.
-double _opacity(WidgetTester tester) => tester
-    .widget<FadeTransition>(
-      find.descendant(
-        of: find.byKey(const Key('notes-sync-opacity')),
-        matching: find.byType(FadeTransition),
-      ),
-    )
-    .opacity
-    .value;
+double _opacity(WidgetTester tester) {
+  final fade = find.descendant(
+    of: find.byKey(const Key('notes-sync-opacity')),
+    matching: find.byType(FadeTransition),
+  );
+  if (fade.evaluate().isNotEmpty) {
+    return tester.widget<FadeTransition>(fade.first).opacity.value;
+  }
+  return tester
+      .widget<Opacity>(
+        find.descendant(
+          of: find.byKey(const Key('notes-sync-opacity')),
+          matching: find.byType(Opacity),
+        ),
+      )
+      .opacity;
+}
 
 /// Vrai si l'icône ne reçoit pas les touchers.
 bool _ignored(WidgetTester tester) => tester
@@ -79,6 +89,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(_opacity(tester), 0);
     expect(_ignored(tester), isTrue);
+  });
+
+  testWidgets('bug du 18/12/2026 : une liste ouverte pendant la '
+      'synchronisation montre l\'icône en fondu, et non d\'emblée à 100 %', (
+    tester,
+  ) async {
+    // Cas courant : la note est enregistrée, la synchronisation démarre,
+    // puis la liste s'affiche.
+    final notes = await pumpScreen(
+      tester,
+      const SizedBox(key: Key('accueil')),
+      syncConfigured: true,
+    );
+    notes.setSyncStatus(SyncStatus.running);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const NotesListScreen()),
+      ),
+    );
+    // La première image de la nouvelle page est hors écran (mesure des
+    // héros) : on regarde la suivante.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_opacity(tester), lessThan(0.05));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 1);
+  });
+
+  testWidgets('sans connexion dès l\'ouverture : fondu jusqu\'à 50 %', (
+    tester,
+  ) async {
+    final notes = await pumpScreen(
+      tester,
+      const SizedBox(),
+      syncConfigured: true,
+    );
+    notes.setSyncStatus(SyncStatus.offline);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const NotesListScreen()),
+      ),
+    );
+    // La première image de la nouvelle page est hors écran (mesure des
+    // héros) : on regarde la suivante.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(_opacity(tester), lessThan(0.05));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 0.5);
   });
 
   for (final status in [SyncStatus.failed, SyncStatus.conflict]) {
