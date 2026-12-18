@@ -10,14 +10,18 @@ import '../../l10n/app_localizations.dart';
 /// Assistant de configuration de la synchronisation (S13), réduit pour le
 /// prototype à une page : adresse, clé publique, première synchronisation.
 class SyncSetupScreen extends StatefulWidget {
-  const SyncSetupScreen({super.key});
+  const SyncSetupScreen({super.key, this.initialAddress});
+
+  /// Adresse proposée au départ : celle du service déjà relié, pour la
+  /// changer (S12).
+  final String? initialAddress;
 
   @override
   State<SyncSetupScreen> createState() => _SyncSetupScreenState();
 }
 
 class _SyncSetupScreenState extends State<SyncSetupScreen> {
-  final _address = TextEditingController();
+  late final _address = TextEditingController(text: widget.initialAddress);
   late final Future<String> _publicKey = NotesScope.read(context).publicKey();
   bool _invalid = false;
   bool _busy = false;

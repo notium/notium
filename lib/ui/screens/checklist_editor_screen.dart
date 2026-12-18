@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/notes_controller.dart';
+import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
 import '../../core/notes/checklist.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/coming_soon.dart';
+import '../widgets/folder_dialogs.dart';
 import 'editor_screen.dart' show editorMaxTextWidth;
 
 /// Éditeur de liste de tâches (S04), sur les principes de l'existant (D-23) :
@@ -17,10 +19,19 @@ import 'editor_screen.dart' show editorMaxTextWidth;
 /// Comme l'éditeur de texte, il enregistre à la fermeture et au passage en
 /// arrière-plan. Prototype : les barres restent visibles.
 class ChecklistEditorScreen extends StatefulWidget {
-  const ChecklistEditorScreen({super.key, this.path, this.initialText = ''});
+  const ChecklistEditorScreen({
+    super.key,
+    this.path,
+    this.initialText = '',
+    this.folder,
+  });
 
   /// Chemin de la liste ouverte, ou null pour une nouvelle liste.
   final String? path;
+
+  /// Dossier où créer une nouvelle note ('' pour la racine), par défaut
+  /// celui des réglages (S11).
+  final String? folder;
   final String initialText;
 
   @override
@@ -48,6 +59,7 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   final _rows = <_TaskRow>[];
 
   late String? _path = widget.path;
+  late String? _folder = widget.folder;
   late String _savedText;
   Future<void> _saving = Future.value();
   late final AppLifecycleListener _lifecycle;
@@ -104,13 +116,47 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
     return result;
   }
 
+  /// Déplace la note vers un autre dossier (S03). Une note pas encore
+  /// enregistrée sera créée dans le dossier choisi.
+  Future<void> _moveNote() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final notes = NotesScope.read(context);
+    final current = switch (_path) {
+      final path? => folderParent(path),
+      null => _folder ?? SettingsScope.of(context).defaultFolder,
+    };
+    final target = await pickFolder(context, current: current);
+    if (target == null || target == current || !mounted) return;
+    try {
+      await _saving;
+      if (_path case final path?) {
+        _path = await notes.moveNote(path, target);
+      } else {
+        _folder = target;
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.editorMoved(
+              target.isEmpty ? l10n.foldersRoot : folderName(target),
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.editorMoveFailed)));
+    }
+  }
+
   Future<bool> _saveNow() async {
     if (!mounted || !_modified) return true;
     final text = _textToSave;
     final messenger = ScaffoldMessenger.of(context);
     final failed = AppLocalizations.of(context).editorSaveFailed;
     try {
-      _path = await NotesScope.read(context).save(text, path: _path);
+      _path = await NotesScope.read(context)
+          .save(text, path: _path, folder: _folder);
       _savedText = _path == null ? '' : text;
       if (mounted) setState(() {});
       return true;
@@ -278,9 +324,10 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
             onPressed: () => showComingSoon(context),
           ),
           IconButton(
+            key: const Key('checklist-move'),
             tooltip: l10n.editorMoveNote,
             icon: const Icon(Icons.drive_file_move_outlined),
-            onPressed: () => showComingSoon(context),
+            onPressed: _moveNote,
           ),
           const Spacer(),
           PopupMenuButton<void>(

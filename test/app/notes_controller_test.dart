@@ -58,7 +58,7 @@ void main() {
     await notes.connect(address);
     expect(notes.syncConfigured, isTrue);
     await notes.save('un');
-    await pumpEventQueue();
+    await syncSettled(notes);
     expect(git.remotes, hasLength(2));
     expect(git.remotes.last.knownHostKey, 'hote');
     expect(notes.syncStatus, SyncStatus.idle);
@@ -92,7 +92,7 @@ void main() {
     await notes.moveToTrash(a);
     await notes.moveToTrash(b);
     // Laisse finir les synchronisations lancées par chaque opération.
-    await pumpEventQueue(times: 500);
+    await syncSettled(notes);
     expect(notes.syncStatus, SyncStatus.idle);
 
     expect(notes.notes, isEmpty);
@@ -122,4 +122,17 @@ void main() {
     await notes.sync();
     expect(notes.syncStatus, SyncStatus.conflict);
   });
+}
+
+/// Attend la fin des synchronisations lancées en tâche de fond.
+///
+/// La synchronisation lit le disque : `pumpEventQueue` ne suffit pas à la
+/// voir finir de façon fiable (échec en CI le 18/12/2026), on attend donc
+/// en temps réel, avec une limite.
+Future<void> syncSettled(NotesController notes) async {
+  final limit = DateTime.now().add(const Duration(seconds: 10));
+  do {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  } while (notes.syncStatus == SyncStatus.running &&
+      DateTime.now().isBefore(limit));
 }

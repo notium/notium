@@ -2,16 +2,29 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../core/git/git_engine.dart';
+import '../core/log/app_log.dart';
+import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
 import '../core/notes/tags.dart';
+import '../core/ssh/reachability.dart';
 import '../core/ssh/ssh_address.dart';
 import '../core/ssh/ssh_key.dart';
 import '../core/ssh/ssh_key_store.dart';
 import 'settings/app_settings.dart';
 
-enum SyncStatus { idle, running, failed, conflict }
+enum SyncStatus {
+  idle,
+  running,
+  failed,
+  conflict,
+
+  /// Le serveur est injoignable : pas de connexion. La synchronisation
+  /// reprend d'elle-même quand il redevient joignable.
+  offline,
+}
 
 /// Relie les écrans aux couches des notes, de Git et de la clé SSH.
 ///
@@ -23,7 +36,19 @@ class NotesController extends ChangeNotifier {
     required this._git,
     required this._keys,
     required this._settings,
-  });
+    AppLog? log,
+    this._reachability = const AlwaysReachable(),
+    this.offlineRetry = const Duration(seconds: 10),
+  }) : log = log ?? MemoryAppLog();
+
+  final Reachability _reachability;
+
+  /// Intervalle entre deux essais de connexion, hors connexion.
+  final Duration offlineRetry;
+  Timer? _retry;
+
+  /// Journal local de l'application (S15).
+  final AppLog log;
 
   final NoteStore _store;
   final GitEngine _git;
@@ -38,6 +63,9 @@ class NotesController extends ChangeNotifier {
 
   /// Notes de la corbeille, la plus récemment supprimée en premier (S16).
   List<Note> trash = const [];
+
+  /// Dossiers de notes, dans l'ordre de l'arbre (S07).
+  List<String> folders = const [];
 
   /// Tags des notes (hors corbeille), avec leur nombre de notes, triés par
   /// nom (S09). Prototype : calculé en mémoire ; l'index local (D-39) le
@@ -72,7 +100,9 @@ class NotesController extends ChangeNotifier {
   Future<void> start() async {
     try {
       await _ready;
+      unawaited(log.info('démarrage', '${notes.length} notes'));
     } catch (error) {
+      unawaited(log.error('démarrage', error));
       _setSync(SyncStatus.failed, error);
       return;
     }
@@ -88,26 +118,59 @@ class NotesController extends ChangeNotifier {
   Future<void> _reload() async {
     notes = await _store.list();
     trash = await _store.listTrash();
+    folders = await _store.listFolders();
     _notify();
   }
 
-  /// Enregistre une note et rend son chemin ; crée la note si [path] est nul.
-  /// Rend null si une nouvelle note est vide (CA-S03-7).
-  Future<String?> save(String text, {String? path}) async {
-    final saved = path ?? await _store.create(text);
+  /// Enregistre une note et rend son chemin ; crée la note si [path] est nul,
+  /// dans [folder] ('' pour la racine), par défaut le dossier des nouvelles
+  /// notes choisi dans les réglages (S11). Rend null si une nouvelle note est
+  /// vide (CA-S03-7).
+  ///
+  /// Les [images] ajoutées depuis le dernier enregistrement (chemins rendus
+  /// par [addImage]) entrent dans le même commit que la note (§8.3).
+  Future<String?> save(
+    String text, {
+    String? path,
+    List<String> images = const [],
+    String? folder,
+  }) async {
+    final saved =
+        path ??
+        await _store.create(text, folder: folder ?? _settings.defaultFolder);
     if (saved == null) return null;
     if (path != null) await _store.update(path, text);
     await _ready;
     await _git.commit([
       saved,
+      ...images,
     ], message: path == null ? 'Ajout : $saved' : 'Mise à jour : $saved');
+    unawaited(log.info(path == null ? 'note créée' : 'note modifiée'));
     await _reload();
     unawaited(sync());
     return saved;
   }
 
-  /// Déplace une note vers la corbeille (§8.1). La restauration et la purge
-  /// restent à faire.
+  /// Copie l'image [source] dans `.notium_img/<année>/<mois>/` et rend son
+  /// chemin dans le dépôt. Elle est commitée avec la note à son
+  /// enregistrement (voir [save]) ; sinon, [discardImages] la retire.
+  Future<String> addImage(File source) async {
+    await _ready;
+    return _store.addImage(source);
+  }
+
+  /// Retire des images copiées mais jamais enregistrées avec leur note.
+  Future<void> discardImages(List<String> images) async {
+    for (final image in images) {
+      await _store.discardImage(image);
+    }
+  }
+
+  /// Fichier local d'une image de la note [notePath], ou null (§8.3).
+  File? imageFile(String src, {String? notePath}) =>
+      NoteImages.resolve(src, root: _store.root.path, notePath: notePath);
+
+  /// Déplace une note vers la corbeille (§8.1). La purge reste à faire.
   Future<void> moveToTrash(String path) async {
     await _ready;
     final trashed = await _store.moveToTrash(path);
@@ -116,6 +179,141 @@ class NotesController extends ChangeNotifier {
       trashed,
     ], message: 'Déplacement vers la corbeille : $path');
     await _reload();
+    unawaited(sync());
+  }
+
+  /// Déplace plusieurs notes vers la corbeille (S05, S09), en un seul commit
+  /// dont le message ne contient que les noms de fichiers (D-29).
+  Future<void> moveAllToTrash(List<String> paths) => _trashAction(
+    paths,
+    _store.moveToTrash,
+    (names) => 'Déplacement vers la corbeille : $names',
+  );
+
+  /// Remet des notes de la corbeille à leur place d'origine (S16), en un seul
+  /// commit dont le message ne contient que les noms de fichiers (D-29).
+  Future<void> restore(List<String> paths) => _trashAction(
+    paths,
+    _store.restore,
+    (names) => 'Restauration depuis la corbeille : $names',
+  );
+
+  /// Supprime définitivement des notes de la corbeille (S16), en un seul
+  /// commit (D-29). Leurs images sous `.notium_img` partent dans le même
+  /// commit (§8.1), sauf celles qu'une autre note utilise encore.
+  Future<void> deleteForever(List<String> paths) async {
+    final texts = {
+      for (final note in trash)
+        if (paths.contains(note.path)) note.path: note.text,
+    };
+    await _trashAction(
+      paths,
+      _store.deleteFromTrash,
+      (names) => 'Suppression définitive : $names',
+      cleanup: (done) =>
+          _deleteUnusedImages([for (final path in done) ?texts[path]]),
+    );
+  }
+
+  /// Supprime les images de [texts] qu'aucune note restante, listée ou dans
+  /// la corbeille, ne référence. Rend leurs chemins, pour le commit.
+  Future<List<String>> _deleteUnusedImages(List<String> texts) async {
+    final candidates = {
+      for (final text in texts) ...NoteImages.referencedIn(text),
+    };
+    if (candidates.isEmpty) return const [];
+    for (final note in [...await _store.list(), ...await _store.listTrash()]) {
+      candidates.removeAll(NoteImages.referencedIn(note.text));
+    }
+    for (final image in candidates) {
+      await _store.discardImage(image);
+    }
+    return candidates.toList();
+  }
+
+  Future<void> _trashAction(
+    List<String> paths,
+    Future<String> Function(String path) action,
+    String Function(String names) message, {
+    Future<List<String>> Function(List<String> done)? cleanup,
+  }) async {
+    if (paths.isEmpty) return;
+    await _ready;
+    final touched = <String>[];
+    final done = <String>[];
+    try {
+      for (final path in paths) {
+        touched
+          ..add(await action(path))
+          ..add(path);
+        done.add(path);
+      }
+    } finally {
+      // Ce qui a déjà été fait est enregistré, même si une note échoue.
+      if (done.isNotEmpty) {
+        if (cleanup != null) touched.addAll(await cleanup(done));
+        await _git.commit(touched, message: message(done.join(', ')));
+        unawaited(log.info('corbeille', '${done.length} notes'));
+      }
+      await _reload();
+    }
+    unawaited(sync());
+  }
+
+  /// Crée le dossier [folder], en un commit (CA-S07-1).
+  Future<void> createFolder(String folder) => _folderAction(
+    () async => [await _store.createFolder(folder)],
+    () => 'Création du dossier : $folder',
+  );
+
+  /// Renomme le dossier [from] en [to], avec son contenu, en un commit
+  /// (CA-S07-1).
+  Future<void> renameFolder(String from, String to) => _folderAction(
+    () => _store.renameFolder(from, to),
+    () => 'Renommage du dossier : $from → $to',
+  );
+
+  /// Supprime des dossiers et leurs sous-dossiers en un seul commit (CA-S07-1,
+  /// D-29) : leurs notes partent dans la corbeille (CA-S07-2). Un dossier
+  /// déjà compris dans un autre de la liste n'est traité qu'une fois.
+  Future<void> deleteFolders(List<String> folders) {
+    final roots = [
+      for (final folder in folders)
+        if (!folders.any((other) => p.posix.isWithin(other, folder))) folder,
+    ];
+    return _folderAction(() async {
+      final touched = <String>[];
+      for (final folder in roots) {
+        touched.addAll(await _store.deleteFolder(folder));
+      }
+      return touched;
+    }, () => 'Suppression du dossier : ${roots.join(', ')}');
+  }
+
+  /// Déplace la note [path] dans [folder] ('' pour la racine), en un commit,
+  /// et rend son nouveau chemin (S03).
+  Future<String> moveNote(String path, String folder) async {
+    var moved = path;
+    await _folderAction(() async {
+      moved = await _store.moveNote(path, folder);
+      return moved == path ? const [] : [path, moved];
+    }, () => 'Déplacement : $path → $moved');
+    return moved;
+  }
+
+  Future<void> _folderAction(
+    Future<List<String>> Function() action,
+    String Function() message,
+  ) async {
+    await _ready;
+    try {
+      final touched = await action();
+      if (touched.isEmpty) return;
+      await _git.commit(touched, message: message());
+      unawaited(log.info('dossiers', '${touched.length} fichiers'));
+    } finally {
+      await _reload();
+    }
     unawaited(sync());
   }
 
@@ -141,11 +339,26 @@ class NotesController extends ChangeNotifier {
         SyncRemote(address: address, keys: await _loadOrCreateKeys()),
       );
       await _settings.setSyncRemote(address.url, hostKey: result.hostKey);
+      unawaited(log.info('reliage', result.outcome.name));
       await _finish(result);
     } catch (error) {
+      unawaited(log.error('reliage', error));
       _setSync(SyncStatus.failed, error);
       rethrow;
     }
+  }
+
+  /// Dissocie le service de synchronisation (S12) : les notes et l'historique
+  /// locaux restent intacts (CA-S12-3), et la synchronisation redevient « non
+  /// configurée ». La clé SSH est gardée, pour un nouveau reliage.
+  Future<void> disconnect() async {
+    await _ready;
+    _syncAgain = false;
+    await _git.removeRemote();
+    await _settings.clearSyncRemote();
+    _stopRetrying();
+    _setSync(SyncStatus.idle);
+    unawaited(log.info('dissociation'));
   }
 
   /// Synchronise, si un service distant est configuré. Un échec ne perd rien :
@@ -153,9 +366,20 @@ class NotesController extends ChangeNotifier {
   Future<void> sync() async {
     final address = SshAddress.tryParse(_settings.syncAddress ?? '');
     if (address == null) return;
-    if (syncStatus == SyncStatus.running) {
-      _syncAgain = true;
+    if (syncStatus == SyncStatus.running || _probing) {
+      if (!_probing) _syncAgain = true;
       return;
+    }
+    // Hors connexion, on vérifie d'abord sans rien changer à l'écran.
+    if (syncStatus == SyncStatus.offline) {
+      _probing = true;
+      try {
+        if (!await _reachability.canReach(address)) return;
+      } finally {
+        _probing = false;
+      }
+      _stopRetrying();
+      unawaited(log.info('connexion rétablie'));
     }
     do {
       _syncAgain = false;
@@ -164,22 +388,38 @@ class NotesController extends ChangeNotifier {
         await _ready;
         final keys = await _keys.load();
         if (keys == null) throw const GitFailure('SSH key not found');
-        await _finish(
-          await _git.sync(
-            SyncRemote(
-              address: address,
-              keys: keys,
-              knownHostKey: _settings.syncHostKey,
-            ),
+        final result = await _git.sync(
+          SyncRemote(
+            address: address,
+            keys: keys,
+            knownHostKey: _settings.syncHostKey,
           ),
         );
+        unawaited(log.info('synchronisation', result.outcome.name));
+        await _finish(result);
       } catch (error) {
-        _setSync(SyncStatus.failed, error);
+        if (await _reachability.canReach(address)) {
+          unawaited(log.error('synchronisation', error));
+          _setSync(SyncStatus.failed, error);
+        } else {
+          unawaited(log.info('hors connexion'));
+          _setSync(SyncStatus.offline, error);
+          _syncAgain = false;
+          _retry ??= Timer.periodic(offlineRetry, (_) => unawaited(sync()));
+        }
       }
     } while (_syncAgain);
   }
 
+  bool _probing = false;
+
+  void _stopRetrying() {
+    _retry?.cancel();
+    _retry = null;
+  }
+
   Future<void> _finish(SyncResult result) async {
+    _stopRetrying();
     await _reload();
     _setSync(
       result.outcome == SyncOutcome.conflict
@@ -201,6 +441,7 @@ class NotesController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopRetrying();
     super.dispose();
   }
 }

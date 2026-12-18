@@ -70,6 +70,11 @@ ThemeData buildNotiumTheme() {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: Colors.white),
     ),
+    // Libellés blancs aussi pour les boutons à contour (demande de Bertrand
+    // du 18/12/2026, écran de la synchronisation).
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+    ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: NotiumColors.accent,
       foregroundColor: Colors.white,

@@ -140,12 +140,107 @@
   "@trashEmpty": {
     "description": "Liste vide"
   },
+  "notesSelected": "{count, plural, =1{1 note sélectionnée} other{{count} notes sélectionnées}}",
+  "@notesSelected": {
+    "description": "Liste des notes (S05) : titre en mode sélection",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesDeleteSelected": "Supprimer",
+  "@notesDeleteSelected": {
+    "description": "Liste des notes (S05) : supprimer la sélection"
+  },
+  "notesDeleteConfirm": "{count, plural, =1{Supprimer cette note ?} other{Supprimer ces {count} notes ?}}",
+  "@notesDeleteConfirm": {
+    "description": "Liste des notes (S05) : titre de la confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesDeleteDetail": "Elles restent 30 jours dans la corbeille.",
+  "@notesDeleteDetail": {
+    "description": "Liste des notes (S05) : texte de la confirmation"
+  },
+  "notesMovedToTrash": "{count, plural, =1{Note déplacée dans la corbeille.} other{{count} notes déplacées dans la corbeille.}}",
+  "@notesMovedToTrash": {
+    "description": "Liste des notes (S05) : message après suppression",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notesDeleteFailed": "La suppression a échoué. Rien n'a été perdu.",
+  "@notesDeleteFailed": {
+    "description": "Liste des notes (S05) : échec de la suppression"
+  },
+  "trashRestore": "Restaurer",
+  "@trashRestore": {
+    "description": "Corbeille (S16) : action restaurer"
+  },
+  "trashDeleteForever": "Supprimer définitivement",
+  "@trashDeleteForever": {
+    "description": "Corbeille (S16) : action supprimer définitivement"
+  },
+  "trashDeleteForeverConfirm": "{count, plural, =1{Supprimer définitivement cette note ?} other{Supprimer définitivement ces {count} notes ?}}",
+  "@trashDeleteForeverConfirm": {
+    "description": "Corbeille (S16) : titre de la confirmation",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashDeleteForeverDetail": "Elle ne pourra plus être restaurée depuis la corbeille.",
+  "@trashDeleteForeverDetail": {
+    "description": "Corbeille (S16) : texte de la confirmation"
+  },
+  "trashSelected": "{count, plural, =1{1 note sélectionnée} other{{count} notes sélectionnées}}",
+  "@trashSelected": {
+    "description": "Corbeille (S16) : titre en mode sélection",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashRestored": "{count, plural, =1{Note restaurée.} other{{count} notes restaurées.}}",
+  "@trashRestored": {
+    "description": "Corbeille (S16) : message après restauration",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashDeleted": "{count, plural, =1{Note supprimée définitivement.} other{{count} notes supprimées définitivement.}}",
+  "@trashDeleted": {
+    "description": "Corbeille (S16) : message après suppression définitive",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trashActionFailed": "L'opération a échoué. Rien n'a été perdu.",
+  "@trashActionFailed": {
+    "description": "Corbeille (S16) : échec de restauration ou de suppression"
+  },
+  "trashCancelSelection": "Annuler la sélection",
+  "@trashCancelSelection": {
+    "description": "Corbeille (S16) : quitter le mode sélection"
+  },
+  "trashSelect": "Sélectionner",
+  "@trashSelect": {
+    "description": "Corbeille (S16) : case de sélection d'une note"
+  },
   "drawerSetupSync": "Configurer la sauvegarde et la synchronisation",
   "@drawerSetupSync": {
-    "description": "Menu latéral"
-  },
-  "drawerReportProblem": "Signaler un problème",
-  "@drawerReportProblem": {
     "description": "Menu latéral"
   },
   "settingsTitle": "Réglages",
@@ -319,5 +414,250 @@
   "checklistDeleteConfirmTitle": "Supprimer cette liste ?",
   "@checklistDeleteConfirmTitle": {
     "description": "Éditeur de liste (S04) : confirmation de suppression"
+  },
+  "editorImageCamera": "Prendre une photo",
+  "@editorImageCamera": {
+    "description": "Ajout d'image : appareil photo"
+  },
+  "editorImageGallery": "Choisir une image",
+  "@editorImageGallery": {
+    "description": "Ajout d'image : galerie ou fichier"
+  },
+  "editorImageFailed": "Impossible d'ajouter l'image.",
+  "@editorImageFailed": {
+    "description": "Échec de la copie de l'image"
+  },
+  "imageNotFound": "Image introuvable",
+  "@imageNotFound": {
+    "description": "Mode lecture : fichier image absent"
+  },
+  "foldersNew": "Nouveau dossier",
+  "@foldersNew": {
+    "description": "Dossiers (S07) : bouton + et titre du dialogue"
+  },
+  "foldersNewSubfolder": "Nouveau sous-dossier",
+  "@foldersNewSubfolder": {
+    "description": "Dossiers (S07) : menu d'un dossier"
+  },
+  "foldersRename": "Renommer",
+  "@foldersRename": {
+    "description": "Dossiers (S07) : menu d'un dossier"
+  },
+  "foldersDelete": "Supprimer",
+  "@foldersDelete": {
+    "description": "Dossiers (S07) : menu d'un dossier et sélection"
+  },
+  "foldersActions": "Actions du dossier",
+  "@foldersActions": {
+    "description": "Dossiers (S07) : infobulle du menu ⋮ d'un dossier"
+  },
+  "foldersExpand": "Déplier",
+  "@foldersExpand": {
+    "description": "Dossiers (S07) : afficher les sous-dossiers"
+  },
+  "foldersCollapse": "Replier",
+  "@foldersCollapse": {
+    "description": "Dossiers (S07) : masquer les sous-dossiers"
+  },
+  "foldersNameLabel": "Nom du dossier",
+  "@foldersNameLabel": {
+    "description": "Dossiers (S07) : champ du dialogue de nom"
+  },
+  "foldersNameInvalid": "Ce nom n'est pas possible : pas de point au début, ni de / \\ : * ? \" < > |.",
+  "@foldersNameInvalid": {
+    "description": "Dossiers (S07) : nom refusé"
+  },
+  "foldersNameTaken": "Un dossier porte déjà ce nom ici.",
+  "@foldersNameTaken": {
+    "description": "Dossiers (S07) : nom déjà pris"
+  },
+  "foldersCreate": "Créer",
+  "@foldersCreate": {
+    "description": "Dossiers (S07) : valider la création"
+  },
+  "foldersSelected": "{count, plural, =1{1 dossier sélectionné} other{{count} dossiers sélectionnés}}",
+  "@foldersSelected": {
+    "description": "Dossiers (S07) : titre en mode sélection",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foldersDeleteConfirm": "{count, plural, =1{Supprimer ce dossier ?} other{Supprimer ces {count} dossiers ?}}",
+  "@foldersDeleteConfirm": {
+    "description": "Dossiers (S07) : titre de la confirmation de suppression",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foldersDeleteDetail": "Leurs notes, sous-dossiers compris, partent dans la corbeille.",
+  "@foldersDeleteDetail": {
+    "description": "Dossiers (S07) : explication de la suppression (CA-S07-2)"
+  },
+  "foldersDeleted": "{count, plural, =1{Dossier supprimé. Ses notes sont dans la corbeille.} other{{count} dossiers supprimés. Leurs notes sont dans la corbeille.}}",
+  "@foldersDeleted": {
+    "description": "Dossiers (S07) : message après suppression",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foldersCreateFailed": "Impossible de créer le dossier.",
+  "@foldersCreateFailed": {
+    "description": "Dossiers (S07) : dialogue d'erreur"
+  },
+  "foldersRenameFailed": "Impossible de renommer le dossier.",
+  "@foldersRenameFailed": {
+    "description": "Dossiers (S07) : dialogue d'erreur"
+  },
+  "foldersDeleteFailed": "Impossible de supprimer le dossier.",
+  "@foldersDeleteFailed": {
+    "description": "Dossiers (S07) : dialogue d'erreur"
+  },
+  "folderNotesEmpty": "Aucune note dans ce dossier.",
+  "@folderNotesEmpty": {
+    "description": "Liste des notes d'un dossier (S05) : vide"
+  },
+  "foldersRoot": "Notes (racine)",
+  "@foldersRoot": {
+    "description": "Choix d'un dossier : la racine du dossier des notes"
+  },
+  "editorMoveTitle": "Déplacer vers",
+  "@editorMoveTitle": {
+    "description": "Éditeur (S03) : titre du choix du dossier"
+  },
+  "editorMoved": "Note déplacée dans « {folder} ».",
+  "@editorMoved": {
+    "description": "Éditeur (S03) : message après déplacement",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "editorMoveFailed": "Impossible de déplacer la note.",
+  "@editorMoveFailed": {
+    "description": "Éditeur (S03) : échec du déplacement"
+  },
+  "settingsSyncAddress": "Adresse : {address}",
+  "@settingsSyncAddress": {
+    "description": "Réglages (S11) : adresse SSH du service configuré",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAuthorHelp": "Utilisé seulement dans l'historique des notes. Laissez vide pour la valeur par défaut.",
+  "@settingsAuthorHelp": {
+    "description": "Réglages (S11) : aide du dialogue de l'auteur (CA-S11-2)"
+  },
+  "settingsAuthorEmailInvalid": "Cette adresse e-mail n'est pas valable.",
+  "@settingsAuthorEmailInvalid": {
+    "description": "Réglages (S11) : adresse e-mail refusée"
+  },
+  "settingsSave": "Enregistrer",
+  "@settingsSave": {
+    "description": "Réglages (S11) : valider un dialogue"
+  },
+  "syncSettingsAddress": "Adresse SSH",
+  "@syncSettingsAddress": {
+    "description": "Réglages de la synchronisation (S12) : libellé de l'adresse"
+  },
+  "syncSettingsHost": "Hébergeur",
+  "@syncSettingsHost": {
+    "description": "Réglages de la synchronisation (S12) : libellé de l'hôte"
+  },
+  "syncSettingsStatus": "État",
+  "@syncSettingsStatus": {
+    "description": "Réglages de la synchronisation (S12) : libellé de l'état"
+  },
+  "syncStatusIdle": "À jour",
+  "@syncStatusIdle": {
+    "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "syncStatusRunning": "Synchronisation en cours",
+  "@syncStatusRunning": {
+    "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "syncStatusFailed": "Échec de la dernière synchronisation",
+  "@syncStatusFailed": {
+    "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "syncStatusConflict": "Conflit : les deux versions sont conservées",
+  "@syncStatusConflict": {
+    "description": "Réglages de la synchronisation (S12) : état"
+  },
+  "syncSettingsPublicKey": "Clé publique",
+  "@syncSettingsPublicKey": {
+    "description": "Réglages de la synchronisation (S12) : libellé de la clé publique (CA-S12-1)"
+  },
+  "syncKeyCopied": "Clé copiée.",
+  "@syncKeyCopied": {
+    "description": "Réglages de la synchronisation (S12) : après copie"
+  },
+  "syncChangeAddress": "Changer d'adresse",
+  "@syncChangeAddress": {
+    "description": "Réglages de la synchronisation (S12) : rouvrir l'assistant"
+  },
+  "syncDisconnect": "Dissocier",
+  "@syncDisconnect": {
+    "description": "Réglages de la synchronisation (S12) : bouton"
+  },
+  "syncDisconnectTitle": "Dissocier le service de synchronisation ?",
+  "@syncDisconnectTitle": {
+    "description": "Réglages de la synchronisation (S12) : titre de la confirmation"
+  },
+  "syncDisconnectDetail": "Vos notes restent sur cet appareil, avec leur historique. Elles ne seront plus sauvegardées ni synchronisées tant qu'aucun service n'est relié. Rien n'est supprimé chez l'hébergeur.",
+  "@syncDisconnectDetail": {
+    "description": "Réglages de la synchronisation (S12) : explication (CA-S12-3)"
+  },
+  "syncDisconnected": "Synchronisation dissociée. Vos notes sont toujours là.",
+  "@syncDisconnected": {
+    "description": "Réglages de la synchronisation (S12) : après dissociation"
+  },
+  "syncDisconnectFailed": "Impossible de dissocier le service.",
+  "@syncDisconnectFailed": {
+    "description": "Réglages de la synchronisation (S12) : échec"
+  },
+  "logsTitle": "Journaux",
+  "@logsTitle": {
+    "description": "Journaux (S15) : titre"
+  },
+  "logsEmpty": "Aucune ligne de journal ce jour-là.",
+  "@logsEmpty": {
+    "description": "Journaux (S15) : jour vide"
+  },
+  "logsNone": "Le journal est vide.",
+  "@logsNone": {
+    "description": "Journaux (S15) : aucun fichier"
+  },
+  "logsCopy": "Copier",
+  "@logsCopy": {
+    "description": "Journaux (S15) : copier les lignes du jour"
+  },
+  "logsCopied": "Journal du jour copié.",
+  "@logsCopied": {
+    "description": "Journaux (S15) : après copie"
+  },
+  "logsDay": "Jour",
+  "@logsDay": {
+    "description": "Journaux (S15) : choix du jour"
+  },
+  "logsPrivacy": "Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.",
+  "@logsPrivacy": {
+    "description": "Journaux (S15) : rappel (D-20, CA-S15-1)"
+  },
+  "syncOffline": "Pas de connexion. La synchronisation reprendra d'elle-même.",
+  "@syncOffline": {
+    "description": "Liste des notes (S05) : infobulle de l'icône hors connexion"
+  },
+  "syncStatusOffline": "Pas de connexion",
+  "@syncStatusOffline": {
+    "description": "Réglages de la synchronisation (S12) : état"
   }
 }

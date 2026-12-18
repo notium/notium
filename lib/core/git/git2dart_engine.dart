@@ -12,10 +12,15 @@ import 'git_engine.dart';
 /// libgit2 calls block, so each operation runs in its own isolate. Operations
 /// are queued: two of them never touch the repository at the same time.
 class Git2dartEngine implements GitEngine {
-  Git2dartEngine(this.path, {this.author = const GitAuthor()});
+  /// [author] is read at each commit, so that a change in the settings
+  /// applies at once (CA-S11-2).
+  Git2dartEngine(this.path, {GitAuthor Function()? author})
+    : _author = author ?? (() => const GitAuthor());
 
   final String path;
-  final GitAuthor author;
+  final GitAuthor Function() _author;
+
+  GitAuthor get author => _author();
   Future<void> _last = Future.value();
 
   @override
@@ -34,6 +39,12 @@ class Git2dartEngine implements GitEngine {
   Future<SyncResult> sync(SyncRemote remote) {
     final path = this.path, author = this.author;
     return _run(() => _sync(path, author, remote));
+  }
+
+  @override
+  Future<void> removeRemote() {
+    final path = this.path;
+    return _run(() => _removeRemote(path));
   }
 
   Future<T> _run<T>(T Function() work) {
@@ -205,6 +216,17 @@ SyncResult _sync(String path, GitAuthor author, SyncRemote target) {
       throw const UnsupportedRemoteFormat();
     }
     rethrow;
+  } finally {
+    repo.free();
+  }
+}
+
+void _removeRemote(String path) {
+  final repo = Repository.open(path);
+  try {
+    if (repo.remotes.contains(_remoteName)) {
+      Remote.delete(repo: repo, name: _remoteName);
+    }
   } finally {
     repo.free();
   }

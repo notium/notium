@@ -1,0 +1,171 @@
+// Demandé par Bertrand le 18/12/2026 : l'icône de synchronisation de la liste
+// apparaît en fondu d'une seconde pendant la synchronisation, puis disparaît
+// entièrement en fondu d'une seconde une fois celle-ci finie, sauf en cas
+// d'erreur ; sans connexion, une icône dédiée à 50 %, non cliquable ; les
+// boutons de l'écran de synchronisation ont des libellés blancs.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:notium/app/notes_controller.dart';
+import 'package:notium/ui/screens/notes_list_screen.dart';
+import 'package:notium/ui/screens/sync_settings_screen.dart';
+
+import '../fakes.dart';
+import 'helpers.dart';
+
+final _button = find.byKey(const Key('notes-sync'));
+
+/// Opacité affichée en ce moment, fondu compris.
+double _opacity(WidgetTester tester) => tester
+    .widget<FadeTransition>(
+      find.descendant(
+        of: find.byKey(const Key('notes-sync-opacity')),
+        matching: find.byType(FadeTransition),
+      ),
+    )
+    .opacity
+    .value;
+
+/// Vrai si l'icône ne reçoit pas les touchers.
+bool _ignored(WidgetTester tester) => tester
+    .widget<IgnorePointer>(
+      find.ancestor(of: _button, matching: find.byType(IgnorePointer)).first,
+    )
+    .ignoring;
+
+Future<FakeNotesController> _pump(
+  WidgetTester tester, {
+  List<(String, String)> notes = const [],
+}) => pumpScreen(
+  tester,
+  const NotesListScreen(),
+  syncConfigured: true,
+  notes: notes,
+);
+
+void main() {
+  testWidgets('au repos, l\'icône est invisible et ne reçoit aucun toucher', (
+    tester,
+  ) async {
+    final notes = await _pump(tester);
+    expect(_opacity(tester), 0);
+    expect(_ignored(tester), isTrue);
+    await tester.tap(_button, warnIfMissed: false);
+    expect(notes.syncCalls, 0);
+  });
+
+  testWidgets('pendant la synchronisation, elle apparaît en fondu d\'une '
+      'seconde, puis disparaît entièrement en fondu d\'une seconde', (
+    tester,
+  ) async {
+    final notes = await _pump(tester);
+    expect(syncIconFade, const Duration(seconds: 1));
+
+    notes.setSyncStatus(SyncStatus.running);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 1);
+    expect(_ignored(tester), isFalse);
+    expect(find.byIcon(Icons.sync), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    notes.setSyncStatus(SyncStatus.idle);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(_opacity(tester), allOf(greaterThan(0), lessThan(1)));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(_opacity(tester), greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 0);
+    expect(_ignored(tester), isTrue);
+  });
+
+  for (final status in [SyncStatus.failed, SyncStatus.conflict]) {
+    testWidgets('en cas d\'erreur (${status.name}), l\'icône reste visible '
+        'et relance la synchronisation', (tester) async {
+      final notes = await _pump(tester);
+      notes.setSyncStatus(SyncStatus.running);
+      await tester.pumpAndSettle();
+      notes.setSyncStatus(status);
+      await tester.pumpAndSettle();
+      expect(_opacity(tester), 1);
+      expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+      await tester.tap(_button);
+      expect(notes.syncCalls, 1);
+    });
+  }
+
+  testWidgets('sans connexion : icône dédiée à 50 %, non cliquable, puis elle '
+      'disparaît au retour de la connexion', (tester) async {
+    final notes = await _pump(tester);
+    notes.setSyncStatus(SyncStatus.offline);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.cloud_off), findsOneWidget);
+    expect(_opacity(tester), 0.5);
+    final button = tester.widget<IconButton>(_button);
+    expect(button.onPressed, isNull);
+    expect(button.tooltip, fr.syncOffline);
+    // Pas de gris des boutons inactifs : seule l'opacité compte.
+    expect(
+      IconTheme.of(tester.element(find.byIcon(Icons.cloud_off))).color,
+      Colors.white,
+    );
+
+    notes.setSyncStatus(SyncStatus.running);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.cloud_off), findsNothing);
+    expect(find.byIcon(Icons.sync), findsOneWidget);
+    notes.setSyncStatus(SyncStatus.idle);
+    await tester.pumpAndSettle();
+    expect(_opacity(tester), 0);
+  });
+
+  testWidgets('S05 : tirer pour rafraîchir lance la synchronisation', (
+    tester,
+  ) async {
+    final notes = await _pump(tester, notes: const [('a.md', 'Note')]);
+    await tester.fling(
+      find.byKey(const ValueKey('note-card-a.md')),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(notes.syncCalls, 1);
+  });
+
+  testWidgets('tirer pour rafraîchir marche aussi sans note', (tester) async {
+    final notes = await _pump(tester);
+    await tester.fling(find.text(fr.notesEmpty), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(notes.syncCalls, 1);
+  });
+
+  testWidgets('sans synchronisation configurée, ni icône ni rafraîchissement', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const NotesListScreen());
+    expect(_button, findsNothing);
+    expect(find.byKey(const Key('notes-refresh')), findsNothing);
+  });
+
+  testWidgets('écran de la synchronisation : libellés des boutons en blanc', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const SyncSettingsScreen(), syncConfigured: true);
+    for (final key in ['sync-change-address', 'sync-disconnect']) {
+      final button = find.byKey(Key(key));
+      for (final label in [fr.syncChangeAddress, fr.syncDisconnect]) {
+        final text = find.descendant(of: button, matching: find.text(label));
+        if (text.evaluate().isEmpty) continue;
+        expect(
+          DefaultTextStyle.of(tester.element(text)).style.color,
+          Colors.white,
+          reason: key,
+        );
+      }
+      final icon = find.descendant(of: button, matching: find.byType(Icon));
+      expect(IconTheme.of(tester.element(icon)).color, Colors.white);
+    }
+  });
+}

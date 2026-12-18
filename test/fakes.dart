@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:notium/app/notes_controller.dart';
 import 'package:notium/app/settings/app_settings.dart';
 import 'package:notium/core/git/git_engine.dart';
+import 'package:notium/core/notes/note_images.dart';
 import 'package:notium/core/notes/note_store.dart';
 import 'package:notium/core/ssh/ssh_key.dart';
 import 'package:notium/core/ssh/ssh_key_store.dart';
@@ -10,7 +11,7 @@ import 'package:notium/core/ssh/ssh_key_store.dart';
 /// Contrôleur en mémoire pour les tests d'écran : ni fichier, ni Git.
 class FakeNotesController extends NotesController {
   FakeNotesController(
-    AppSettings settings, [
+    this.settings, [
     List<(String path, String text)> initial = const [],
   ]) : super(
          store: NoteStore(Directory('inutilisé')),
@@ -21,17 +22,74 @@ class FakeNotesController extends NotesController {
     notes = [for (final (path, text) in initial) _note(path, text)];
   }
 
+  final AppSettings settings;
+
+  /// Nombre d'appels à [disconnect].
+  int disconnects = 0;
+
+  @override
+  Future<void> disconnect() async {
+    disconnects++;
+    await settings.clearSyncRemote();
+    syncStatus = SyncStatus.idle;
+    notifyListeners();
+  }
+
+  /// Nombre de synchronisations demandées.
+  int syncCalls = 0;
+
+  @override
+  Future<void> sync() async => syncCalls++;
+
+  /// Simule un état de synchronisation, et prévient les écrans.
+  void setSyncStatus(SyncStatus status) {
+    syncStatus = status;
+    notifyListeners();
+  }
+
   static Note _note(String path, String text) =>
       Note(path: path, modified: DateTime(2026), text: text);
 
   /// Échec simulé des enregistrements.
   bool failing = false;
 
+  /// Images ajoutées, par chemin dans le dépôt, et images commitées.
+  final addedImages = <String>[];
+  final savedImages = <String>[];
+  final discardedImages = <String>[];
+
   @override
-  Future<String?> save(String text, {String? path}) async {
+  Future<String> addImage(File source) async {
+    final path = '.notium_img/2026/12/${source.uri.pathSegments.last}';
+    addedImages.add(path);
+    return path;
+  }
+
+  @override
+  Future<void> discardImages(List<String> images) async =>
+      discardedImages.addAll(images);
+
+  /// Racine du dépôt pour résoudre les images du mode lecture.
+  Directory? imageRoot;
+
+  @override
+  File? imageFile(String src, {String? notePath}) => imageRoot == null
+      ? null
+      : NoteImages.resolve(src, root: imageRoot!.path, notePath: notePath);
+
+  @override
+  Future<String?> save(
+    String text, {
+    String? path,
+    List<String> images = const [],
+    String? folder,
+  }) async {
     if (failing) throw const FileSystemException('plein');
     if (path == null && text.trim().isEmpty) return null;
-    final saved = path ?? 'note-${notes.length + 1}.md';
+    folder ??= settings.defaultFolder;
+    final name = 'note-${notes.length + 1}.md';
+    final saved = path ?? (folder.isEmpty ? name : '$folder/$name');
+    savedImages.addAll(images);
     notes = [
       _note(saved, text),
       for (final note in notes)
@@ -54,11 +112,102 @@ class FakeNotesController extends NotesController {
     ];
     notifyListeners();
   }
+
+  /// Opérations sur les dossiers, dans l'ordre (S07).
+  final folderActions = <String>[];
+
+  @override
+  Future<void> createFolder(String folder) async {
+    if (failing) throw const FileSystemException('existe');
+    folderActions.add('créer $folder');
+    folders = [...folders, folder]..sort(NoteStore.compareFolders);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> renameFolder(String from, String to) async {
+    if (failing) throw const FileSystemException('existe');
+    folderActions.add('renommer $from $to');
+    String moved(String path) => path == from || path.startsWith('$from/')
+        ? '$to${path.substring(from.length)}'
+        : path;
+    folders = [for (final f in folders) moved(f)]
+      ..sort(NoteStore.compareFolders);
+    notes = [for (final n in notes) _note(moved(n.path), n.text)];
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteFolders(List<String> deleted) async {
+    if (failing) throw const FileSystemException('refus');
+    folderActions.add('supprimer ${deleted.join(' ')}');
+    bool inside(String path) =>
+        deleted.any((folder) => path == folder || path.startsWith('$folder/'));
+    folders = [
+      for (final f in folders)
+        if (!inside(f)) f,
+    ];
+    trash = [
+      for (final n in notes)
+        if (inside(n.path)) n,
+      ...trash,
+    ];
+    notes = [
+      for (final n in notes)
+        if (!inside(n.path)) n,
+    ];
+    notifyListeners();
+  }
+
+  @override
+  Future<String> moveNote(String path, String folder) async {
+    if (failing) throw const FileSystemException('plein');
+    final name = path.split('/').last;
+    final moved = folder.isEmpty ? name : '$folder/$name';
+    folderActions.add('déplacer $path $moved');
+    notes = [for (final n in notes) n.path == path ? _note(moved, n.text) : n];
+    notifyListeners();
+    return moved;
+  }
+
+  @override
+  Future<void> moveAllToTrash(List<String> paths) async {
+    if (failing) throw const FileSystemException('plein');
+    for (final path in paths) {
+      await moveToTrash(path);
+    }
+  }
+
+  @override
+  Future<void> restore(List<String> paths) async {
+    if (failing) throw const FileSystemException('plein');
+    notes = [
+      for (final note in trash)
+        if (paths.contains(note.path)) _note(note.path, note.text),
+      ...notes,
+    ];
+    trash = [
+      for (final note in trash)
+        if (!paths.contains(note.path)) note,
+    ];
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteForever(List<String> paths) async {
+    if (failing) throw const FileSystemException('plein');
+    trash = [
+      for (final note in trash)
+        if (!paths.contains(note.path)) note,
+    ];
+    notifyListeners();
+  }
 }
 
 /// Retient les commits et rend les résultats de synchronisation prévus.
 class FakeGit implements GitEngine {
   final commits = <List<String>>[];
+  final messages = <String>[];
   final remotes = <SyncRemote>[];
   Object? failure;
   SyncResult result = const SyncResult(SyncOutcome.upToDate, hostKey: 'hote');
@@ -69,6 +218,7 @@ class FakeGit implements GitEngine {
   @override
   Future<bool> commit(List<String> paths, {required String message}) async {
     commits.add(paths);
+    messages.add(message);
     return true;
   }
 
@@ -78,6 +228,12 @@ class FakeGit implements GitEngine {
     if (failure case final failure?) throw failure;
     return result;
   }
+
+  /// Nombre d'appels à [removeRemote].
+  int removedRemotes = 0;
+
+  @override
+  Future<void> removeRemote() async => removedRemotes++;
 }
 
 class MemoryKeyStore implements SshKeyStore {

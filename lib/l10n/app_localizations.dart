@@ -305,17 +305,107 @@ abstract class AppLocalizations {
   /// **'La corbeille est vide.\nLes notes supprimées y restent 30 jours.'**
   String get trashEmpty;
 
+  /// Liste des notes (S05) : titre en mode sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 note sélectionnée} other{{count} notes sélectionnées}}'**
+  String notesSelected(int count);
+
+  /// Liste des notes (S05) : supprimer la sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get notesDeleteSelected;
+
+  /// Liste des notes (S05) : titre de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Supprimer cette note ?} other{Supprimer ces {count} notes ?}}'**
+  String notesDeleteConfirm(int count);
+
+  /// Liste des notes (S05) : texte de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'Elles restent 30 jours dans la corbeille.'**
+  String get notesDeleteDetail;
+
+  /// Liste des notes (S05) : message après suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Note déplacée dans la corbeille.} other{{count} notes déplacées dans la corbeille.}}'**
+  String notesMovedToTrash(int count);
+
+  /// Liste des notes (S05) : échec de la suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'La suppression a échoué. Rien n\'a été perdu.'**
+  String get notesDeleteFailed;
+
+  /// Corbeille (S16) : action restaurer
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer'**
+  String get trashRestore;
+
+  /// Corbeille (S16) : action supprimer définitivement
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer définitivement'**
+  String get trashDeleteForever;
+
+  /// Corbeille (S16) : titre de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Supprimer définitivement cette note ?} other{Supprimer définitivement ces {count} notes ?}}'**
+  String trashDeleteForeverConfirm(int count);
+
+  /// Corbeille (S16) : texte de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle ne pourra plus être restaurée depuis la corbeille.'**
+  String get trashDeleteForeverDetail;
+
+  /// Corbeille (S16) : titre en mode sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 note sélectionnée} other{{count} notes sélectionnées}}'**
+  String trashSelected(int count);
+
+  /// Corbeille (S16) : message après restauration
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Note restaurée.} other{{count} notes restaurées.}}'**
+  String trashRestored(int count);
+
+  /// Corbeille (S16) : message après suppression définitive
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Note supprimée définitivement.} other{{count} notes supprimées définitivement.}}'**
+  String trashDeleted(int count);
+
+  /// Corbeille (S16) : échec de restauration ou de suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'opération a échoué. Rien n\'a été perdu.'**
+  String get trashActionFailed;
+
+  /// Corbeille (S16) : quitter le mode sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler la sélection'**
+  String get trashCancelSelection;
+
+  /// Corbeille (S16) : case de sélection d'une note
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionner'**
+  String get trashSelect;
+
   /// Menu latéral
   ///
   /// In fr, this message translates to:
   /// **'Configurer la sauvegarde et la synchronisation'**
   String get drawerSetupSync;
-
-  /// Menu latéral
-  ///
-  /// In fr, this message translates to:
-  /// **'Signaler un problème'**
-  String get drawerReportProblem;
 
   /// Titre
   ///
@@ -562,6 +652,336 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Supprimer cette liste ?'**
   String get checklistDeleteConfirmTitle;
+
+  /// Ajout d'image : appareil photo
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre une photo'**
+  String get editorImageCamera;
+
+  /// Ajout d'image : galerie ou fichier
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une image'**
+  String get editorImageGallery;
+
+  /// Échec de la copie de l'image
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ajouter l\'image.'**
+  String get editorImageFailed;
+
+  /// Mode lecture : fichier image absent
+  ///
+  /// In fr, this message translates to:
+  /// **'Image introuvable'**
+  String get imageNotFound;
+
+  /// Dossiers (S07) : bouton + et titre du dialogue
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau dossier'**
+  String get foldersNew;
+
+  /// Dossiers (S07) : menu d'un dossier
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau sous-dossier'**
+  String get foldersNewSubfolder;
+
+  /// Dossiers (S07) : menu d'un dossier
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer'**
+  String get foldersRename;
+
+  /// Dossiers (S07) : menu d'un dossier et sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get foldersDelete;
+
+  /// Dossiers (S07) : infobulle du menu ⋮ d'un dossier
+  ///
+  /// In fr, this message translates to:
+  /// **'Actions du dossier'**
+  String get foldersActions;
+
+  /// Dossiers (S07) : afficher les sous-dossiers
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplier'**
+  String get foldersExpand;
+
+  /// Dossiers (S07) : masquer les sous-dossiers
+  ///
+  /// In fr, this message translates to:
+  /// **'Replier'**
+  String get foldersCollapse;
+
+  /// Dossiers (S07) : champ du dialogue de nom
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du dossier'**
+  String get foldersNameLabel;
+
+  /// Dossiers (S07) : nom refusé
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom n\'est pas possible : pas de point au début, ni de / \\ : * ? \" < > |.'**
+  String get foldersNameInvalid;
+
+  /// Dossiers (S07) : nom déjà pris
+  ///
+  /// In fr, this message translates to:
+  /// **'Un dossier porte déjà ce nom ici.'**
+  String get foldersNameTaken;
+
+  /// Dossiers (S07) : valider la création
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer'**
+  String get foldersCreate;
+
+  /// Dossiers (S07) : titre en mode sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 dossier sélectionné} other{{count} dossiers sélectionnés}}'**
+  String foldersSelected(int count);
+
+  /// Dossiers (S07) : titre de la confirmation de suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Supprimer ce dossier ?} other{Supprimer ces {count} dossiers ?}}'**
+  String foldersDeleteConfirm(int count);
+
+  /// Dossiers (S07) : explication de la suppression (CA-S07-2)
+  ///
+  /// In fr, this message translates to:
+  /// **'Leurs notes, sous-dossiers compris, partent dans la corbeille.'**
+  String get foldersDeleteDetail;
+
+  /// Dossiers (S07) : message après suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Dossier supprimé. Ses notes sont dans la corbeille.} other{{count} dossiers supprimés. Leurs notes sont dans la corbeille.}}'**
+  String foldersDeleted(int count);
+
+  /// Dossiers (S07) : dialogue d'erreur
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de créer le dossier.'**
+  String get foldersCreateFailed;
+
+  /// Dossiers (S07) : dialogue d'erreur
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de renommer le dossier.'**
+  String get foldersRenameFailed;
+
+  /// Dossiers (S07) : dialogue d'erreur
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de supprimer le dossier.'**
+  String get foldersDeleteFailed;
+
+  /// Liste des notes d'un dossier (S05) : vide
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune note dans ce dossier.'**
+  String get folderNotesEmpty;
+
+  /// Choix d'un dossier : la racine du dossier des notes
+  ///
+  /// In fr, this message translates to:
+  /// **'Notes (racine)'**
+  String get foldersRoot;
+
+  /// Éditeur (S03) : titre du choix du dossier
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplacer vers'**
+  String get editorMoveTitle;
+
+  /// Éditeur (S03) : message après déplacement
+  ///
+  /// In fr, this message translates to:
+  /// **'Note déplacée dans « {folder} ».'**
+  String editorMoved(String folder);
+
+  /// Éditeur (S03) : échec du déplacement
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de déplacer la note.'**
+  String get editorMoveFailed;
+
+  /// Réglages (S11) : adresse SSH du service configuré
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse : {address}'**
+  String settingsSyncAddress(String address);
+
+  /// Réglages (S11) : aide du dialogue de l'auteur (CA-S11-2)
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisé seulement dans l\'historique des notes. Laissez vide pour la valeur par défaut.'**
+  String get settingsAuthorHelp;
+
+  /// Réglages (S11) : adresse e-mail refusée
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette adresse e-mail n\'est pas valable.'**
+  String get settingsAuthorEmailInvalid;
+
+  /// Réglages (S11) : valider un dialogue
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get settingsSave;
+
+  /// Réglages de la synchronisation (S12) : libellé de l'adresse
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse SSH'**
+  String get syncSettingsAddress;
+
+  /// Réglages de la synchronisation (S12) : libellé de l'hôte
+  ///
+  /// In fr, this message translates to:
+  /// **'Hébergeur'**
+  String get syncSettingsHost;
+
+  /// Réglages de la synchronisation (S12) : libellé de l'état
+  ///
+  /// In fr, this message translates to:
+  /// **'État'**
+  String get syncSettingsStatus;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'À jour'**
+  String get syncStatusIdle;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation en cours'**
+  String get syncStatusRunning;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'Échec de la dernière synchronisation'**
+  String get syncStatusFailed;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'Conflit : les deux versions sont conservées'**
+  String get syncStatusConflict;
+
+  /// Réglages de la synchronisation (S12) : libellé de la clé publique (CA-S12-1)
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé publique'**
+  String get syncSettingsPublicKey;
+
+  /// Réglages de la synchronisation (S12) : après copie
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé copiée.'**
+  String get syncKeyCopied;
+
+  /// Réglages de la synchronisation (S12) : rouvrir l'assistant
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer d\'adresse'**
+  String get syncChangeAddress;
+
+  /// Réglages de la synchronisation (S12) : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Dissocier'**
+  String get syncDisconnect;
+
+  /// Réglages de la synchronisation (S12) : titre de la confirmation
+  ///
+  /// In fr, this message translates to:
+  /// **'Dissocier le service de synchronisation ?'**
+  String get syncDisconnectTitle;
+
+  /// Réglages de la synchronisation (S12) : explication (CA-S12-3)
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos notes restent sur cet appareil, avec leur historique. Elles ne seront plus sauvegardées ni synchronisées tant qu\'aucun service n\'est relié. Rien n\'est supprimé chez l\'hébergeur.'**
+  String get syncDisconnectDetail;
+
+  /// Réglages de la synchronisation (S12) : après dissociation
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation dissociée. Vos notes sont toujours là.'**
+  String get syncDisconnected;
+
+  /// Réglages de la synchronisation (S12) : échec
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de dissocier le service.'**
+  String get syncDisconnectFailed;
+
+  /// Journaux (S15) : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Journaux'**
+  String get logsTitle;
+
+  /// Journaux (S15) : jour vide
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune ligne de journal ce jour-là.'**
+  String get logsEmpty;
+
+  /// Journaux (S15) : aucun fichier
+  ///
+  /// In fr, this message translates to:
+  /// **'Le journal est vide.'**
+  String get logsNone;
+
+  /// Journaux (S15) : copier les lignes du jour
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier'**
+  String get logsCopy;
+
+  /// Journaux (S15) : après copie
+  ///
+  /// In fr, this message translates to:
+  /// **'Journal du jour copié.'**
+  String get logsCopied;
+
+  /// Journaux (S15) : choix du jour
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour'**
+  String get logsDay;
+
+  /// Journaux (S15) : rappel (D-20, CA-S15-1)
+  ///
+  /// In fr, this message translates to:
+  /// **'Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.'**
+  String get logsPrivacy;
+
+  /// Liste des notes (S05) : infobulle de l'icône hors connexion
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de connexion. La synchronisation reprendra d\'elle-même.'**
+  String get syncOffline;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de connexion'**
+  String get syncStatusOffline;
 }
 
 class _AppLocalizationsDelegate

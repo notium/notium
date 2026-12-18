@@ -1,0 +1,152 @@
+// Images des notes (spec §8.3), au format de notium-v1.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:notium/app/notes_controller.dart';
+import 'package:notium/app/settings/app_settings.dart';
+import 'package:notium/app/settings/preferences_store.dart';
+import 'package:notium/core/notes/note_images.dart';
+import 'package:notium/core/notes/note_store.dart';
+
+import '../fakes.dart';
+
+void main() {
+  late Directory temp;
+  late Directory root;
+  late NoteStore store;
+  late File photo;
+  final december = DateTime(2026, 12, 18);
+
+  setUp(() {
+    temp = Directory.systemTemp.createTempSync('notium_images');
+    root = Directory('${temp.path}/notes')..createSync();
+    store = NoteStore(root);
+    photo = File('${temp.path}/IMG_1234.jpg')
+      ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE1, 1, 2, 3, 0xFF, 0xD9]);
+  });
+  tearDown(() => temp.deleteSync(recursive: true));
+
+  test('format de notium-v1 : mot-clé et ligne Markdown', () {
+    expect(NoteImages.folder, '.notium_img');
+    expect(NoteImages.keyword, '{{notium_img}}');
+    expect(
+      NoteImages.keywordPath('.notium_img/2026/12/a.jpg'),
+      '{{notium_img}}/2026/12/a.jpg',
+    );
+    expect(
+      NoteImages.markdownLine('{{notium_img}}/2026/12/a.jpg'),
+      '![Image]({{notium_img}}/2026/12/a.jpg)\n',
+    );
+    expect(NoteImages.append('', 'L\n'), 'L\n');
+    expect(NoteImages.append('Texte', 'L\n'), 'Texte\nL\n');
+  });
+
+  test(
+    'CA-8.3-1 : copie sans transformation sous .notium_img/année/mois',
+    () async {
+      final path = await store.addImage(photo, now: DateTime(2026, 3, 5));
+      expect(path, '.notium_img/2026/3/IMG_1234.jpg');
+      expect(
+        File('${root.path}/$path').readAsBytesSync(),
+        photo.readAsBytesSync(),
+      );
+      expect(photo.existsSync(), isTrue, reason: 'l\'original reste en place');
+    },
+  );
+
+  test('CA-8.3-5 : même nom le même mois → nom_1, le premier intact', () async {
+    final first = await store.addImage(photo, now: december);
+    final firstBytes = File('${root.path}/$first').readAsBytesSync();
+    photo.writeAsBytesSync([9, 9, 9]);
+    final second = await store.addImage(photo, now: december);
+    final third = await store.addImage(photo, now: december);
+    expect(first, '.notium_img/2026/12/IMG_1234.jpg');
+    expect(second, '.notium_img/2026/12/IMG_1234_1.jpg');
+    expect(third, '.notium_img/2026/12/IMG_1234_2.jpg');
+    expect(File('${root.path}/$first').readAsBytesSync(), firstBytes);
+  });
+
+  group('CA-8.3-2 : résolution, quel que soit le dossier de la note', () {
+    String? resolve(String src, [String? note]) =>
+        NoteImages.resolve(src, root: root.path, notePath: note)?.path;
+
+    test('avec le mot-clé : depuis la racine', () {
+      final expected = '${root.path}/.notium_img/2026/12/a.jpg';
+      expect(resolve('{{notium_img}}/2026/12/a.jpg', 'a.md'), expected);
+      expect(resolve('{{notium_img}}/2026/12/a.jpg', 'x/y/b.md'), expected);
+      expect(
+        resolve('%7B%7Bnotium_img%7D%7D/2026/12/a.jpg', 'x/b.md'),
+        expected,
+        reason: 'adresse encodée par l\'analyseur Markdown',
+      );
+    });
+
+    test('sans le mot-clé : relatif au dossier de la note', () {
+      expect(resolve('img/a.png', 'x/b.md'), '${root.path}/x/img/a.png');
+      expect(resolve('a.png', 'b.md'), '${root.path}/a.png');
+    });
+
+    test('ni adresse web, ni sortie du dépôt', () {
+      expect(resolve('https://example.org/a.png', 'b.md'), isNull);
+      expect(resolve('file:///etc/passwd', 'b.md'), isNull);
+      expect(resolve('../../a.png', 'x/b.md'), isNull);
+      expect(resolve('{{notium_img}}/../../a.png', 'b.md'), isNull);
+    });
+  });
+
+  test('images référencées par une note (pour la purge)', () {
+    expect(
+      NoteImages.referencedIn(
+        'Texte\n![Image]({{notium_img}}/2026/12/a.jpg)\n'
+        '![x](autre.png) ![Image]({{notium_img}}/2026/3/b_1.png)',
+      ),
+      {'.notium_img/2026/12/a.jpg', '.notium_img/2026/3/b_1.png'},
+    );
+  });
+
+  group('NotesController', () {
+    late FakeGit git;
+    late NotesController notes;
+
+    setUp(() async {
+      git = FakeGit();
+      notes = NotesController(
+        store: store,
+        git: git,
+        keys: MemoryKeyStore(),
+        settings: await AppSettings.load(MemoryPreferencesStore()),
+      );
+      await notes.start();
+    });
+
+    test('la note et son image entrent dans le même commit', () async {
+      final image = await notes.addImage(photo);
+      final line = NoteImages.markdownLine(NoteImages.keywordPath(image));
+      final path = (await notes.save('Photo\n$line', images: [image]))!;
+      expect(git.commits, [
+        [path, image],
+      ]);
+      expect(File('${root.path}/$image').existsSync(), isTrue);
+    });
+
+    test('une image abandonnée est retirée', () async {
+      final image = await notes.addImage(photo);
+      await notes.discardImages([image]);
+      expect(File('${root.path}/$image').existsSync(), isFalse);
+      expect(git.commits, isEmpty);
+    });
+
+    test(
+      'l\'image se retrouve depuis une note rangée dans un dossier',
+      () async {
+        final image = await notes.addImage(photo);
+        expect(
+          notes
+              .imageFile(NoteImages.keywordPath(image), notePath: 'a/b/c.md')!
+              .existsSync(),
+          isTrue,
+        );
+      },
+    );
+  });
+}
