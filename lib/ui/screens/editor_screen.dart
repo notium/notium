@@ -10,6 +10,7 @@ import '../../core/notes/front_matter.dart';
 import '../../core/notes/note_images.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/coming_soon.dart';
+import '../widgets/folder_dialogs.dart';
 import '../widgets/note_markdown.dart';
 import 'editor_bars_controller.dart';
 
@@ -36,10 +37,14 @@ class EditorScreen extends StatefulWidget {
     this.path,
     this.initialText = '',
     this.imagePicking = const DeviceImagePicking(),
+    this.folder = '',
   });
 
   /// Chemin de la note ouverte, ou null pour une nouvelle note.
   final String? path;
+
+  /// Dossier où créer une nouvelle note ('' pour la racine).
+  final String folder;
   final String initialText;
 
   /// Choix des images à ajouter (§8.3).
@@ -59,6 +64,7 @@ class _EditorScreenState extends State<EditorScreen> {
   bool _reading = false;
 
   late String? _path = widget.path;
+  late String _folder = widget.folder;
   late String _savedText = _front.body;
 
   /// Images copiées dans `.notium_img` depuis le dernier enregistrement :
@@ -103,6 +109,39 @@ class _EditorScreenState extends State<EditorScreen> {
     return result;
   }
 
+  /// Déplace la note vers un autre dossier (S03). Une note pas encore
+  /// enregistrée sera créée dans le dossier choisi.
+  Future<void> _moveNote() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final notes = NotesScope.read(context);
+    final current = switch (_path) {
+      final path? => folderParent(path),
+      null => _folder,
+    };
+    final target = await pickFolder(context, current: current);
+    if (target == null || target == current || !mounted) return;
+    try {
+      await _saving;
+      if (_path case final path?) {
+        _path = await notes.moveNote(path, target);
+      } else {
+        _folder = target;
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.editorMoved(
+              target.isEmpty ? l10n.foldersRoot : folderName(target),
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.editorMoveFailed)));
+    }
+  }
+
   Future<bool> _saveNow() async {
     if (!mounted || !_modified) return true;
     final text = _text.text;
@@ -110,8 +149,12 @@ class _EditorScreenState extends State<EditorScreen> {
     final failed = AppLocalizations.of(context).editorSaveFailed;
     try {
       final images = List.of(_pendingImages);
-      _path = await NotesScope.read(context)
-          .save(_front.header + text, path: _path, images: images);
+      _path = await NotesScope.read(context).save(
+        _front.header + text,
+        path: _path,
+        images: images,
+        folder: _folder,
+      );
       _savedText = _path == null ? '' : text;
       if (_path != null) _pendingImages.removeWhere(images.contains);
       if (mounted) setState(() {});
@@ -339,9 +382,10 @@ class _EditorScreenState extends State<EditorScreen> {
             onPressed: _addImage,
           ),
         IconButton(
+          key: const Key('editor-move'),
           tooltip: l10n.editorMoveNote,
           icon: const Icon(Icons.drive_file_move_outlined),
-          onPressed: () => showComingSoon(context),
+          onPressed: _moveNote,
         ),
         const Spacer(),
         PopupMenuButton<void>(

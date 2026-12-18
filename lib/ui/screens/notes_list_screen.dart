@@ -10,6 +10,7 @@ import '../../core/notes/tags.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/folder_dialogs.dart';
 import 'checklist_editor_screen.dart';
 import 'editor_screen.dart';
 
@@ -24,12 +25,17 @@ int notesGridColumns(double width) => switch (width) {
 /// Liste des notes en grille (S05). La recherche parcourt toutes les notes en
 /// mémoire (D-44) ; l'index local (D-39) la remplacera.
 ///
-/// Avec [tag], seules les notes qui portent ce tag sont listées (S09).
+/// Avec [tag], seules les notes qui portent ce tag sont listées (S09). Avec
+/// [folder], seules les notes de ce dossier, sans ses sous-dossiers, et les
+/// nouvelles notes y sont créées (S07).
 class NotesListScreen extends StatefulWidget {
-  const NotesListScreen({super.key, this.tag});
+  const NotesListScreen({super.key, this.tag, this.folder});
 
   /// Tag à filtrer, sans `#`, en minuscules.
   final String? tag;
+
+  /// Dossier affiché, en chemin relatif ('' pour la racine).
+  final String? folder;
 
   @override
   State<NotesListScreen> createState() => _NotesListScreenState();
@@ -101,9 +107,11 @@ class _NotesListScreenState extends State<NotesListScreen> {
     final controller = NotesScope.of(context);
     final query = _query.text.toLowerCase();
     final tag = widget.tag;
+    final folder = widget.folder;
     final notes = [
       for (final note in controller.notes)
         if ((tag == null || noteTags(note.text).contains(tag)) &&
+            (folder == null || folderParent(note.path) == folder) &&
             (note.text.toLowerCase().contains(query) ||
                 note.path.toLowerCase().contains(query)))
           note,
@@ -145,7 +153,13 @@ class _NotesListScreenState extends State<NotesListScreen> {
                           hintText: l10n.searchHint,
                         ),
                       )
-                    : Text(tag == null ? l10n.notesTitle : '#$tag'),
+                    : Text(switch ((tag, folder)) {
+                        (final tag?, _) => '#$tag',
+                        (_, final folder?) when folder.isNotEmpty => folderName(
+                          folder,
+                        ),
+                        _ => l10n.notesTitle,
+                      }),
                 actions: [
                   // Visible seulement avec un service distant configuré (CA-S05-2).
                   if (controller.syncConfigured)
@@ -177,11 +191,17 @@ class _NotesListScreenState extends State<NotesListScreen> {
                 ],
               ),
         // Liste filtrée par tag : flèche de retour vers les tags, sans menu.
-        drawer: tag == null && !_selecting ? const AppDrawer() : null,
+        drawer: tag == null && folder == null && !_selecting
+            ? const AppDrawer()
+            : null,
         body: notes.isEmpty
             ? EmptyState(
                 icon: Icons.edit_note,
-                message: query.isEmpty ? l10n.notesEmpty : l10n.searchNoResult,
+                message: query.isNotEmpty
+                    ? l10n.searchNoResult
+                    : folder != null
+                    ? l10n.folderNotesEmpty
+                    : l10n.notesEmpty,
               )
             : LayoutBuilder(
                 builder: (context, constraints) => GridView.builder(
@@ -207,8 +227,13 @@ class _NotesListScreenState extends State<NotesListScreen> {
             : FloatingActionButton(
                 key: const Key('notes-new'),
                 tooltip: l10n.notesNew,
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(Routes.newNote),
+                onPressed: () => folder == null
+                    ? Navigator.of(context).pushNamed(Routes.newNote)
+                    : Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => EditorScreen(folder: folder),
+                        ),
+                      ),
                 child: const Icon(Icons.add),
               ),
         floatingActionButtonLocation: FloatingActionButtonLocation.endContained,
@@ -221,8 +246,14 @@ class _NotesListScreenState extends State<NotesListScreen> {
                       key: const Key('notes-new-checklist'),
                       tooltip: l10n.notesNewChecklist,
                       icon: const Icon(Icons.checklist),
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(Routes.newChecklist),
+                      onPressed: () => folder == null
+                          ? Navigator.of(context).pushNamed(Routes.newChecklist)
+                          : Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ChecklistEditorScreen(folder: folder),
+                              ),
+                            ),
                     ),
                   ],
                 ),

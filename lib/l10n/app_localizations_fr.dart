@@ -382,4 +382,101 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get imageNotFound => 'Image introuvable';
+
+  @override
+  String get foldersNew => 'Nouveau dossier';
+
+  @override
+  String get foldersNewSubfolder => 'Nouveau sous-dossier';
+
+  @override
+  String get foldersRename => 'Renommer';
+
+  @override
+  String get foldersDelete => 'Supprimer';
+
+  @override
+  String get foldersActions => 'Actions du dossier';
+
+  @override
+  String get foldersExpand => 'Déplier';
+
+  @override
+  String get foldersCollapse => 'Replier';
+
+  @override
+  String get foldersNameLabel => 'Nom du dossier';
+
+  @override
+  String get foldersNameInvalid =>
+      'Ce nom n\'est pas possible : pas de point au début, ni de / \\ : * ? \" < > |.';
+
+  @override
+  String get foldersNameTaken => 'Un dossier porte déjà ce nom ici.';
+
+  @override
+  String get foldersCreate => 'Créer';
+
+  @override
+  String foldersSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dossiers sélectionnés',
+      one: '1 dossier sélectionné',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foldersDeleteConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Supprimer ces $count dossiers ?',
+      one: 'Supprimer ce dossier ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersDeleteDetail =>
+      'Leurs notes, sous-dossiers compris, partent dans la corbeille.';
+
+  @override
+  String foldersDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dossiers supprimés. Leurs notes sont dans la corbeille.',
+      one: 'Dossier supprimé. Ses notes sont dans la corbeille.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersCreateFailed => 'Impossible de créer le dossier.';
+
+  @override
+  String get foldersRenameFailed => 'Impossible de renommer le dossier.';
+
+  @override
+  String get foldersDeleteFailed => 'Impossible de supprimer le dossier.';
+
+  @override
+  String get folderNotesEmpty => 'Aucune note dans ce dossier.';
+
+  @override
+  String get foldersRoot => 'Notes (racine)';
+
+  @override
+  String get editorMoveTitle => 'Déplacer vers';
+
+  @override
+  String editorMoved(String folder) {
+    return 'Note déplacée dans « $folder ».';
+  }
+
+  @override
+  String get editorMoveFailed => 'Impossible de déplacer la note.';
 }

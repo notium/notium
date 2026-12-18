@@ -676,6 +676,144 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Image introuvable'**
   String get imageNotFound;
+
+  /// Dossiers (S07) : bouton + et titre du dialogue
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau dossier'**
+  String get foldersNew;
+
+  /// Dossiers (S07) : menu d'un dossier
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau sous-dossier'**
+  String get foldersNewSubfolder;
+
+  /// Dossiers (S07) : menu d'un dossier
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer'**
+  String get foldersRename;
+
+  /// Dossiers (S07) : menu d'un dossier et sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get foldersDelete;
+
+  /// Dossiers (S07) : infobulle du menu ⋮ d'un dossier
+  ///
+  /// In fr, this message translates to:
+  /// **'Actions du dossier'**
+  String get foldersActions;
+
+  /// Dossiers (S07) : afficher les sous-dossiers
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplier'**
+  String get foldersExpand;
+
+  /// Dossiers (S07) : masquer les sous-dossiers
+  ///
+  /// In fr, this message translates to:
+  /// **'Replier'**
+  String get foldersCollapse;
+
+  /// Dossiers (S07) : champ du dialogue de nom
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du dossier'**
+  String get foldersNameLabel;
+
+  /// Dossiers (S07) : nom refusé
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom n\'est pas possible : pas de point au début, ni de / \\ : * ? \" < > |.'**
+  String get foldersNameInvalid;
+
+  /// Dossiers (S07) : nom déjà pris
+  ///
+  /// In fr, this message translates to:
+  /// **'Un dossier porte déjà ce nom ici.'**
+  String get foldersNameTaken;
+
+  /// Dossiers (S07) : valider la création
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer'**
+  String get foldersCreate;
+
+  /// Dossiers (S07) : titre en mode sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 dossier sélectionné} other{{count} dossiers sélectionnés}}'**
+  String foldersSelected(int count);
+
+  /// Dossiers (S07) : titre de la confirmation de suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Supprimer ce dossier ?} other{Supprimer ces {count} dossiers ?}}'**
+  String foldersDeleteConfirm(int count);
+
+  /// Dossiers (S07) : explication de la suppression (CA-S07-2)
+  ///
+  /// In fr, this message translates to:
+  /// **'Leurs notes, sous-dossiers compris, partent dans la corbeille.'**
+  String get foldersDeleteDetail;
+
+  /// Dossiers (S07) : message après suppression
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Dossier supprimé. Ses notes sont dans la corbeille.} other{{count} dossiers supprimés. Leurs notes sont dans la corbeille.}}'**
+  String foldersDeleted(int count);
+
+  /// Dossiers (S07) : dialogue d'erreur
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de créer le dossier.'**
+  String get foldersCreateFailed;
+
+  /// Dossiers (S07) : dialogue d'erreur
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de renommer le dossier.'**
+  String get foldersRenameFailed;
+
+  /// Dossiers (S07) : dialogue d'erreur
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de supprimer le dossier.'**
+  String get foldersDeleteFailed;
+
+  /// Liste des notes d'un dossier (S05) : vide
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune note dans ce dossier.'**
+  String get folderNotesEmpty;
+
+  /// Choix d'un dossier : la racine du dossier des notes
+  ///
+  /// In fr, this message translates to:
+  /// **'Notes (racine)'**
+  String get foldersRoot;
+
+  /// Éditeur (S03) : titre du choix du dossier
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplacer vers'**
+  String get editorMoveTitle;
+
+  /// Éditeur (S03) : message après déplacement
+  ///
+  /// In fr, this message translates to:
+  /// **'Note déplacée dans « {folder} ».'**
+  String editorMoved(String folder);
+
+  /// Éditeur (S03) : échec du déplacement
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de déplacer la note.'**
+  String get editorMoveFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../core/git/git_engine.dart';
 import '../core/notes/note_images.dart';
@@ -39,6 +40,9 @@ class NotesController extends ChangeNotifier {
 
   /// Notes de la corbeille, la plus récemment supprimée en premier (S16).
   List<Note> trash = const [];
+
+  /// Dossiers de notes, dans l'ordre de l'arbre (S07).
+  List<String> folders = const [];
 
   /// Tags des notes (hors corbeille), avec leur nombre de notes, triés par
   /// nom (S09). Prototype : calculé en mémoire ; l'index local (D-39) le
@@ -89,11 +93,13 @@ class NotesController extends ChangeNotifier {
   Future<void> _reload() async {
     notes = await _store.list();
     trash = await _store.listTrash();
+    folders = await _store.listFolders();
     _notify();
   }
 
-  /// Enregistre une note et rend son chemin ; crée la note si [path] est nul.
-  /// Rend null si une nouvelle note est vide (CA-S03-7).
+  /// Enregistre une note et rend son chemin ; crée la note si [path] est nul,
+  /// dans [folder] ('' pour la racine). Rend null si une nouvelle note est
+  /// vide (CA-S03-7).
   ///
   /// Les [images] ajoutées depuis le dernier enregistrement (chemins rendus
   /// par [addImage]) entrent dans le même commit que la note (§8.3).
@@ -101,8 +107,9 @@ class NotesController extends ChangeNotifier {
     String text, {
     String? path,
     List<String> images = const [],
+    String folder = '',
   }) async {
-    final saved = path ?? await _store.create(text);
+    final saved = path ?? await _store.create(text, folder: folder);
     if (saved == null) return null;
     if (path != null) await _store.update(path, text);
     await _ready;
@@ -218,6 +225,62 @@ class NotesController extends ChangeNotifier {
         if (cleanup != null) touched.addAll(await cleanup(done));
         await _git.commit(touched, message: message(done.join(', ')));
       }
+      await _reload();
+    }
+    unawaited(sync());
+  }
+
+  /// Crée le dossier [folder], en un commit (CA-S07-1).
+  Future<void> createFolder(String folder) => _folderAction(
+    () async => [await _store.createFolder(folder)],
+    () => 'Création du dossier : $folder',
+  );
+
+  /// Renomme le dossier [from] en [to], avec son contenu, en un commit
+  /// (CA-S07-1).
+  Future<void> renameFolder(String from, String to) => _folderAction(
+    () => _store.renameFolder(from, to),
+    () => 'Renommage du dossier : $from → $to',
+  );
+
+  /// Supprime des dossiers et leurs sous-dossiers en un seul commit (CA-S07-1,
+  /// D-29) : leurs notes partent dans la corbeille (CA-S07-2). Un dossier
+  /// déjà compris dans un autre de la liste n'est traité qu'une fois.
+  Future<void> deleteFolders(List<String> folders) {
+    final roots = [
+      for (final folder in folders)
+        if (!folders.any((other) => p.posix.isWithin(other, folder))) folder,
+    ];
+    return _folderAction(() async {
+      final touched = <String>[];
+      for (final folder in roots) {
+        touched.addAll(await _store.deleteFolder(folder));
+      }
+      return touched;
+    }, () => 'Suppression du dossier : ${roots.join(', ')}');
+  }
+
+  /// Déplace la note [path] dans [folder] ('' pour la racine), en un commit,
+  /// et rend son nouveau chemin (S03).
+  Future<String> moveNote(String path, String folder) async {
+    var moved = path;
+    await _folderAction(() async {
+      moved = await _store.moveNote(path, folder);
+      return moved == path ? const [] : [path, moved];
+    }, () => 'Déplacement : $path → $moved');
+    return moved;
+  }
+
+  Future<void> _folderAction(
+    Future<List<String>> Function() action,
+    String Function() message,
+  ) async {
+    await _ready;
+    try {
+      final touched = await action();
+      if (touched.isEmpty) return;
+      await _git.commit(touched, message: message());
+    } finally {
       await _reload();
     }
     unawaited(sync());

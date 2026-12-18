@@ -57,10 +57,12 @@ class FakeNotesController extends NotesController {
     String text, {
     String? path,
     List<String> images = const [],
+    String folder = '',
   }) async {
     if (failing) throw const FileSystemException('plein');
     if (path == null && text.trim().isEmpty) return null;
-    final saved = path ?? 'note-${notes.length + 1}.md';
+    final name = 'note-${notes.length + 1}.md';
+    final saved = path ?? (folder.isEmpty ? name : '$folder/$name');
     savedImages.addAll(images);
     notes = [
       _note(saved, text),
@@ -83,6 +85,63 @@ class FakeNotesController extends NotesController {
         if (note.path != path) note,
     ];
     notifyListeners();
+  }
+
+  /// Opérations sur les dossiers, dans l'ordre (S07).
+  final folderActions = <String>[];
+
+  @override
+  Future<void> createFolder(String folder) async {
+    if (failing) throw const FileSystemException('existe');
+    folderActions.add('créer $folder');
+    folders = [...folders, folder]..sort(NoteStore.compareFolders);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> renameFolder(String from, String to) async {
+    if (failing) throw const FileSystemException('existe');
+    folderActions.add('renommer $from $to');
+    String moved(String path) => path == from || path.startsWith('$from/')
+        ? '$to${path.substring(from.length)}'
+        : path;
+    folders = [for (final f in folders) moved(f)]
+      ..sort(NoteStore.compareFolders);
+    notes = [for (final n in notes) _note(moved(n.path), n.text)];
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteFolders(List<String> deleted) async {
+    if (failing) throw const FileSystemException('refus');
+    folderActions.add('supprimer ${deleted.join(' ')}');
+    bool inside(String path) =>
+        deleted.any((folder) => path == folder || path.startsWith('$folder/'));
+    folders = [
+      for (final f in folders)
+        if (!inside(f)) f,
+    ];
+    trash = [
+      for (final n in notes)
+        if (inside(n.path)) n,
+      ...trash,
+    ];
+    notes = [
+      for (final n in notes)
+        if (!inside(n.path)) n,
+    ];
+    notifyListeners();
+  }
+
+  @override
+  Future<String> moveNote(String path, String folder) async {
+    if (failing) throw const FileSystemException('plein');
+    final name = path.split('/').last;
+    final moved = folder.isEmpty ? name : '$folder/$name';
+    folderActions.add('déplacer $path $moved');
+    notes = [for (final n in notes) n.path == path ? _note(moved, n.text) : n];
+    notifyListeners();
+    return moved;
   }
 
   @override

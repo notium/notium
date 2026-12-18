@@ -377,4 +377,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageNotFound => 'Image not found';
+
+  @override
+  String get foldersNew => 'New folder';
+
+  @override
+  String get foldersNewSubfolder => 'New subfolder';
+
+  @override
+  String get foldersRename => 'Rename';
+
+  @override
+  String get foldersDelete => 'Delete';
+
+  @override
+  String get foldersActions => 'Folder actions';
+
+  @override
+  String get foldersExpand => 'Expand';
+
+  @override
+  String get foldersCollapse => 'Collapse';
+
+  @override
+  String get foldersNameLabel => 'Folder name';
+
+  @override
+  String get foldersNameInvalid =>
+      'This name is not allowed: no leading dot, and none of / \\ : * ? \" < > |.';
+
+  @override
+  String get foldersNameTaken => 'A folder with this name already exists here.';
+
+  @override
+  String get foldersCreate => 'Create';
+
+  @override
+  String foldersSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders selected',
+      one: '1 folder selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foldersDeleteConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete these $count folders?',
+      one: 'Delete this folder?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersDeleteDetail =>
+      'Their notes, subfolders included, go to the trash.';
+
+  @override
+  String foldersDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders deleted. Their notes are in the trash.',
+      one: 'Folder deleted. Its notes are in the trash.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get foldersCreateFailed => 'Could not create the folder.';
+
+  @override
+  String get foldersRenameFailed => 'Could not rename the folder.';
+
+  @override
+  String get foldersDeleteFailed => 'Could not delete the folder.';
+
+  @override
+  String get folderNotesEmpty => 'No notes in this folder.';
+
+  @override
+  String get foldersRoot => 'Notes (root)';
+
+  @override
+  String get editorMoveTitle => 'Move to';
+
+  @override
+  String editorMoved(String folder) {
+    return 'Note moved to “$folder”.';
+  }
+
+  @override
+  String get editorMoveFailed => 'Could not move the note.';
 }

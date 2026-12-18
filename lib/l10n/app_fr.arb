@@ -430,5 +430,117 @@
   "imageNotFound": "Image introuvable",
   "@imageNotFound": {
     "description": "Mode lecture : fichier image absent"
+  },
+  "foldersNew": "Nouveau dossier",
+  "@foldersNew": {
+    "description": "Dossiers (S07) : bouton + et titre du dialogue"
+  },
+  "foldersNewSubfolder": "Nouveau sous-dossier",
+  "@foldersNewSubfolder": {
+    "description": "Dossiers (S07) : menu d'un dossier"
+  },
+  "foldersRename": "Renommer",
+  "@foldersRename": {
+    "description": "Dossiers (S07) : menu d'un dossier"
+  },
+  "foldersDelete": "Supprimer",
+  "@foldersDelete": {
+    "description": "Dossiers (S07) : menu d'un dossier et sélection"
+  },
+  "foldersActions": "Actions du dossier",
+  "@foldersActions": {
+    "description": "Dossiers (S07) : infobulle du menu ⋮ d'un dossier"
+  },
+  "foldersExpand": "Déplier",
+  "@foldersExpand": {
+    "description": "Dossiers (S07) : afficher les sous-dossiers"
+  },
+  "foldersCollapse": "Replier",
+  "@foldersCollapse": {
+    "description": "Dossiers (S07) : masquer les sous-dossiers"
+  },
+  "foldersNameLabel": "Nom du dossier",
+  "@foldersNameLabel": {
+    "description": "Dossiers (S07) : champ du dialogue de nom"
+  },
+  "foldersNameInvalid": "Ce nom n'est pas possible : pas de point au début, ni de / \\ : * ? \" < > |.",
+  "@foldersNameInvalid": {
+    "description": "Dossiers (S07) : nom refusé"
+  },
+  "foldersNameTaken": "Un dossier porte déjà ce nom ici.",
+  "@foldersNameTaken": {
+    "description": "Dossiers (S07) : nom déjà pris"
+  },
+  "foldersCreate": "Créer",
+  "@foldersCreate": {
+    "description": "Dossiers (S07) : valider la création"
+  },
+  "foldersSelected": "{count, plural, =1{1 dossier sélectionné} other{{count} dossiers sélectionnés}}",
+  "@foldersSelected": {
+    "description": "Dossiers (S07) : titre en mode sélection",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foldersDeleteConfirm": "{count, plural, =1{Supprimer ce dossier ?} other{Supprimer ces {count} dossiers ?}}",
+  "@foldersDeleteConfirm": {
+    "description": "Dossiers (S07) : titre de la confirmation de suppression",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foldersDeleteDetail": "Leurs notes, sous-dossiers compris, partent dans la corbeille.",
+  "@foldersDeleteDetail": {
+    "description": "Dossiers (S07) : explication de la suppression (CA-S07-2)"
+  },
+  "foldersDeleted": "{count, plural, =1{Dossier supprimé. Ses notes sont dans la corbeille.} other{{count} dossiers supprimés. Leurs notes sont dans la corbeille.}}",
+  "@foldersDeleted": {
+    "description": "Dossiers (S07) : message après suppression",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foldersCreateFailed": "Impossible de créer le dossier.",
+  "@foldersCreateFailed": {
+    "description": "Dossiers (S07) : dialogue d'erreur"
+  },
+  "foldersRenameFailed": "Impossible de renommer le dossier.",
+  "@foldersRenameFailed": {
+    "description": "Dossiers (S07) : dialogue d'erreur"
+  },
+  "foldersDeleteFailed": "Impossible de supprimer le dossier.",
+  "@foldersDeleteFailed": {
+    "description": "Dossiers (S07) : dialogue d'erreur"
+  },
+  "folderNotesEmpty": "Aucune note dans ce dossier.",
+  "@folderNotesEmpty": {
+    "description": "Liste des notes d'un dossier (S05) : vide"
+  },
+  "foldersRoot": "Notes (racine)",
+  "@foldersRoot": {
+    "description": "Choix d'un dossier : la racine du dossier des notes"
+  },
+  "editorMoveTitle": "Déplacer vers",
+  "@editorMoveTitle": {
+    "description": "Éditeur (S03) : titre du choix du dossier"
+  },
+  "editorMoved": "Note déplacée dans « {folder} ».",
+  "@editorMoved": {
+    "description": "Éditeur (S03) : message après déplacement",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "editorMoveFailed": "Impossible de déplacer la note.",
+  "@editorMoveFailed": {
+    "description": "Éditeur (S03) : échec du déplacement"
   }
 }
