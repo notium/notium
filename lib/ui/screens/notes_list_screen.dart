@@ -605,30 +605,21 @@ class _NoteCard extends StatelessWidget {
     );
   }
 
-  /// Aperçu d'image et lecteur. Avec les deux, le lecteur passe en bas de
-  /// l'image, sur un fond sombre, pour laisser de la place au texte.
+  /// Hauteur de l'aperçu d'image quand le lecteur vocal est aussi sur la
+  /// carte : l'image, puis le lecteur dessous, laissent place au texte.
+  static const _imageWithVoiceHeight = 72.0;
+
+  /// Aperçu d'image puis lecteur, chacun dans son bloc, sans recouvrement
+  /// (demande de Bertrand du 18/12/2026).
   List<Widget> _media(BuildContext context) {
     final image = _image(context);
     final voice = _voice(context);
-    if (image != null && voice != null) {
-      return [
-        SizedBox(
-          height: _imageHeight,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              image,
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: ColoredBox(color: Colors.black54, child: voice),
-              ),
-            ],
-          ),
-        ),
-      ];
-    }
     return [
-      if (image != null) SizedBox(height: _imageHeight, child: image),
+      if (image != null)
+        SizedBox(
+          height: voice == null ? _imageHeight : _imageWithVoiceHeight,
+          child: image,
+        ),
       ?voice,
     ];
   }

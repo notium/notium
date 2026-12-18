@@ -1,6 +1,7 @@
 // Lecteur des enregistrements vocaux sur les cartes de la liste des notes, à
 // la place de la ligne {{Voice}}(…), demandé par Bertrand le 18/12/2026.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -45,6 +46,10 @@ class _Player implements VoicePlayer {
   @override
   Future<void> dispose() async => _states.close();
 }
+
+/// Image PNG de 1 × 1 pixel.
+const _png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 const _voice = '{{Voice}}({{notium_voice}}/2026/12/18/memo.ogg)';
 
@@ -160,6 +165,36 @@ void main() {
     expect(tile.left, greaterThanOrEqualTo(card.left));
     expect(tile.right, lessThanOrEqualTo(card.right));
     expect(find.text('Photo et voix'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('image et lecteur sont séparés : le lecteur sous l\'image, '
+      'sans recouvrement (18/12/2026)', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1080, 2340)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    File('${root.path}/.notium_img/2026/12/18/p.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(base64Decode(_png));
+    final notes = await pumpList(tester);
+    notes
+      ..imageRoot = root
+      ..notifyListeners();
+    await tester.pumpAndSettle();
+    final image = tester.getRect(
+      find.byKey(const ValueKey('note-card-image-iv.md')),
+    );
+    final voice = tester.getRect(
+      find.byKey(const ValueKey('note-card-voice-iv.md')),
+    );
+    expect(voice.top, greaterThanOrEqualTo(image.bottom));
+    expect(image.overlaps(voice), isFalse);
+    // Le texte reste lisible sous le lecteur.
+    final text = tester.getRect(find.text('Photo et voix'));
+    expect(text.top, greaterThanOrEqualTo(voice.bottom));
+    final card = tester.getRect(find.byKey(const ValueKey('note-card-iv.md')));
+    expect(text.bottom, lessThanOrEqualTo(card.bottom));
     expect(tester.takeException(), isNull);
   });
 }
