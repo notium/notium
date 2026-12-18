@@ -7,6 +7,7 @@ import 'package:notium/app/settings/app_settings.dart';
 import 'package:notium/app/settings/preferences_store.dart';
 import 'package:notium/core/notes/note_images.dart';
 import 'package:notium/core/notes/note_store.dart';
+import 'package:notium/core/notes/note_voices.dart';
 
 import '../fakes.dart';
 
@@ -41,28 +42,66 @@ void main() {
     expect(NoteImages.append('Texte', 'L\n'), 'Texte\nL\n');
   });
 
-  test(
-    'CA-8.3-1 : copie sans transformation sous .notium_img/année/mois',
-    () async {
-      final path = await store.addImage(photo, now: DateTime(2026, 3, 5));
-      expect(path, '.notium_img/2026/3/IMG_1234.jpg');
-      expect(
-        File('${root.path}/$path').readAsBytesSync(),
-        photo.readAsBytesSync(),
-      );
-      expect(photo.existsSync(), isTrue, reason: 'l\'original reste en place');
-    },
-  );
+  test('CA-8.3-1 : copie sans transformation sous .notium_img/année/mois/jour '
+      '(rangement par jour demandé par Bertrand le 18/12/2026)', () async {
+    final path = await store.addImage(photo, now: DateTime(2026, 3, 5));
+    expect(path, '.notium_img/2026/03/05/IMG_1234.jpg');
+    expect(
+      File('${root.path}/$path').readAsBytesSync(),
+      photo.readAsBytesSync(),
+    );
+    expect(photo.existsSync(), isTrue, reason: 'l\'original reste en place');
+  });
 
-  test('CA-8.3-5 : même nom le même mois → nom_1, le premier intact', () async {
+  test('même rangement que les enregistrements vocaux', () {
+    final day = DateTime(2026, 3, 5, 23, 59);
+    expect(NoteImages.dayFolder(day), '.notium_img/2026/03/05');
+    expect(
+      NoteImages.dayFolder(day).substring(NoteImages.folder.length),
+      NoteVoices.dayFolder(day).substring(NoteVoices.folder.length),
+    );
+  });
+
+  test('deux jours différents : deux dossiers, même nom gardé', () async {
+    final first = await store.addImage(photo, now: DateTime(2026, 12, 18));
+    final second = await store.addImage(photo, now: DateTime(2026, 12, 19));
+    expect(first, '.notium_img/2026/12/18/IMG_1234.jpg');
+    expect(second, '.notium_img/2026/12/19/IMG_1234.jpg');
+  });
+
+  test('les images rangées par mois (notium-v1, Notium 0.4) se retrouvent '
+      'toujours', () {
+    final old = File('${root.path}/.notium_img/2026/3/ancienne.jpg')
+      ..createSync(recursive: true);
+    expect(
+      NoteImages.resolve(
+        '{{notium_img}}/2026/3/ancienne.jpg',
+        root: root.path,
+        notePath: 'dossier/n.md',
+      )?.path,
+      old.path,
+    );
+    expect(
+      NoteImages.referencedIn(
+        '![Image]({{notium_img}}/2026/3/ancienne.jpg)\n'
+        '![Image]({{notium_img}}/2026/12/18/nouvelle.jpg)\n',
+      ),
+      {
+        '.notium_img/2026/3/ancienne.jpg',
+        '.notium_img/2026/12/18/nouvelle.jpg',
+      },
+    );
+  });
+
+  test('CA-8.3-5 : même nom le même jour → nom_1, le premier intact', () async {
     final first = await store.addImage(photo, now: december);
     final firstBytes = File('${root.path}/$first').readAsBytesSync();
     photo.writeAsBytesSync([9, 9, 9]);
     final second = await store.addImage(photo, now: december);
     final third = await store.addImage(photo, now: december);
-    expect(first, '.notium_img/2026/12/IMG_1234.jpg');
-    expect(second, '.notium_img/2026/12/IMG_1234_1.jpg');
-    expect(third, '.notium_img/2026/12/IMG_1234_2.jpg');
+    expect(first, '.notium_img/2026/12/18/IMG_1234.jpg');
+    expect(second, '.notium_img/2026/12/18/IMG_1234_1.jpg');
+    expect(third, '.notium_img/2026/12/18/IMG_1234_2.jpg');
     expect(File('${root.path}/$first').readAsBytesSync(), firstBytes);
   });
 

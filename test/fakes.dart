@@ -96,7 +96,7 @@ class FakeNotesController extends NotesController {
 
   @override
   Future<String> addImage(File source) async {
-    final path = '.notium_img/2026/12/${source.uri.pathSegments.last}';
+    final path = '.notium_img/2026/12/18/${source.uri.pathSegments.last}';
     addedImages.add(path);
     return path;
   }

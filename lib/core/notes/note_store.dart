@@ -59,10 +59,10 @@ class NoteStore {
   Future<String> read(String path) => File(_absolute(path)).readAsString();
 
   /// Copie l'image [source], sans la transformer, dans
-  /// `.notium_img/<année>/<mois>/` sous son nom d'origine, ou avec un suffixe
+  /// `.notium_img/AAAA/MM/JJ/` sous son nom d'origine, ou avec un suffixe
   /// `_1`, `_2`… si le nom est pris (§8.3, D-15). Rend son chemin relatif.
   Future<String> addImage(File source, {DateTime? now}) async {
-    final folder = NoteImages.monthFolder(now ?? DateTime.now());
+    final folder = NoteImages.dayFolder(now ?? DateTime.now());
     final directory = Directory(_absolute(folder));
     await directory.create(recursive: true);
     final name = NoteImages.freeName(directory, p.basename(source.path));
