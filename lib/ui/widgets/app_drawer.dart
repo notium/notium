@@ -4,7 +4,6 @@ import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
-import 'coming_soon.dart';
 
 /// Menu latéral (S10).
 class AppDrawer extends StatelessWidget {
@@ -61,12 +60,6 @@ class AppDrawer extends StatelessWidget {
             entry(Icons.label_outline, l10n.tagsTitle, Routes.tags),
             entry(Icons.delete_outline, l10n.trashTitle, Routes.trash),
             const Divider(color: NotiumColors.selection),
-            ListTile(
-              leading: const Icon(Icons.bug_report_outlined),
-              title: Text(l10n.drawerReportProblem),
-              // E-mail pré-rempli via url_launcher, à brancher (S10).
-              onTap: () => showComingSoon(context),
-            ),
             entry(Icons.settings_outlined, l10n.settingsTitle, Routes.settings),
           ],
         ),

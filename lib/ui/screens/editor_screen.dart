@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/image_picking.dart';
 import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../core/notes/front_matter.dart';
+import '../../core/notes/note_images.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/coming_soon.dart';
 import '../widgets/note_markdown.dart';
@@ -29,11 +31,19 @@ const editorToggleBarsShortcut = SingleActivator(
 /// La note est enregistrée à la fermeture et au passage en arrière-plan. Le
 /// brouillon automatique (§8.2) reste à faire.
 class EditorScreen extends StatefulWidget {
-  const EditorScreen({super.key, this.path, this.initialText = ''});
+  const EditorScreen({
+    super.key,
+    this.path,
+    this.initialText = '',
+    this.imagePicking = const DeviceImagePicking(),
+  });
 
   /// Chemin de la note ouverte, ou null pour une nouvelle note.
   final String? path;
   final String initialText;
+
+  /// Choix des images à ajouter (§8.3).
+  final ImagePicking imagePicking;
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
@@ -50,6 +60,10 @@ class _EditorScreenState extends State<EditorScreen> {
 
   late String? _path = widget.path;
   late String _savedText = _front.body;
+
+  /// Images copiées dans `.notium_img` depuis le dernier enregistrement :
+  /// commitées avec la note, ou retirées si la note ne les garde pas.
+  final _pendingImages = <String>[];
   Future<void> _saving = Future.value();
   late final AppLifecycleListener _lifecycle;
 
@@ -95,9 +109,11 @@ class _EditorScreenState extends State<EditorScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final failed = AppLocalizations.of(context).editorSaveFailed;
     try {
+      final images = List.of(_pendingImages);
       _path = await NotesScope.read(context)
-          .save(_front.header + text, path: _path);
+          .save(_front.header + text, path: _path, images: images);
       _savedText = _path == null ? '' : text;
+      if (_path != null) _pendingImages.removeWhere(images.contains);
       if (mounted) setState(() {});
       return true;
     } catch (_) {
@@ -109,7 +125,85 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _saveAndClose() async {
-    if (await _save() && mounted) _close();
+    if (await _save() && mounted) {
+      await _discardPendingImages();
+      if (mounted) _close();
+    }
+  }
+
+  /// Retire les images ajoutées puis abandonnées (annulation, suppression).
+  Future<void> _discardPendingImages() async {
+    if (_pendingImages.isEmpty) return;
+    final images = List.of(_pendingImages);
+    _pendingImages.clear();
+    await NotesScope.read(context).discardImages(images);
+  }
+
+  /// Ajoute une image en fin de note (§8.3) : photo ou galerie sur Android,
+  /// fichier sur PC.
+  Future<void> _addImage() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final notes = NotesScope.read(context);
+    var camera = false;
+    if (widget.imagePicking.hasCamera) {
+      final choice = await showModalBottomSheet<bool>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(l10n.editorImageCamera),
+                onTap: () => Navigator.of(context).pop(true),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(l10n.editorImageGallery),
+                onTap: () => Navigator.of(context).pop(false),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (choice == null) return;
+      camera = choice;
+    }
+    try {
+      final file = await widget.imagePicking.pick(camera: camera);
+      if (file == null || !mounted) return;
+      final path = await notes.addImage(file);
+      _pendingImages.add(path);
+      _text.text = NoteImages.append(
+        _text.text,
+        NoteImages.markdownLine(NoteImages.keywordPath(path)),
+      );
+      _text.selection = TextSelection.collapsed(offset: _text.text.length);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.editorImageFailed)));
+    }
+  }
+
+  /// Image du mode lecture : fichier local résolu par le mot-clé (§8.3).
+  Widget _buildImage(Uri uri, String? alt) {
+    final file = NotesScope.read(context)
+        .imageFile(uri.toString(), notePath: _path);
+    Widget missing() => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.broken_image_outlined),
+        const SizedBox(width: 8),
+        Flexible(child: Text(AppLocalizations.of(context).imageNotFound)),
+      ],
+    );
+    if (file == null || !file.existsSync()) return missing();
+    return Image.file(
+      file,
+      key: ValueKey('note-image-${file.path}'),
+      semanticLabel: alt,
+      errorBuilder: (_, _, _) => missing(),
+    );
   }
 
   void _close() {
@@ -142,13 +236,18 @@ class _EditorScreenState extends State<EditorScreen> {
     if (confirmed != true || !mounted) return;
     final notes = NotesScope.read(context);
     await _saving;
+    if (!mounted) return;
+    await _discardPendingImages();
     _text.text = _savedText; // La fermeture n'a plus rien à enregistrer.
     final path = _path;
     if (path != null) await notes.moveToTrash(path);
     if (mounted) _close();
   }
 
-  void _undoChanges() => _text.text = _savedText;
+  void _undoChanges() {
+    _text.text = _savedText;
+    unawaited(_discardPendingImages());
+  }
 
   /// Tap dans la marge ou sous le texte : affiche les barres et place le
   /// curseur en fin de texte.
@@ -237,7 +336,7 @@ class _EditorScreenState extends State<EditorScreen> {
           IconButton(
             tooltip: l10n.editorAddImage,
             icon: const Icon(Icons.add_photo_alternate_outlined),
-            onPressed: () => showComingSoon(context),
+            onPressed: _addImage,
           ),
         IconButton(
           tooltip: l10n.editorMoveNote,
@@ -267,7 +366,11 @@ class _EditorScreenState extends State<EditorScreen> {
   Widget _buildBody(AppLocalizations l10n) {
     final style = Theme.of(context).textTheme.bodyLarge;
     final Widget content = _reading
-        ? NoteMarkdown(key: const Key('editor-markdown'), text: _text.text)
+        ? NoteMarkdown(
+            key: const Key('editor-markdown'),
+            text: _text.text,
+            imageBuilder: _buildImage,
+          )
         : TextField(
             key: const Key('editor-text'),
             controller: _text,

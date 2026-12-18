@@ -20,6 +20,8 @@ dependencies:
   flutter_markdown_plus: 1.1.0
   flutter_secure_storage: 11.2.0
   git2dart: 0.5.6
+  # Ajout d'images depuis l'éditeur (C.4, §8.3).
+  image_picker: 1.2.4
   intl: any
   material_ui: ^1.1.0
   path: ^1.9.1

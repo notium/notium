@@ -36,7 +36,6 @@
   "trashTitle": "Trash",
   "trashEmpty": "The trash is empty.\nDeleted notes stay here for 30 days.",
   "drawerSetupSync": "Set up backup and sync",
-  "drawerReportProblem": "Report a problem",
   "settingsTitle": "Settings",
   "settingsDisplay": "Display",
   "settingsHomeScreen": "Home screen",
@@ -77,5 +76,9 @@
   "checklistAddTask": "Add",
   "checklistRemoveTask": "Remove task",
   "checklistMoveTask": "Move task",
-  "checklistDeleteConfirmTitle": "Delete this list?"
+  "checklistDeleteConfirmTitle": "Delete this list?",
+  "editorImageCamera": "Take a photo",
+  "editorImageGallery": "Choose an image",
+  "editorImageFailed": "Could not add the image.",
+  "imageNotFound": "Image not found"
 }

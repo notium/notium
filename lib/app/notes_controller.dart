@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/git/git_engine.dart';
+import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
 import '../core/notes/tags.dart';
 import '../core/ssh/ssh_address.dart';
@@ -93,18 +94,45 @@ class NotesController extends ChangeNotifier {
 
   /// Enregistre une note et rend son chemin ; crée la note si [path] est nul.
   /// Rend null si une nouvelle note est vide (CA-S03-7).
-  Future<String?> save(String text, {String? path}) async {
+  ///
+  /// Les [images] ajoutées depuis le dernier enregistrement (chemins rendus
+  /// par [addImage]) entrent dans le même commit que la note (§8.3).
+  Future<String?> save(
+    String text, {
+    String? path,
+    List<String> images = const [],
+  }) async {
     final saved = path ?? await _store.create(text);
     if (saved == null) return null;
     if (path != null) await _store.update(path, text);
     await _ready;
     await _git.commit([
       saved,
+      ...images,
     ], message: path == null ? 'Ajout : $saved' : 'Mise à jour : $saved');
     await _reload();
     unawaited(sync());
     return saved;
   }
+
+  /// Copie l'image [source] dans `.notium_img/<année>/<mois>/` et rend son
+  /// chemin dans le dépôt. Elle est commitée avec la note à son
+  /// enregistrement (voir [save]) ; sinon, [discardImages] la retire.
+  Future<String> addImage(File source) async {
+    await _ready;
+    return _store.addImage(source);
+  }
+
+  /// Retire des images copiées mais jamais enregistrées avec leur note.
+  Future<void> discardImages(List<String> images) async {
+    for (final image in images) {
+      await _store.discardImage(image);
+    }
+  }
+
+  /// Fichier local d'une image de la note [notePath], ou null (§8.3).
+  File? imageFile(String src, {String? notePath}) =>
+      NoteImages.resolve(src, root: _store.root.path, notePath: notePath);
 
   /// Déplace une note vers la corbeille (§8.1). La restauration et la purge
   /// restent à faire.

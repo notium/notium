@@ -126,9 +126,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Configurer la sauvegarde et la synchronisation';
 
   @override
-  String get drawerReportProblem => 'Signaler un problème';
-
-  @override
   String get settingsTitle => 'Réglages';
 
   @override
@@ -267,4 +264,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get checklistDeleteConfirmTitle => 'Supprimer cette liste ?';
+
+  @override
+  String get editorImageCamera => 'Prendre une photo';
+
+  @override
+  String get editorImageGallery => 'Choisir une image';
+
+  @override
+  String get editorImageFailed => 'Impossible d\'ajouter l\'image.';
+
+  @override
+  String get imageNotFound => 'Image introuvable';
 }

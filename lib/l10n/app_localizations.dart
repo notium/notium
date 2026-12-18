@@ -311,12 +311,6 @@ abstract class AppLocalizations {
   /// **'Configurer la sauvegarde et la synchronisation'**
   String get drawerSetupSync;
 
-  /// Menu latéral
-  ///
-  /// In fr, this message translates to:
-  /// **'Signaler un problème'**
-  String get drawerReportProblem;
-
   /// Titre
   ///
   /// In fr, this message translates to:
@@ -562,6 +556,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Supprimer cette liste ?'**
   String get checklistDeleteConfirmTitle;
+
+  /// Ajout d'image : appareil photo
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre une photo'**
+  String get editorImageCamera;
+
+  /// Ajout d'image : galerie ou fichier
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une image'**
+  String get editorImageGallery;
+
+  /// Échec de la copie de l'image
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ajouter l\'image.'**
+  String get editorImageFailed;
+
+  /// Mode lecture : fichier image absent
+  ///
+  /// In fr, this message translates to:
+  /// **'Image introuvable'**
+  String get imageNotFound;
 }
 
 class _AppLocalizationsDelegate

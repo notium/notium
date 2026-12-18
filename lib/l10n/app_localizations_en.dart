@@ -122,9 +122,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerSetupSync => 'Set up backup and sync';
 
   @override
-  String get drawerReportProblem => 'Report a problem';
-
-  @override
   String get settingsTitle => 'Settings';
 
   @override
@@ -263,4 +260,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checklistDeleteConfirmTitle => 'Delete this list?';
+
+  @override
+  String get editorImageCamera => 'Take a photo';
+
+  @override
+  String get editorImageGallery => 'Choose an image';
+
+  @override
+  String get editorImageFailed => 'Could not add the image.';
+
+  @override
+  String get imageNotFound => 'Image not found';
 }

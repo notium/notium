@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:notium/app/notes_controller.dart';
 import 'package:notium/app/settings/app_settings.dart';
 import 'package:notium/core/git/git_engine.dart';
+import 'package:notium/core/notes/note_images.dart';
 import 'package:notium/core/notes/note_store.dart';
 import 'package:notium/core/ssh/ssh_key.dart';
 import 'package:notium/core/ssh/ssh_key_store.dart';
@@ -27,11 +28,40 @@ class FakeNotesController extends NotesController {
   /// Échec simulé des enregistrements.
   bool failing = false;
 
+  /// Images ajoutées, par chemin dans le dépôt, et images commitées.
+  final addedImages = <String>[];
+  final savedImages = <String>[];
+  final discardedImages = <String>[];
+
   @override
-  Future<String?> save(String text, {String? path}) async {
+  Future<String> addImage(File source) async {
+    final path = '.notium_img/2026/12/${source.uri.pathSegments.last}';
+    addedImages.add(path);
+    return path;
+  }
+
+  @override
+  Future<void> discardImages(List<String> images) async =>
+      discardedImages.addAll(images);
+
+  /// Racine du dépôt pour résoudre les images du mode lecture.
+  Directory? imageRoot;
+
+  @override
+  File? imageFile(String src, {String? notePath}) => imageRoot == null
+      ? null
+      : NoteImages.resolve(src, root: imageRoot!.path, notePath: notePath);
+
+  @override
+  Future<String?> save(
+    String text, {
+    String? path,
+    List<String> images = const [],
+  }) async {
     if (failing) throw const FileSystemException('plein');
     if (path == null && text.trim().isEmpty) return null;
     final saved = path ?? 'note-${notes.length + 1}.md';
+    savedImages.addAll(images);
     notes = [
       _note(saved, text),
       for (final note in notes)

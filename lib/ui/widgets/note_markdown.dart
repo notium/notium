@@ -9,12 +9,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 
 /// Rendu Markdown d'une note, en mode lecture (S03). Les formules
-/// mathématiques sont hors périmètre (D-41) ; les images du dossier
-/// `.notium_img` viendront avec §8.3.
+/// mathématiques sont hors périmètre (D-41) ; les images sont affichées par
+/// [imageBuilder] (§8.3).
 class NoteMarkdown extends StatelessWidget {
-  const NoteMarkdown({super.key, required this.text});
+  const NoteMarkdown({super.key, required this.text, this.imageBuilder});
 
   final String text;
+
+  /// Affiche une image de la note ; sans lui, les images ne sont pas
+  /// chargées (pas d'accès réseau ni au disque par défaut).
+  final Widget Function(Uri uri, String? alt)? imageBuilder;
 
   /// Thème du Material du SDK, équivalent du thème de l'application, avec
   /// les tailles de texte déjà appliquées (MarkdownStyleSheet les exige).
@@ -51,6 +55,8 @@ class NoteMarkdown extends StatelessWidget {
       child: MarkdownBody(
         data: text,
         selectable: true,
+        imageBuilder: (uri, title, alt) =>
+            imageBuilder?.call(uri, alt) ?? Text(alt ?? ''),
         styleSheet: MarkdownStyleSheet.fromTheme(_theme).copyWith(
           p: body,
           code: code,

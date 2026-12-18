@@ -144,10 +144,6 @@
   "@drawerSetupSync": {
     "description": "Menu latéral"
   },
-  "drawerReportProblem": "Signaler un problème",
-  "@drawerReportProblem": {
-    "description": "Menu latéral"
-  },
   "settingsTitle": "Réglages",
   "@settingsTitle": {
     "description": "Titre"
@@ -319,5 +315,21 @@
   "checklistDeleteConfirmTitle": "Supprimer cette liste ?",
   "@checklistDeleteConfirmTitle": {
     "description": "Éditeur de liste (S04) : confirmation de suppression"
+  },
+  "editorImageCamera": "Prendre une photo",
+  "@editorImageCamera": {
+    "description": "Ajout d'image : appareil photo"
+  },
+  "editorImageGallery": "Choisir une image",
+  "@editorImageGallery": {
+    "description": "Ajout d'image : galerie ou fichier"
+  },
+  "editorImageFailed": "Impossible d'ajouter l'image.",
+  "@editorImageFailed": {
+    "description": "Échec de la copie de l'image"
+  },
+  "imageNotFound": "Image introuvable",
+  "@imageNotFound": {
+    "description": "Mode lecture : fichier image absent"
   }
 }
