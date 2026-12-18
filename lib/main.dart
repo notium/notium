@@ -14,6 +14,7 @@ import 'core/git/git2dart_engine.dart';
 import 'core/git/git_engine.dart';
 import 'core/log/app_log.dart';
 import 'core/notes/note_store.dart';
+import 'core/ssh/reachability.dart';
 import 'core/ssh/ssh_key_store.dart';
 
 Future<void> main() async {
@@ -43,6 +44,7 @@ Future<void> main() async {
     keys: const SecureSshKeyStore(),
     settings: settings,
     log: log,
+    reachability: const SocketReachability(),
   );
   unawaited(notes.start());
   runApp(NotiumApp(settings: settings, notes: notes));

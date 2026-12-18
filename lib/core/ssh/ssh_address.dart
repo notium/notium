@@ -1,10 +1,13 @@
 /// The SSH address of a remote repository (spec S13).
 class SshAddress {
-  const SshAddress._(this.url, this.user, this.host);
+  const SshAddress._(this.url, this.user, this.host, [this.port = 22]);
 
   final String url;
   final String user;
   final String host;
+
+  /// SSH port: 22 unless an `ssh://` address gives another one.
+  final int port;
 
   static final _scp = RegExp(r'^([^\s@:/]+)@([^\s@:/]+):(?!/?$)\S+$');
 
@@ -20,6 +23,7 @@ class SshAddress {
         url,
         uri.userInfo.isEmpty ? 'git' : uri.userInfo,
         uri.host,
+        uri.hasPort ? uri.port : 22,
       );
     }
     final match = _scp.firstMatch(url);

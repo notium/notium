@@ -565,4 +565,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get logsPrivacy =>
       'Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.';
+
+  @override
+  String get syncOffline =>
+      'Pas de connexion. La synchronisation reprendra d\'elle-même.';
+
+  @override
+  String get syncStatusOffline => 'Pas de connexion';
 }

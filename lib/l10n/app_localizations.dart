@@ -970,6 +970,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.'**
   String get logsPrivacy;
+
+  /// Liste des notes (S05) : infobulle de l'icône hors connexion
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de connexion. La synchronisation reprendra d\'elle-même.'**
+  String get syncOffline;
+
+  /// Réglages de la synchronisation (S12) : état
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de connexion'**
+  String get syncStatusOffline;
 }
 
 class _AppLocalizationsDelegate

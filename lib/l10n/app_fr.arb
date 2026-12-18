@@ -651,5 +651,13 @@
   "logsPrivacy": "Le journal reste sur cet appareil. Il ne contient ni le nom ni le texte de vos notes.",
   "@logsPrivacy": {
     "description": "Journaux (S15) : rappel (D-20, CA-S15-1)"
+  },
+  "syncOffline": "Pas de connexion. La synchronisation reprendra d'elle-même.",
+  "@syncOffline": {
+    "description": "Liste des notes (S05) : infobulle de l'icône hors connexion"
+  },
+  "syncStatusOffline": "Pas de connexion",
+  "@syncStatusOffline": {
+    "description": "Réglages de la synchronisation (S12) : état"
   }
 }

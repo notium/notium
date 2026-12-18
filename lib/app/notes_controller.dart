@@ -9,12 +9,22 @@ import '../core/log/app_log.dart';
 import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
 import '../core/notes/tags.dart';
+import '../core/ssh/reachability.dart';
 import '../core/ssh/ssh_address.dart';
 import '../core/ssh/ssh_key.dart';
 import '../core/ssh/ssh_key_store.dart';
 import 'settings/app_settings.dart';
 
-enum SyncStatus { idle, running, failed, conflict }
+enum SyncStatus {
+  idle,
+  running,
+  failed,
+  conflict,
+
+  /// Le serveur est injoignable : pas de connexion. La synchronisation
+  /// reprend d'elle-même quand il redevient joignable.
+  offline,
+}
 
 /// Relie les écrans aux couches des notes, de Git et de la clé SSH.
 ///
@@ -27,7 +37,15 @@ class NotesController extends ChangeNotifier {
     required this._keys,
     required this._settings,
     AppLog? log,
+    this._reachability = const AlwaysReachable(),
+    this.offlineRetry = const Duration(seconds: 10),
   }) : log = log ?? MemoryAppLog();
+
+  final Reachability _reachability;
+
+  /// Intervalle entre deux essais de connexion, hors connexion.
+  final Duration offlineRetry;
+  Timer? _retry;
 
   /// Journal local de l'application (S15).
   final AppLog log;
@@ -338,6 +356,7 @@ class NotesController extends ChangeNotifier {
     _syncAgain = false;
     await _git.removeRemote();
     await _settings.clearSyncRemote();
+    _stopRetrying();
     _setSync(SyncStatus.idle);
     unawaited(log.info('dissociation'));
   }
@@ -347,9 +366,20 @@ class NotesController extends ChangeNotifier {
   Future<void> sync() async {
     final address = SshAddress.tryParse(_settings.syncAddress ?? '');
     if (address == null) return;
-    if (syncStatus == SyncStatus.running) {
-      _syncAgain = true;
+    if (syncStatus == SyncStatus.running || _probing) {
+      if (!_probing) _syncAgain = true;
       return;
+    }
+    // Hors connexion, on vérifie d'abord sans rien changer à l'écran.
+    if (syncStatus == SyncStatus.offline) {
+      _probing = true;
+      try {
+        if (!await _reachability.canReach(address)) return;
+      } finally {
+        _probing = false;
+      }
+      _stopRetrying();
+      unawaited(log.info('connexion rétablie'));
     }
     do {
       _syncAgain = false;
@@ -368,13 +398,28 @@ class NotesController extends ChangeNotifier {
         unawaited(log.info('synchronisation', result.outcome.name));
         await _finish(result);
       } catch (error) {
-        unawaited(log.error('synchronisation', error));
-        _setSync(SyncStatus.failed, error);
+        if (await _reachability.canReach(address)) {
+          unawaited(log.error('synchronisation', error));
+          _setSync(SyncStatus.failed, error);
+        } else {
+          unawaited(log.info('hors connexion'));
+          _setSync(SyncStatus.offline, error);
+          _syncAgain = false;
+          _retry ??= Timer.periodic(offlineRetry, (_) => unawaited(sync()));
+        }
       }
     } while (_syncAgain);
   }
 
+  bool _probing = false;
+
+  void _stopRetrying() {
+    _retry?.cancel();
+    _retry = null;
+  }
+
   Future<void> _finish(SyncResult result) async {
+    _stopRetrying();
     await _reload();
     _setSync(
       result.outcome == SyncOutcome.conflict
@@ -396,6 +441,7 @@ class NotesController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopRetrying();
     super.dispose();
   }
 }

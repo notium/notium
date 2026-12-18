@@ -16,7 +16,7 @@ import 'editor_screen.dart';
 
 /// Opacité de l'icône de synchronisation au repos, et durée de son fondu.
 const syncIconIdleOpacity = 0.5;
-const syncIconFade = Duration(milliseconds: 500);
+const syncIconFade = Duration(seconds: 1);
 
 /// Nombre de colonnes de la grille selon la largeur (§7.1).
 int notesGridColumns(double width) => switch (width) {
@@ -167,27 +167,8 @@ class _NotesListScreenState extends State<NotesListScreen> {
                 actions: [
                   // Visible seulement avec un service distant configuré (CA-S05-2).
                   if (controller.syncConfigured)
-                    IconButton(
-                      key: const Key('notes-sync'),
-                      tooltip: switch (controller.syncStatus) {
-                        SyncStatus.failed => l10n.syncFailed,
-                        SyncStatus.conflict => l10n.syncConflict,
-                        _ => l10n.syncNow,
-                      },
-                      // 50 % au repos, 100 % pendant la synchronisation,
-                      // avec un fondu dans les deux sens (demande de
-                      // Bertrand du 18/12/2026). Un échec reste bien visible.
-                      icon: AnimatedOpacity(
-                        key: const Key('notes-sync-opacity'),
-                        opacity: controller.syncStatus == SyncStatus.idle
-                            ? syncIconIdleOpacity
-                            : 1,
-                        duration: syncIconFade,
-                        child: Icon(switch (controller.syncStatus) {
-                          SyncStatus.idle || SyncStatus.running => Icons.sync,
-                          _ => Icons.sync_problem,
-                        }),
-                      ),
+                    _SyncButton(
+                      controller.syncStatus,
                       onPressed: controller.sync,
                     ),
                   IconButton(
@@ -266,6 +247,49 @@ class _NotesListScreenState extends State<NotesListScreen> {
                 ),
               ),
       ),
+    );
+  }
+}
+
+/// Bouton de synchronisation de la barre du haut (S05). L'icône est à 50 %
+/// au repos et passe à 100 % pendant la synchronisation, avec un fondu d'une
+/// seconde dans les deux sens ; un échec reste bien visible. Sans connexion,
+/// une icône dédiée à 50 % informe, sans être cliquable (demandes de
+/// Bertrand du 18/12/2026).
+class _SyncButton extends StatelessWidget {
+  const _SyncButton(this.status, {required this.onPressed});
+
+  final SyncStatus status;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final offline = status == SyncStatus.offline;
+    return IconButton(
+      key: const Key('notes-sync'),
+      tooltip: switch (status) {
+        SyncStatus.failed => l10n.syncFailed,
+        SyncStatus.conflict => l10n.syncConflict,
+        SyncStatus.offline => l10n.syncOffline,
+        _ => l10n.syncNow,
+      },
+      // Désactivé hors connexion, sans la teinte grise des boutons inactifs :
+      // seule l'opacité change.
+      style: IconButton.styleFrom(
+        disabledForegroundColor: Theme.of(context).colorScheme.onSurface,
+      ),
+      icon: AnimatedOpacity(
+        key: const Key('notes-sync-opacity'),
+        opacity: status == SyncStatus.idle || offline ? syncIconIdleOpacity : 1,
+        duration: syncIconFade,
+        child: Icon(switch (status) {
+          SyncStatus.idle || SyncStatus.running => Icons.sync,
+          SyncStatus.offline => Icons.cloud_off,
+          _ => Icons.sync_problem,
+        }),
+      ),
+      onPressed: offline ? null : onPressed,
     );
   }
 }

@@ -558,4 +558,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get logsPrivacy =>
       'The log stays on this device. It contains neither the names nor the text of your notes.';
+
+  @override
+  String get syncOffline => 'No connection. Sync will resume on its own.';
+
+  @override
+  String get syncStatusOffline => 'No connection';
 }

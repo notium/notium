@@ -70,6 +70,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
       SyncStatus.running => l10n.syncStatusRunning,
       SyncStatus.failed => l10n.syncStatusFailed,
       SyncStatus.conflict => l10n.syncStatusConflict,
+      SyncStatus.offline => l10n.syncStatusOffline,
     };
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsSync)),
