@@ -47,5 +47,7 @@ Future<void> main() async {
     reachability: const SocketReachability(),
   );
   unawaited(notes.start());
+  // Purge de la corbeille relancée au retour au premier plan (D-32).
+  AppLifecycleListener(onResume: () => unawaited(notes.resumed()));
   runApp(NotiumApp(settings: settings, notes: notes));
 }
