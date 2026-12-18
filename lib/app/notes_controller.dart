@@ -46,7 +46,7 @@ class NotesController extends ChangeNotifier {
     if (!identical(_tagsOf, notes)) {
       final counts = <String, int>{};
       for (final note in notes) {
-        for (final tag in extractTags(note.text)) {
+        for (final tag in noteTags(note.text)) {
           counts[tag] = (counts[tag] ?? 0) + 1;
         }
       }

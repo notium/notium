@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
+import '../../core/notes/front_matter.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/coming_soon.dart';
 import '../widgets/note_markdown.dart';
@@ -39,13 +40,16 @@ class EditorScreen extends StatefulWidget {
 }
 
 class _EditorScreenState extends State<EditorScreen> {
-  late final _text = TextEditingController(text: widget.initialText);
+  /// En-tête YAML de la note (notes de notium-v1) : invisible dans l'éditeur
+  /// et en lecture, remis tel quel à l'enregistrement (§10).
+  late final FrontMatter _front = FrontMatter.split(widget.initialText);
+  late final _text = TextEditingController(text: _front.body);
   final _focus = FocusNode();
   final _bars = EditorBarsController();
   bool _reading = false;
 
   late String? _path = widget.path;
-  late String _savedText = widget.initialText;
+  late String _savedText = _front.body;
   Future<void> _saving = Future.value();
   late final AppLifecycleListener _lifecycle;
 
@@ -91,7 +95,8 @@ class _EditorScreenState extends State<EditorScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final failed = AppLocalizations.of(context).editorSaveFailed;
     try {
-      _path = await NotesScope.read(context).save(text, path: _path);
+      _path = await NotesScope.read(context)
+          .save(_front.header + text, path: _path);
       _savedText = _path == null ? '' : text;
       if (mounted) setState(() {});
       return true;

@@ -58,7 +58,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
     final tag = widget.tag;
     final notes = [
       for (final note in controller.notes)
-        if ((tag == null || extractTags(note.text).contains(tag)) &&
+        if ((tag == null || noteTags(note.text).contains(tag)) &&
             (note.text.toLowerCase().contains(query) ||
                 note.path.toLowerCase().contains(query)))
           note,

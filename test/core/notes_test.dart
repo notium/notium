@@ -46,6 +46,37 @@ void main() {
     });
   });
 
+  group('bug du 18/12/2026 : tags de l\'en-tête YAML (notes v1)', () {
+    test('liste YAML', () {
+      expect(
+        noteTags(
+          '---\ncreated: 2020-10-01\ntags: [Courses, urgent]\n---\n'
+          'Pain #maison',
+        ),
+        {'courses', 'urgent', 'maison'},
+      );
+    });
+
+    test('liste YAML sur plusieurs lignes, avec #', () {
+      expect(noteTags('---\ntags:\n  - "#idée"\n  - projet\n---\nTexte'), {
+        'idée',
+        'projet',
+      });
+    });
+
+    test('texte séparé par des virgules', () {
+      expect(noteTags('---\ntags: a, B\n---\n'), {'a', 'b'});
+    });
+
+    test('sans en-tête, seuls les #tags du texte comptent', () {
+      expect(noteTags('tags: [faux]\n#vrai'), {'vrai'});
+    });
+
+    test('en-tête illisible : seuls les #tags du texte comptent', () {
+      expect(noteTags('---\ntags: [a\n---\n#b'), {'b'});
+    });
+  });
+
   group('NoteStore', () {
     late Directory root;
     late NoteStore store;
