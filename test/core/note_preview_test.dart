@@ -29,4 +29,15 @@ void main() {
     );
     expect(notePreview('![Image](a.jpg)\n'), isEmpty);
   });
+
+  test('enregistrements vocaux : la carte montre un lecteur, pas la ligne '
+      '(18/12/2026)', () {
+    const text =
+        'Mémo\n\n{{Voice}}({{notium_voice}}/2026/12/18/a.ogg)\n\nSuite\n'
+        '{{Voice}}({{notium_voice}}/2026/12/18/b.ogg)\n';
+    expect(firstVoiceSource(text), '{{notium_voice}}/2026/12/18/a.ogg');
+    expect(notePreview(text), 'Mémo\n\nSuite');
+    expect(firstVoiceSource('[Voice]({{notium_voice}}/a.ogg)'), isNull);
+    expect(firstVoiceSource('Sans voix'), isNull);
+  });
 }

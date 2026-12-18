@@ -1,5 +1,6 @@
 import 'checklist.dart';
 import 'front_matter.dart';
+import 'note_voices.dart';
 
 final _marks = RegExp(r'^\s{0,3}(?:#{1,6}\s+|>\s?)|[*_`~]+', multiLine: true);
 final _tasks = RegExp(r'^([ \t]*)-? ?\[([ xX])\] ?', multiLine: true);
@@ -16,9 +17,16 @@ String? firstImageSource(String text) {
   return src.isEmpty ? null : src;
 }
 
-/// Retire les images du texte : elles sont montrées en aperçu, pas en clair.
+/// Source du premier enregistrement vocal de la note, ou null : la carte de
+/// la liste montre un lecteur (demande de Bertrand du 18/12/2026).
+String? firstVoiceSource(String text) =>
+    NoteVoices.link.firstMatch(FrontMatter.split(text).body)?[1];
+
+/// Retire les images et les enregistrements vocaux du texte : ils sont
+/// montrés en aperçu ou en lecteur, pas en clair.
 String _withoutImages(String body) => body
     .replaceAll(_image, '')
+    .replaceAll(NoteVoices.link, '')
     .replaceAll(RegExp(r'\n[ \t]*\n([ \t]*\n)+'), '\n\n');
 
 /// Le texte d'une note tel qu'il est résumé à l'écran (cartes de S05, lignes

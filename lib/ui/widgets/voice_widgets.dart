@@ -212,10 +212,19 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet> {
 /// Lecteur d'un enregistrement vocal dans la vue de la note : lecture,
 /// pause, position.
 class VoicePlayerTile extends StatefulWidget {
-  const VoicePlayerTile({super.key, required this.file, required this.player});
+  const VoicePlayerTile({
+    super.key,
+    required this.file,
+    required this.player,
+    this.compact = false,
+  });
 
   final File file;
   final VoicePlayer Function() player;
+
+  /// Version d'une ligne pour les cartes de la liste : lecture, barre et
+  /// temps, sans les sauts de 10 s.
+  final bool compact;
 
   @override
   State<VoicePlayerTile> createState() => _VoicePlayerTileState();
@@ -318,6 +327,59 @@ class _VoicePlayerTileState extends State<VoicePlayerTile> {
     final shown = _dragging == null
         ? _position
         : Duration(milliseconds: (_dragging! * total).round());
+    final bar = SliderTheme(
+      // Piste visible sur le gris des cartes.
+      data: SliderTheme.of(context).copyWith(
+        activeTrackColor: NotiumColors.accent,
+        inactiveTrackColor: Colors.white24,
+        thumbColor: NotiumColors.accent,
+        overlayShape: widget.compact ? SliderComponentShape.noOverlay : null,
+      ),
+      child: Slider(
+        key: ValueKey('voice-seek-$path'),
+        value: _dragging ?? (total == 0 ? 0 : position / total),
+        onChanged: total == 0 ? null : (v) => setState(() => _dragging = v),
+        onChangeEnd: total == 0
+            ? null
+            : (v) {
+                setState(() => _dragging = null);
+                unawaited(_seekTo(Duration(milliseconds: (v * total).round())));
+              },
+      ),
+    );
+    final play = IconButton(
+      key: ValueKey('voice-play-$path'),
+      tooltip: _playing ? l10n.voicePause : l10n.voicePlay,
+      icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+      onPressed: _toggle,
+    );
+    if (widget.compact) {
+      // Sur une carte étroite : le temps écoulé pendant la lecture, sinon la
+      // durée.
+      final time = _loaded || shown > Duration.zero || duration == null
+          ? shown
+          : duration;
+      return Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: Row(
+          children: [
+            play,
+            Expanded(
+              child: SliderTheme(
+                data: SliderTheme.of(context)
+                    .copyWith(overlayShape: SliderComponentShape.noOverlay),
+                child: bar,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              formatVoiceDuration(time),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      );
+    }
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
@@ -325,21 +387,7 @@ class _VoicePlayerTileState extends State<VoicePlayerTile> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Slider(
-              key: ValueKey('voice-seek-$path'),
-              value: _dragging ?? (total == 0 ? 0 : position / total),
-              onChanged: total == 0
-                  ? null
-                  : (v) => setState(() => _dragging = v),
-              onChangeEnd: total == 0
-                  ? null
-                  : (v) {
-                      setState(() => _dragging = null);
-                      unawaited(
-                        _seekTo(Duration(milliseconds: (v * total).round())),
-                      );
-                    },
-            ),
+            bar,
             Row(
               children: [
                 IconButton(
@@ -348,12 +396,7 @@ class _VoicePlayerTileState extends State<VoicePlayerTile> {
                   icon: const Icon(Icons.replay_10),
                   onPressed: () => _seekTo(_position - _jump),
                 ),
-                IconButton(
-                  key: ValueKey('voice-play-$path'),
-                  tooltip: _playing ? l10n.voicePause : l10n.voicePlay,
-                  icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-                  onPressed: _toggle,
-                ),
+                play,
                 IconButton(
                   key: ValueKey('voice-forward-$path'),
                   tooltip: l10n.voiceForward,

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../app/voice.dart';
+import '../../app/voice_device.dart';
 import '../../core/notes/checklist.dart';
 import '../../core/notes/note_preview.dart';
 import '../../core/notes/note_store.dart';
@@ -15,6 +17,7 @@ import '../shortcuts.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/folder_dialogs.dart';
+import '../widgets/voice_widgets.dart';
 import 'checklist_editor_screen.dart';
 import 'conflict_screen.dart';
 import 'editor_screen.dart';
@@ -39,7 +42,15 @@ int notesGridColumns(double width) => switch (width) {
 /// [folder], seules les notes de ce dossier, sans ses sous-dossiers, et les
 /// nouvelles notes y sont créées (S07).
 class NotesListScreen extends StatefulWidget {
-  const NotesListScreen({super.key, this.tag, this.folder});
+  const NotesListScreen({
+    super.key,
+    this.tag,
+    this.folder,
+    this.voice = deviceVoiceServices,
+  });
+
+  /// Lecture des enregistrements vocaux des cartes, remplacée dans les tests.
+  final VoiceServices voice;
 
   /// Tag à filtrer, sans `#`, en minuscules.
   final String? tag;
@@ -324,6 +335,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
                               selecting: _selecting,
                               selected: _selected.contains(path),
                               onSelect: () => _toggle(path),
+                              voice: widget.voice,
                             );
                           },
                         ),
@@ -538,9 +550,11 @@ class _NoteCard extends StatelessWidget {
     required this.selecting,
     required this.selected,
     required this.onSelect,
+    required this.voice,
   });
 
   final Note note;
+  final VoiceServices voice;
   final bool selecting;
   final bool selected;
   final VoidCallback onSelect;
@@ -570,6 +584,53 @@ class _NoteCard extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Lecteur du premier enregistrement vocal de la note, à la place de sa
+  /// ligne `{{Voice}}(…)` (demande de Bertrand du 18/12/2026).
+  Widget? _voice(BuildContext context) {
+    final src = firstVoiceSource(note.text);
+    if (src == null) return null;
+    final file = NotesScope.read(context).voiceFile(src);
+    if (file == null || !file.existsSync()) return null;
+    // En sélection, un tap sur le lecteur sélectionne la carte.
+    return IgnorePointer(
+      ignoring: selecting,
+      child: VoicePlayerTile(
+        key: ValueKey('note-card-voice-${note.path}'),
+        file: file,
+        player: voice.player,
+        compact: true,
+      ),
+    );
+  }
+
+  /// Aperçu d'image et lecteur. Avec les deux, le lecteur passe en bas de
+  /// l'image, sur un fond sombre, pour laisser de la place au texte.
+  List<Widget> _media(BuildContext context) {
+    final image = _image(context);
+    final voice = _voice(context);
+    if (image != null && voice != null) {
+      return [
+        SizedBox(
+          height: _imageHeight,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              image,
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: ColoredBox(color: Colors.black54, child: voice),
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+    return [
+      if (image != null) SizedBox(height: _imageHeight, child: image),
+      ?voice,
+    ];
   }
 
   void _open(BuildContext context) {
@@ -607,8 +668,7 @@ class _NoteCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_image(context) case final image?)
-                    SizedBox(height: _imageHeight, child: image),
+                  ..._media(context),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
