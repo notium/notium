@@ -11,7 +11,6 @@ import '../../core/notes/checklist.dart';
 import '../../core/notes/front_matter.dart';
 import '../../l10n/app_localizations.dart';
 import '../shortcuts.dart';
-import '../widgets/coming_soon.dart';
 import '../widgets/folder_dialogs.dart';
 import '../widgets/share_note.dart';
 import 'editor_screen.dart' show editorMaxTextWidth;
@@ -347,16 +346,14 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
     );
   }
 
+  /// Même disposition que l'éditeur de note (demandes de Bertrand du
+  /// 19/12/2026) : déplacement à gauche, menu tout à droite, et pas de
+  /// bouton d'image dans une liste.
   Widget _buildBottomBar(AppLocalizations l10n) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          IconButton(
-            tooltip: l10n.editorAddImage,
-            icon: const Icon(Icons.add_photo_alternate_outlined),
-            onPressed: () => showComingSoon(context),
-          ),
           IconButton(
             key: const Key('checklist-move'),
             tooltip: l10n.editorMoveNote,

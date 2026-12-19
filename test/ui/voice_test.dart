@@ -1,6 +1,7 @@
 // Enregistrement vocal dans une note, demandé par Bertrand le 18/12/2026 :
-// bouton à droite de l'image, enregistrement sans rester appuyé, pause,
-// suppression ou arrêt qui l'ajoute à la note ; lecture et pause dans la vue.
+// bouton à gauche de l'image (depuis le 19/12/2026), enregistrement sans rester
+// appuyé, pause, suppression ou arrêt qui l'ajoute à la note ; lecture et pause
+// dans la vue.
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -145,10 +146,6 @@ void main() {
     );
     notes.voiceRoot = root;
     await tapBelowEditorText(tester);
-    // À droite du bouton d'image.
-    final image = tester.getCenter(find.byTooltip(fr.editorAddImage));
-    final voice = tester.getCenter(find.byKey(const Key('editor-add-voice')));
-    expect(voice.dx, greaterThan(image.dx));
     await tester.tap(find.byKey(const Key('editor-add-voice')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -178,6 +175,27 @@ void main() {
     expect(notes.savedImages, [
       '.notium_voice/2026/12/18/20261218_204517_123456.ogg',
     ]);
+  });
+
+  testWidgets('barre du bas réorganisée (demandes du 19/12/2026) : '
+      'déplacement à gauche ; vocal, image puis menu tout à droite', (
+    tester,
+  ) async {
+    await pumpScreen(tester, EditorScreen(voice: services()));
+    await tapBelowEditorText(tester);
+    final bar = tester.getRect(find.byKey(const Key('editor-bottom-bar')));
+    Rect rect(String key) => tester.getRect(find.byKey(Key(key)));
+    final order = [
+      'editor-move',
+      'editor-add-voice',
+      'editor-add-image',
+      'editor-menu',
+    ].map((key) => rect(key).center.dx).toList();
+    expect(order, orderedEquals([...order]..sort()));
+    // Déplacement tout à gauche, vocal, image et menu côté droit.
+    expect(rect('editor-move').left, lessThanOrEqualTo(bar.left + 8));
+    expect(order[1], greaterThan(bar.center.dx));
+    expect(rect('editor-menu').right, greaterThanOrEqualTo(bar.right - 8));
   });
 
   testWidgets('supprimer avant d\'arrêter : rien n\'est ajouté', (

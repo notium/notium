@@ -236,4 +236,18 @@ void main() {
     expect(find.byType(ChecklistEditorScreen), findsOneWidget);
     expect(find.text('Courses'), findsOneWidget);
   });
+
+  testWidgets('barre du bas réorganisée comme l\'éditeur de note (demandes '
+      'du 19/12/2026) : déplacement à gauche, menu tout à droite, sans bouton '
+      'd\'image', (tester) async {
+    await pumpScreen(tester, const ChecklistEditorScreen());
+    final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    Rect rect(String key) => tester.getRect(find.byKey(Key(key)));
+    final move = rect('checklist-move');
+    final menu = rect('checklist-menu');
+    expect(move.center.dy, menu.center.dy, reason: 'même barre');
+    expect(move.left, lessThan(16));
+    expect(menu.right, greaterThan(width - 16));
+    expect(find.byTooltip(fr.editorAddImage), findsNothing);
+  });
 }
