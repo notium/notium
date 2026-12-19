@@ -99,7 +99,21 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 
 # Icônes de l'application, lues directement dans logos/linux/ (spec §5.3,
 # CA-5.3-2) ; la fenêtre utilise data/icons/linux-app-icon_256x256.png.
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../logos/linux/"
+# Notium dev (--dart-define=NOTIUM_CHANNEL=dev) prend celles de
+# logos/linux-dev/, sur fond #FFB600 (demande de Bertrand du 19/12/2026).
+# Flutter écrit les --dart-define dans generated_config.cmake, chacun encodé
+# en base64 : « Tk9USVVNX0NIQU5ORUw9ZGV2 » est « NOTIUM_CHANNEL=dev ».
+set(NOTIUM_ICONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../logos/linux/")
+set(NOTIUM_GENERATED_CONFIG
+  "${CMAKE_CURRENT_SOURCE_DIR}/flutter/ephemeral/generated_config.cmake")
+if(EXISTS "${NOTIUM_GENERATED_CONFIG}")
+  file(READ "${NOTIUM_GENERATED_CONFIG}" NOTIUM_CONFIG_TEXT)
+  string(FIND "${NOTIUM_CONFIG_TEXT}" "Tk9USVVNX0NIQU5ORUw9ZGV2" NOTIUM_DEV_AT)
+  if(NOT NOTIUM_DEV_AT EQUAL -1)
+    set(NOTIUM_ICONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../logos/linux-dev/")
+  endif()
+endif()
+install(DIRECTORY "${NOTIUM_ICONS_DIR}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons"
   COMPONENT Runtime)
 

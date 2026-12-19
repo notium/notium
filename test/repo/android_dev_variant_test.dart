@@ -3,8 +3,15 @@
 // nom et le logo Android, et le nom affiché dans l'application.
 import 'dart:io';
 
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notium/app/app_version.dart';
+import 'package:notium/ui/widgets/app_drawer.dart';
+
+import 'logos_test.dart' show pngSize;
 
 void main() {
   final gradle = File('android/app/build.gradle.kts').readAsStringSync();
@@ -43,9 +50,61 @@ void main() {
     expect(colors, contains('name="notium_dev_icon_background"'));
   });
 
+  group('demande du 19/12/2026 : fond du logo de Notium dev en #FFB600', () {
+    test('Android : fond de l\'icône adaptative', () {
+      final colors = File('$res/values/colors.xml').readAsStringSync();
+      expect(
+        colors,
+        contains('<color name="notium_dev_icon_background">#FFB600</color>'),
+      );
+    });
+
+    test('PC : icônes dev de mêmes noms et dimensions, fond #FFB600', () async {
+      final stable = Directory('logos/linux').listSync().whereType<File>();
+      for (final file in stable) {
+        final name = file.uri.pathSegments.last;
+        final dev = File('logos/linux-dev/$name');
+        expect(dev.existsSync(), isTrue, reason: name);
+        if (name.endsWith('.png')) {
+          expect(pngSize(dev.path), pngSize(file.path), reason: name);
+        } else {
+          expect(dev.readAsStringSync(), contains('fill="#FFB600"'));
+        }
+      }
+      // Pixel en haut de la tuile, au-dessus de la vague.
+      final bytes = File('logos/linux-dev/linux-app-icon_128x128.png')
+          .readAsBytesSync();
+      final pixel = await decodePixel(bytes, 64, 20);
+      expect(pixel, [0xFF, 0xB6, 0x00, 0xFF]);
+    });
+
+    test('PC : le build Linux dev installe les icônes de logos/linux-dev/', () {
+      final cmake = File('linux/CMakeLists.txt').readAsStringSync();
+      expect(cmake, contains('../logos/linux-dev/'));
+      // Le --dart-define tel que Flutter l'écrit dans generated_config.cmake.
+      expect(cmake, contains(base64.encode(utf8.encode('NOTIUM_CHANNEL=dev'))));
+    });
+
+    test('PC : le menu montre le logo dev pour Notium dev seulement', () {
+      expect(drawerLogoFor(channel: 'dev'), drawerDevLogoAsset);
+      expect(drawerLogoFor(channel: ''), drawerLogoAsset);
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      expect(pubspec, contains('- $drawerDevLogoAsset'));
+    });
+  });
+
   test('le nom affiché porte « dev » pour la variante dev seulement', () {
     expect(appDisplayName('Notium', channel: 'dev'), 'Notium dev');
     expect(appDisplayName('Notium', channel: ''), 'Notium');
     expect(appDisplayName('Notium', channel: 'stable'), 'Notium');
   });
+}
+
+/// Couleur RGBA du pixel ([x], [y]) d'une image PNG.
+Future<List<int>> decodePixel(List<int> png, int x, int y) async {
+  final codec = await ui.instantiateImageCodec(Uint8List.fromList(png));
+  final image = (await codec.getNextFrame()).image;
+  final data = (await image.toByteData())!;
+  final at = (y * image.width + x) * 4;
+  return [for (var i = 0; i < 4; i++) data.getUint8(at + i)];
 }
