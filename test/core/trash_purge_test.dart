@@ -180,4 +180,45 @@ void main() {
     expect(shared.existsSync(), isTrue);
     expect(git.commits.single, contains('.notium_voice/2026/11/01/seul.ogg'));
   });
+  test('purge du 19/12/2026 : la transcription de Notium BG part avec son '
+      'enregistrement, dans le même commit, et reste s\'il sert encore', () async {
+    root.createSync(recursive: true);
+    File file(String name) =>
+        File('${root.path}/.notium_voice/2026/11/01/$name')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(name);
+    final alone = file('20261101_120000_000001.ogg');
+    final aloneText = file('20261101_120000_000001.transcript.json');
+    final shared = file('20261101_120000_000002.ogg');
+    final sharedText = file('20261101_120000_000002.transcript.json');
+    // Enregistrement purgé sans transcription : rien de plus dans le commit.
+    file('20261101_120000_000003.ogg');
+    trashed(
+      'a.md',
+      '{{Voice}}({{notium_voice}}/2026/11/01/20261101_120000_000001.ogg)\n'
+          '> Texte transcrit\n'
+          '{{Voice}}({{notium_voice}}/2026/11/01/20261101_120000_000002.ogg)\n'
+          '{{Voice}}({{notium_voice}}/2026/11/01/20261101_120000_000003.ogg)\n',
+      deletedAt,
+    );
+    trashed(
+      'b.md',
+      '{{Voice}}({{notium_voice}}/2026/11/01/20261101_120000_000002.ogg)\n',
+      deletedAt.add(const Duration(days: 20)),
+    );
+    now = deletedAt.add(const Duration(days: 31));
+    await launch();
+    expect(alone.existsSync(), isFalse);
+    expect(aloneText.existsSync(), isFalse);
+    expect(shared.existsSync(), isTrue);
+    expect(sharedText.existsSync(), isTrue);
+    expect(git.commits, hasLength(1));
+    expect(git.commits.single.toSet(), {
+      'a.md',
+      '.trash/a.md',
+      '.notium_voice/2026/11/01/20261101_120000_000001.ogg',
+      '.notium_voice/2026/11/01/20261101_120000_000001.transcript.json',
+      '.notium_voice/2026/11/01/20261101_120000_000003.ogg',
+    });
+  });
 }

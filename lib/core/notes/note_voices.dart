@@ -57,6 +57,16 @@ abstract final class NoteVoices {
         r'[^)\s]*)\s*\)',
   );
 
+  /// Fin du nom du fichier de transcription que Notium BG pose à côté d'un
+  /// enregistrement (conception de Notium BG, `internal/voicenotes`).
+  static const transcriptSuffix = '.transcript.json';
+
+  /// Chemin, relatif au dépôt, du fichier de transcription de l'enregistrement
+  /// [voicePath] : `.notium_voice/AAAA/MM/JJ/<nom>.transcript.json`, où `<nom>`
+  /// est le nom de l'enregistrement sans son extension.
+  static String transcriptPath(String voicePath) =>
+      p.posix.withoutExtension(voicePath) + transcriptSuffix;
+
   /// Chemins (relatifs au dépôt) des enregistrements que [text] référence.
   static Set<String> referencedIn(String text) => {
     for (final m in link.allMatches(text))
