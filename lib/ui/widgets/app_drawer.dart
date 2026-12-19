@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_version.dart';
 import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
@@ -51,7 +52,7 @@ class AppDrawer extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    l10n.appTitle,
+                    appDisplayName(l10n.appTitle),
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ],

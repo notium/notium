@@ -29,6 +29,18 @@ build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le 
 flutter build windows --dart-define=NOTIUM_VERSION=1.2.0
 ```
 
+### Notium dev
+
+Ajouter `--dart-define=NOTIUM_CHANNEL=dev` construit « Notium dev » :
+identifiant Android `org.notium.notium.dev`, logo sur fond orange et nom
+« Notium dev » dans l'application. Elle s'installe à côté de Notium, avec ses
+propres données (notes, réglages, synchronisation), et le chemin de l'APK ne
+change pas :
+
+```sh
+flutter build apk --release --dart-define=NOTIUM_CHANNEL=dev
+```
+
 ## Partage d'une note
 
 Menu ⋮ › Partager, dans l'éditeur ou une liste de tâches : la note devient un

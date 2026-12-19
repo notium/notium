@@ -6,10 +6,10 @@
     <!-- Le micro reste facultatif : sans lui, le bouton échoue proprement. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
-        android:label="Notium"
+        android:label="${appLabel}"
         android:allowBackup="false"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="${appIcon}">
         <activity
             android:name=".MainActivity"
             android:exported="true"

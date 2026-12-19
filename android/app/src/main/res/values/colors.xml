@@ -2,4 +2,6 @@
 <resources>
     <!-- Fond de l'écran de démarrage (S01, §5.1). -->
     <color name="notium_background">#303030</color>
+    <!-- Fond du logo de Notium dev (demande du 19/12/2026). -->
+    <color name="notium_dev_icon_background">#E65100</color>
 </resources>
