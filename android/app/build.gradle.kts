@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -23,7 +24,7 @@ val dartDefines: Map<String, String> =
     (project.findProperty("dart-defines") as String?).orEmpty()
         .split(",")
         .filter { it.isNotBlank() }
-        .map { String(java.util.Base64.getDecoder().decode(it)) }
+        .map { String(Base64.getDecoder().decode(it)) }
         .mapNotNull { define ->
             define.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] }
         }
