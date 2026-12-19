@@ -54,6 +54,47 @@ class LiveMarkdownController extends TextEditingController {
     return document.linesBetween(selection.start, selection.end);
   }
 
+  /// Un tap sur une image ou un lecteur d'enregistrement place le curseur
+  /// en fin de sa ligne, quel que soit l'endroit touché (demande de
+  /// Bertrand du 19/12/2026). Seulement quand le curseur arrive sur la ligne
+  /// depuis une autre : une fois son Markdown montré, il s'y déplace
+  /// librement.
+  @override
+  set value(TextEditingValue newValue) {
+    super.value = _snapToEmbedLineEnd(value, newValue);
+  }
+
+  TextEditingValue _snapToEmbedLineEnd(
+    TextEditingValue old,
+    TextEditingValue next,
+  ) {
+    final selection = next.selection;
+    if (next.text != old.text ||
+        !selection.isValid ||
+        !selection.isCollapsed ||
+        !next.composing.isCollapsed) {
+      return next;
+    }
+    final doc = document;
+    final lines = doc.linesBetween(selection.baseOffset, selection.baseOffset);
+    if (lines.length != 1) return next;
+    final line = doc.lines[lines.single];
+    if (selection.baseOffset == line.end) return next;
+    final wasOnLine =
+        old.selection.isValid &&
+        doc
+            .linesBetween(old.selection.start, old.selection.end)
+            .contains(line.index);
+    if (wasOnLine) return next;
+    final hasEmbed = doc.runs.any(
+      (r) =>
+          r.line == line.index &&
+          (r.embed is LiveImage || r.embed is LiveVoice),
+    );
+    if (!hasEmbed) return next;
+    return next.copyWith(selection: TextSelection.collapsed(offset: line.end));
+  }
+
   @override
   TextSpan buildTextSpan({
     required BuildContext context,

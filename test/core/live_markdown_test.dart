@@ -101,10 +101,22 @@ void main() {
   });
 
   test('bloc de code : clôtures masquables, contenu brut', () {
-    expect(_runs('```dart\n**a**\n```\nb'), [
-      ('```dart\n', 'codeBlock', true, null),
+    expect(_runs('```\n**a**\n```\nb'), [
+      ('```\n', 'codeBlock', true, null),
       ('**a**\n', 'codeBlock', false, null),
       ('```\n', 'codeBlock', true, null),
+      ('b', 'plain', false, null),
+    ]);
+  });
+
+  test('bug signalé le 19/12/2026 : le texte collé à l\'ouverture d\'un bloc '
+      'de code (```du code) était masqué avec elle', () {
+    expect(_runs('```du code\nsuite```\nb'), [
+      ('```', 'codeBlock', true, null),
+      ('du code\n', 'codeBlock', false, null),
+      ('suite', 'codeBlock', false, null),
+      ('```', 'codeBlock', true, null),
+      ('\n', 'codeBlock', false, null),
       ('b', 'plain', false, null),
     ]);
   });

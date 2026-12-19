@@ -128,8 +128,10 @@ void main() {
       expect(editorShownText(tester), contains(line));
     });
 
-    testWidgets('un tap sur l\'image y place le curseur et montre son '
-        'Markdown', (tester) async {
+    testWidgets('bug signalé le 19/12/2026 : un tap sur l\'image place le '
+        'curseur en fin de ligne, où qu\'on touche, et montre son Markdown', (
+      tester,
+    ) async {
       await open(tester);
       // L'image n'a pas de geste à elle : le tap revient au champ de texte.
       await tester.tap(
@@ -138,8 +140,26 @@ void main() {
       );
       await tester.pumpAndSettle();
       final selection = _controller(tester).selection;
-      expect(selection.baseOffset, inInclusiveRange(6, 6 + line.length));
+      expect(selection, const TextSelection.collapsed(offset: 6 + line.length));
       expect(editorShownText(tester), contains(line));
+    });
+
+    testWidgets('bug signalé le 19/12/2026 : le curseur arrivé au début ou au '
+        'milieu de la ligne d\'une image va en fin de ligne, puis s\'y '
+        'déplace librement', (tester) async {
+      await open(tester);
+      for (final at in [6, 6 + 10]) {
+        await _moveCursor(tester, text.length);
+        await _moveCursor(tester, at);
+        expect(
+          _controller(tester).selection.baseOffset,
+          6 + line.length,
+          reason: 'arrivée en $at',
+        );
+      }
+      // Déjà sur la ligne, Markdown montré : le curseur va où on le met.
+      await _moveCursor(tester, 8);
+      expect(_controller(tester).selection.baseOffset, 8);
     });
   });
 
@@ -163,6 +183,50 @@ void main() {
     for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
       expect(field.controller, isNot(isA<LiveMarkdownController>()));
     }
+  });
+
+  group('bug signalé le 19/12/2026 : listes', () {
+    testWidgets('Tab indente l\'élément et le curseur reste dans le texte, '
+        'au lieu de basculer entre rendu et saisie', (tester) async {
+      await pumpScreen(tester, const EditorScreen(initialText: '- un\n- deux'));
+      await _moveCursor(tester, 9);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_controller(tester).text, '- un\n    - deux');
+      expect(_controller(tester).selection.baseOffset, 13);
+      expect(tester.widget<TextField>(_field).focusNode!.hasFocus, isTrue);
+      expect(editorShownText(tester), contains('    - deux'));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(_controller(tester).text, '- un\n- deux');
+      expect(tester.widget<TextField>(_field).focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('Tab hors d\'une liste : rien ne change, le curseur reste', (
+      tester,
+    ) async {
+      await pumpScreen(tester, const EditorScreen(initialText: 'texte'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_controller(tester).text, 'texte');
+      expect(tester.widget<TextField>(_field).focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('retour à la ligne : nouvel élément, puis texte standard au '
+        'second', (tester) async {
+      await pumpScreen(tester, const EditorScreen(initialText: '  1. un'));
+      await tester.enterText(_field, '  1. un\n');
+      await tester.pump();
+      expect(_controller(tester).text, '  1. un\n  2. ');
+      expect(_controller(tester).selection.baseOffset, 13);
+      await tester.enterText(_field, '  1. un\n  2. \n');
+      await tester.pump();
+      expect(_controller(tester).text, '  1. un\n');
+      expect(_controller(tester).selection.baseOffset, 8);
+    });
   });
 
   testWidgets('clavier Android : le mot en cours de composition reste '

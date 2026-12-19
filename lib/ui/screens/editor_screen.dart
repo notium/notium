@@ -12,6 +12,7 @@ import '../../app/routes.dart';
 import '../../app/voice.dart';
 import '../../app/voice_device.dart';
 import '../../core/notes/front_matter.dart';
+import '../../core/notes/list_editing.dart';
 import '../../core/notes/live_markdown.dart';
 import '../../core/notes/note_images.dart';
 import '../../core/notes/note_voices.dart';
@@ -382,6 +383,25 @@ class _EditorScreenState extends State<EditorScreen> {
     if (mounted) _close();
   }
 
+  /// Indente ou désindente les éléments de liste de la sélection ; sans
+  /// liste, Tab ne fait rien (le curseur reste dans le texte).
+  void _indentList({required bool outdent}) {
+    final selection = _text.selection;
+    final result = ListEditing.indent(
+      _text.text,
+      selection.start,
+      selection.end,
+      outdent: outdent,
+    );
+    if (result == null || result.text == _text.text) return;
+    _text.value = TextEditingValue(
+      text: result.text,
+      selection: selection.baseOffset <= selection.extentOffset
+          ? TextSelection(baseOffset: result.start, extentOffset: result.end)
+          : TextSelection(baseOffset: result.end, extentOffset: result.start),
+    );
+  }
+
   void _undoChanges() {
     _text.text = _savedText;
     unawaited(_discardPendingImages());
@@ -404,6 +424,10 @@ class _EditorScreenState extends State<EditorScreen> {
         // Demande de Bertrand du 18/12/2026.
         for (final shortcut in closeNoteShortcuts)
           shortcut: () => unawaited(_saveAndClose()),
+        // Demande de Bertrand du 19/12/2026 : Tab indente une liste au lieu
+        // de quitter le champ.
+        indentListShortcut: () => _indentList(outdent: false),
+        outdentListShortcut: () => _indentList(outdent: true),
       },
       child: Focus(
         focusNode: _shortcutsFocus,
@@ -524,6 +548,7 @@ class _EditorScreenState extends State<EditorScreen> {
       // Sans hauteur de ligne imposée : une ligne masquée (clôture d'un bloc
       // de code) ne prend presque pas de place.
       strutStyle: StrutStyle.disabled,
+      inputFormatters: const [ListContinuation()],
       decoration: InputDecoration.collapsed(hintText: l10n.editorHint),
       onTap: _bars.onTap,
       onChanged: (_) => _bars.onTextInput(),
@@ -593,6 +618,37 @@ class _FadingBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Retour à la ligne dans une liste : ouvre l'élément suivant, ou termine la
+/// liste sur un élément vide (demande de Bertrand du 19/12/2026).
+class ListContinuation extends TextInputFormatter {
+  const ListContinuation();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final selection = newValue.selection;
+    if (newValue.text.length != oldValue.text.length + 1 ||
+        !selection.isValid ||
+        !selection.isCollapsed) {
+      return newValue;
+    }
+    final cursor = selection.baseOffset;
+    if (cursor < 1 ||
+        newValue.text[cursor - 1] != '\n' ||
+        newValue.text.replaceRange(cursor - 1, cursor, '') != oldValue.text) {
+      return newValue;
+    }
+    final result = ListEditing.afterNewline(newValue.text, cursor);
+    if (result == null) return newValue;
+    return TextEditingValue(
+      text: result.text,
+      selection: TextSelection.collapsed(offset: result.cursor),
     );
   }
 }

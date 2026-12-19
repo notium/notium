@@ -290,6 +290,20 @@ void main() {
     ]);
   });
 
+  testWidgets('bug signalé le 19/12/2026 : un tap sur le lecteur, hors de '
+      'ses boutons, place le curseur en fin de sa ligne', (tester) async {
+    await openReading(tester);
+    await tester.tap(find.text('0:00 / 0:30'));
+    await tester.pumpAndSettle();
+    const lineEnd = '# Titre\n\n'.length + _line.length - 1;
+    final controller = tester.widget<TextField>(_text).controller!;
+    expect(
+      controller.selection,
+      const TextSelection.collapsed(offset: lineEnd),
+    );
+    expect(player.calls, isEmpty);
+  });
+
   testWidgets(
     'bug du 18/12/2026 : après une première lecture complète, play relit '
     "l'enregistrement",

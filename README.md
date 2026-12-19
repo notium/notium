@@ -53,7 +53,11 @@ mode lecture séparé ni de raccourci Ctrl+Tab. Le fichier enregistré reste le
 Markdown saisi, caractère pour caractère : le champ garde le texte source,
 seul son affichage change (`lib/core/notes/live_markdown.dart` pour
 l'analyse, `lib/ui/widgets/live_markdown_controller.dart` pour l'affichage).
-Les listes (S04) ne sont pas concernées.
+Dans une liste à puces ou numérotée, Tab indente l'élément (Maj+Tab le
+désindente) et un retour à la ligne ouvre l'élément suivant ; un second
+retour à la ligne, sur l'élément vide, termine la liste. Un tap sur une image
+ou un lecteur d'enregistrement place le curseur en fin de sa ligne. Les
+écrans de liste de tâches (S04) ne sont pas concernés.
 
 ## Partage d'une note
 

@@ -45,6 +45,7 @@ abstract final class LiveMarkdown {
   }
 
   static final _fenceOpen = RegExp(r'^ {0,3}(`{3,}|~{3,})');
+  static final _fenceClose = RegExp(r'^(.*\S.*?)(`{3,}|~{3,}) *$');
   static final _rule = RegExp(r'^ {0,3}([-*_])(?: *\1){2,} *$');
   static final _heading = RegExp(r'^ {0,3}(#{1,6})(?: +|$)');
   static final _quote = RegExp(r'^ {0,3}> ?');
@@ -63,6 +64,22 @@ abstract final class LiveMarkdown {
         out.hideLine(line.length, LiveStyle.block);
         return null;
       }
+      // Texte puis clôture sur la même ligne (« fin du code``` ») : le
+      // texte reste visible, seule la clôture est masquée (bug signalé par
+      // Bertrand le 19/12/2026).
+      final trailing = _fenceClose.firstMatch(line);
+      if (trailing != null &&
+          trailing[2]![0] == fence.char &&
+          trailing[2]!.length >= fence.length) {
+        out.lineStyle = LiveStyle.block;
+        out.add(trailing[1]!.length, LiveStyle.block);
+        out.add(
+          line.length - trailing[1]!.length,
+          LiveStyle.block,
+          syntax: true,
+        );
+        return null;
+      }
       out.lineStyle = LiveStyle.block;
       out.add(line.length, LiveStyle.block);
       return fence;
@@ -70,7 +87,17 @@ abstract final class LiveMarkdown {
     final open = _fenceOpen.firstMatch(line);
     if (open != null &&
         !(open[1]![0] == '`' && line.substring(open.end).contains('`'))) {
-      out.hideLine(line.length, LiveStyle.block);
+      final rest = line.substring(open.end);
+      if (rest.trim().isEmpty) {
+        out.hideLine(line.length, LiveStyle.block);
+      } else {
+        // Texte après l'ouverture (« ```du code ») : visible, en code ; seule
+        // la marque est masquée (bug signalé par Bertrand le 19/12/2026 : la
+        // ligne entière disparaissait).
+        out.lineStyle = LiveStyle.block;
+        out.add(open.end, LiveStyle.block, syntax: true);
+        out.add(rest.length, LiveStyle.block);
+      }
       return _Fence(open[1]![0], open[1]!.length);
     }
     if (_rule.hasMatch(line)) {
