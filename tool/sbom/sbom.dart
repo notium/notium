@@ -181,8 +181,10 @@ List<ResolvedPackage> resolveRuntimePackages(Directory project) {
     if (isSdk) {
       version = flutterVersion;
     } else if (source == 'git') {
+      // Paquet pris dans un fork (dépendances directes) : version publiée
+      // et commit figé, par exemple « 2.9.0@87f42fa… ».
       final desc = locked!['description'] as YamlMap;
-      version = desc['resolved-ref'].toString();
+      version = '${locked['version']}@${desc['resolved-ref']}';
     } else {
       version = locked!['version'].toString();
     }

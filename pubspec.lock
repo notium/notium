@@ -92,10 +92,11 @@ packages:
   cryptography:
     dependency: "direct main"
     description:
-      name: cryptography
-      sha256: "3eda3029d34ec9095a27a198ac9785630fe525c0eb6a49f3d575272f8e792ef0"
-      url: "https://pub.dev"
-    source: hosted
+      path: cryptography
+      ref: "87f42fad6f7f120feb8e47854164016ceac3dfd0"
+      resolved-ref: "87f42fad6f7f120feb8e47854164016ceac3dfd0"
+      url: "https://github.com/notium/cryptography"
+    source: git
     version: "2.9.0"
   cupertino_ui:
     dependency: transitive
@@ -124,10 +125,11 @@ packages:
   ffi:
     dependency: "direct main"
     description:
-      name: ffi
-      sha256: "6d7fd89431262d8f3125e81b50d3847a091d846eafcd4fdb88dd06f36d705a45"
-      url: "https://pub.dev"
-    source: hosted
+      path: "pkgs/ffi"
+      ref: cc90d34518c8462c0867fc6d1177028e474157ef
+      resolved-ref: cc90d34518c8462c0867fc6d1177028e474157ef
+      url: "https://github.com/notium/dart-lang-native"
+    source: git
     version: "2.2.0"
   ffi_leak_tracker:
     dependency: transitive
@@ -198,10 +200,11 @@ packages:
   flutter_lints:
     dependency: "direct dev"
     description:
-      name: flutter_lints
-      sha256: "3105dc8492f6183fb076ccf1f351ac3d60564bff92e20bfc4af9cc1651f4e7e1"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/flutter_lints"
+      ref: "6eebe72ca3975373a5fab06a009ec5ffeabdb495"
+      resolved-ref: "6eebe72ca3975373a5fab06a009ec5ffeabdb495"
+      url: "https://github.com/notium/flutter-packages"
+    source: git
     version: "6.0.0"
   flutter_localizations:
     dependency: transitive
@@ -211,10 +214,11 @@ packages:
   flutter_markdown_plus:
     dependency: "direct main"
     description:
-      name: flutter_markdown_plus
-      sha256: "9c5b93d76d087b8f5f56313517d35d9e5e4b77ef6ea15201787f93ef39e45fcb"
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: "6a230d9ff6e32e301fd3cfa8d133d59321602cdc"
+      resolved-ref: "6a230d9ff6e32e301fd3cfa8d133d59321602cdc"
+      url: "https://github.com/notium/flutter_markdown_plus"
+    source: git
     version: "1.1.0"
   flutter_plugin_android_lifecycle:
     dependency: transitive
@@ -227,10 +231,11 @@ packages:
   flutter_secure_storage:
     dependency: "direct main"
     description:
-      name: flutter_secure_storage
-      sha256: d4e1fb6b2cb524868929e78dc0282fa000554b22060fb53789dc481c9fc95bb8
-      url: "https://pub.dev"
-    source: hosted
+      path: flutter_secure_storage
+      ref: "805638be8ab37d1a08c3bc54c9e61b48555c6c3f"
+      resolved-ref: "805638be8ab37d1a08c3bc54c9e61b48555c6c3f"
+      url: "https://github.com/notium/flutter_secure_storage"
+    source: git
     version: "11.2.0"
   flutter_secure_storage_darwin:
     dependency: transitive
@@ -290,10 +295,11 @@ packages:
   git2dart:
     dependency: "direct main"
     description:
-      name: git2dart
-      sha256: bc4cec5b9c00048e52f269b14a0f89b4fb1a486aa538217a032cb9729ba26fa7
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: "936f4e3b8d498b890100f4446bd4ec860cccb1b7"
+      resolved-ref: "936f4e3b8d498b890100f4446bd4ec860cccb1b7"
+      url: "https://github.com/notium/git2dart"
+    source: git
     version: "0.5.6"
   git2dart_binaries:
     dependency: transitive
@@ -338,10 +344,11 @@ packages:
   image_picker:
     dependency: "direct main"
     description:
-      name: image_picker
-      sha256: e71b1bd9e40124041128d60fc3034c7b1598e1bba4e570bba0c70301c817013a
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/image_picker/image_picker"
+      ref: "7660d464ef3cc38ad5e765a7504966713def3b4f"
+      resolved-ref: "7660d464ef3cc38ad5e765a7504966713def3b4f"
+      url: "https://github.com/notium/flutter-packages"
+    source: git
     version: "1.2.4"
   image_picker_android:
     dependency: transitive
@@ -439,10 +446,11 @@ packages:
   just_audio:
     dependency: "direct main"
     description:
-      name: just_audio
-      sha256: e60aa97b233ddea025e13dfac59195207f528fa5e9e4a4a49a8c0766701e5fe6
-      url: "https://pub.dev"
-    source: hosted
+      path: just_audio
+      ref: "454a24cac1c39442009f9e18ceccceac8e53d4a8"
+      resolved-ref: "454a24cac1c39442009f9e18ceccceac8e53d4a8"
+      url: "https://github.com/notium/just_audio"
+    source: git
     version: "0.10.6"
   just_audio_platform_interface:
     dependency: transitive
@@ -535,10 +543,11 @@ packages:
   material_ui:
     dependency: "direct main"
     description:
-      name: material_ui
-      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/material_ui"
+      ref: b4455ac12f23c5ae5996c47ff8d51d47b4f5c56c
+      resolved-ref: b4455ac12f23c5ae5996c47ff8d51d47b4f5c56c
+      url: "https://github.com/notium/flutter-packages"
+    source: git
     version: "1.14.0"
   meta:
     dependency: transitive
@@ -583,18 +592,20 @@ packages:
   path:
     dependency: "direct main"
     description:
-      name: path
-      sha256: "75cca69d1490965be98c73ceaea117e8a04dd21217b37b292c9ddbec0d955bc5"
-      url: "https://pub.dev"
-    source: hosted
+      path: "pkgs/path"
+      ref: "010a343e71238b3ed7fcd55dad5869ecaa40991a"
+      resolved-ref: "010a343e71238b3ed7fcd55dad5869ecaa40991a"
+      url: "https://github.com/notium/dart-lang-core"
+    source: git
     version: "1.9.1"
   path_provider:
     dependency: "direct main"
     description:
-      name: path_provider
-      sha256: a7f4874f987173da295a61c181b8ee71dab59b332a486b391babf26a1b884825
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/path_provider/path_provider"
+      ref: aa964a3ed6d97e4e9778feed85fa9ef1255a0477
+      resolved-ref: aa964a3ed6d97e4e9778feed85fa9ef1255a0477
+      url: "https://github.com/notium/flutter-packages"
+    source: git
     version: "2.1.6"
   path_provider_android:
     dependency: transitive
@@ -671,10 +682,11 @@ packages:
   record:
     dependency: "direct main"
     description:
-      name: record
-      sha256: "3bbb68002de8bb2fc7178b6c955254fa882e2fe4c33fa98db4b98dd662d8a1d6"
-      url: "https://pub.dev"
-    source: hosted
+      path: record
+      ref: "2609573cdc730362083d41e8d639d9fc8b2465a3"
+      resolved-ref: "2609573cdc730362083d41e8d639d9fc8b2465a3"
+      url: "https://github.com/notium/record"
+    source: git
     version: "7.2.0"
   record_android:
     dependency: transitive
@@ -756,10 +768,11 @@ packages:
   sqlite3:
     dependency: "direct main"
     description:
-      name: sqlite3
-      sha256: "8efa54b108f59226dbbadde218c7949e87ebccbe29eb9fa69d3dede486cb1e7d"
-      url: "https://pub.dev"
-    source: hosted
+      path: sqlite3
+      ref: "20b76c45d8f256714de483cde3d6c10d9cd530df"
+      resolved-ref: "20b76c45d8f256714de483cde3d6c10d9cd530df"
+      url: "https://github.com/notium/sqlite3.dart"
+    source: git
     version: "3.9.3"
   stack_trace:
     dependency: transitive
@@ -884,10 +897,11 @@ packages:
   yaml:
     dependency: "direct main"
     description:
-      name: yaml
-      sha256: f67cdd8e07d3c6329146aaef1ba043542b3134c12489f553ca9a7435d1068aea
-      url: "https://pub.dev"
-    source: hosted
+      path: "pkgs/yaml"
+      ref: c7f7a63f656f268f8a88dde5bbceeb9367b90aaa
+      resolved-ref: c7f7a63f656f268f8a88dde5bbceeb9367b90aaa
+      url: "https://github.com/notium/dart-lang-tools"
+    source: git
     version: "3.1.4"
 sdks:
   dart: ">=3.14.3 <4.0.0"
