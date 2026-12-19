@@ -33,7 +33,8 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "Notium");
+  // « Notium », ou « Notium dev » (linux/CMakeLists.txt).
+  gtk_window_set_title(window, NOTIUM_WINDOW_TITLE);
 
   // Icône de la fenêtre, installée depuis logos/linux/ (spec §5.3).
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
