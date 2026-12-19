@@ -12,12 +12,14 @@ import '../../app/routes.dart';
 import '../../app/voice.dart';
 import '../../app/voice_device.dart';
 import '../../core/notes/front_matter.dart';
+import '../../core/notes/list_editing.dart';
+import '../../core/notes/live_markdown.dart';
 import '../../core/notes/note_images.dart';
 import '../../core/notes/note_voices.dart';
 import '../../l10n/app_localizations.dart';
 import '../shortcuts.dart';
 import '../widgets/folder_dialogs.dart';
-import '../widgets/note_markdown.dart';
+import '../widgets/live_markdown_controller.dart';
 import '../widgets/share_note.dart';
 import '../widgets/voice_widgets.dart';
 import 'editor_bars_controller.dart';
@@ -34,8 +36,9 @@ const editorToggleBarsShortcut = SingleActivator(
   control: true,
 );
 
-/// Éditeur de note (S03) : saisie sans champ titre, mode lecture rendu en
-/// Markdown, barres masquées à l'ouverture et pendant la saisie.
+/// Éditeur de note (S03) : saisie sans champ titre, rendue en Markdown au fil
+/// de la frappe (façon Typora, demande de Bertrand du 19/12/2026, à la place
+/// du mode lecture), barres masquées à l'ouverture et pendant la saisie.
 ///
 /// La note est enregistrée à la fermeture et au passage en arrière-plan. Le
 /// brouillon automatique (§8.2) reste à faire.
@@ -72,17 +75,19 @@ class EditorScreen extends StatefulWidget {
 }
 
 class _EditorScreenState extends State<EditorScreen> {
-  /// En-tête YAML de la note (notes de notium-v1) : invisible dans l'éditeur
-  /// et en lecture, remis tel quel à l'enregistrement (§10).
+  /// En-tête YAML de la note (notes de notium-v1) : invisible dans l'éditeur,
+  /// remis tel quel à l'enregistrement (§10).
   late final FrontMatter _front = FrontMatter.split(widget.initialText);
-  late final _text = TextEditingController(text: _front.body);
+  late final _text = LiveMarkdownController(
+    text: _front.body,
+    embedBuilder: _buildEmbed,
+  );
   final _focus = FocusNode();
 
-  /// Garde les raccourcis actifs en mode lecture, quand le champ de saisie
-  /// n'est plus affiché.
+  /// Garde les raccourcis actifs quand le champ de saisie n'a pas le focus
+  /// (après un appui sur le lecteur d'un enregistrement, par exemple).
   final _shortcutsFocus = FocusNode(debugLabel: 'editor-shortcuts');
   final _bars = EditorBarsController();
-  bool _reading = false;
 
   late String? _path = widget.path;
   late String? _folder = widget.folder;
@@ -304,39 +309,25 @@ class _EditorScreenState extends State<EditorScreen> {
     sharing: widget.sharing(),
   );
 
-  /// Mode lecture : le Markdown de la note, avec un lecteur à la place de
-  /// chaque `{{Voice}}(…)`.
-  Widget _buildReading() {
-    final text = _text.text;
-    final parts = <Widget>[];
-    var start = 0;
-    void markdown(String chunk) {
-      if (chunk.trim().isEmpty) return;
-      parts.add(NoteMarkdown(text: chunk, imageBuilder: _buildImage));
+  /// Image ou lecteur d'enregistrement affiché dans le texte, à la place de
+  /// sa ligne Markdown.
+  Widget _buildEmbed(BuildContext context, LiveEmbed embed) {
+    switch (embed) {
+      case LiveImage(:final source, :final alt):
+        return _buildImage(source, alt);
+      case LiveVoice(:final source):
+        final file = NotesScope.read(context).voiceFile(source);
+        if (file == null) return Text('${NoteVoices.marker}($source)');
+        return VoicePlayerTile(file: file, player: widget.voice.player);
+      case LiveRule() || LiveCheckbox() || LiveQuoteBar() || LiveNumber():
+        // Dessinés par le contrôleur du texte.
+        return const SizedBox.shrink();
     }
-
-    for (final m in NoteVoices.link.allMatches(text)) {
-      markdown(text.substring(start, m.start));
-      final file = NotesScope.read(context).voiceFile(m[1]!);
-      parts.add(
-        file == null
-            ? Text(m[0]!)
-            : VoicePlayerTile(file: file, player: widget.voice.player),
-      );
-      start = m.end;
-    }
-    markdown(text.substring(start));
-    return Column(
-      key: const Key('editor-markdown'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: parts,
-    );
   }
 
-  /// Image du mode lecture : fichier local résolu par le mot-clé (§8.3).
-  Widget _buildImage(Uri uri, String? alt) {
-    final file = NotesScope.read(context)
-        .imageFile(uri.toString(), notePath: _path);
+  /// Image de la note : fichier local résolu par le mot-clé (§8.3).
+  Widget _buildImage(String source, String alt) {
+    final file = NotesScope.read(context).imageFile(source, notePath: _path);
     Widget missing() => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -392,18 +383,23 @@ class _EditorScreenState extends State<EditorScreen> {
     if (mounted) _close();
   }
 
-  /// Bascule entre édition et lecture (bouton, ou Ctrl+Tab). Le focus suit :
-  /// le texte en édition, l'écran en lecture, pour que les raccourcis
-  /// restent actifs.
-  void _toggleReading() {
-    setState(() => _reading = !_reading);
-    if (_reading) {
-      _shortcutsFocus.requestFocus();
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_reading) _focus.requestFocus();
-      });
-    }
+  /// Indente ou désindente les éléments de liste de la sélection ; sans
+  /// liste, Tab ne fait rien (le curseur reste dans le texte).
+  void _indentList({required bool outdent}) {
+    final selection = _text.selection;
+    final result = ListEditing.indent(
+      _text.text,
+      selection.start,
+      selection.end,
+      outdent: outdent,
+    );
+    if (result == null || result.text == _text.text) return;
+    _text.value = TextEditingValue(
+      text: result.text,
+      selection: selection.baseOffset <= selection.extentOffset
+          ? TextSelection(baseOffset: result.start, extentOffset: result.end)
+          : TextSelection(baseOffset: result.end, extentOffset: result.start),
+    );
   }
 
   void _undoChanges() {
@@ -415,10 +411,8 @@ class _EditorScreenState extends State<EditorScreen> {
   /// curseur en fin de texte.
   void _onTapOutsideText() {
     _bars.onTap();
-    if (!_reading) {
-      _focus.requestFocus();
-      _text.selection = TextSelection.collapsed(offset: _text.text.length);
-    }
+    _focus.requestFocus();
+    _text.selection = TextSelection.collapsed(offset: _text.text.length);
   }
 
   @override
@@ -430,7 +424,10 @@ class _EditorScreenState extends State<EditorScreen> {
         // Demande de Bertrand du 18/12/2026.
         for (final shortcut in closeNoteShortcuts)
           shortcut: () => unawaited(_saveAndClose()),
-        toggleReadingShortcut: _toggleReading,
+        // Demande de Bertrand du 19/12/2026 : Tab indente une liste au lieu
+        // de quitter le champ.
+        indentListShortcut: () => _indentList(outdent: false),
+        outdentListShortcut: () => _indentList(outdent: true),
       },
       child: Focus(
         focusNode: _shortcutsFocus,
@@ -484,14 +481,6 @@ class _EditorScreenState extends State<EditorScreen> {
               ),
         const Spacer(),
         IconButton(
-          key: const Key('editor-toggle-mode'),
-          tooltip: _reading ? l10n.editorEditMode : l10n.editorReadMode,
-          icon: Icon(
-            _reading ? Icons.edit_outlined : Icons.visibility_outlined,
-          ),
-          onPressed: _toggleReading,
-        ),
-        IconButton(
           tooltip: l10n.editorDelete,
           icon: const Icon(Icons.delete_outline),
           onPressed: _confirmDelete,
@@ -512,20 +501,19 @@ class _EditorScreenState extends State<EditorScreen> {
           onPressed: _moveNote,
         ),
         const Spacer(),
-        if (!_reading && _voiceAvailable)
+        if (_voiceAvailable)
           IconButton(
             key: const Key('editor-add-voice'),
             tooltip: l10n.editorAddVoice,
             icon: const Icon(Icons.mic_none),
             onPressed: _addVoice,
           ),
-        if (!_reading)
-          IconButton(
-            key: const Key('editor-add-image'),
-            tooltip: l10n.editorAddImage,
-            icon: const Icon(Icons.add_photo_alternate_outlined),
-            onPressed: _addImage,
-          ),
+        IconButton(
+          key: const Key('editor-add-image'),
+          tooltip: l10n.editorAddImage,
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          onPressed: _addImage,
+        ),
         PopupMenuButton<void>(
           key: const Key('editor-menu'),
           tooltip: l10n.editorMoreActions,
@@ -548,21 +536,23 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _buildBody(AppLocalizations l10n) {
     final style = Theme.of(context).textTheme.bodyLarge;
-    final Widget content = _reading
-        ? _buildReading()
-        : TextField(
-            key: const Key('editor-text'),
-            controller: _text,
-            focusNode: _focus,
-            autofocus: true,
-            maxLines: null,
-            keyboardType: TextInputType.multiline,
-            textCapitalization: TextCapitalization.sentences,
-            style: style,
-            decoration: InputDecoration.collapsed(hintText: l10n.editorHint),
-            onTap: _bars.onTap,
-            onChanged: (_) => _bars.onTextInput(),
-          );
+    final content = TextField(
+      key: const Key('editor-text'),
+      controller: _text,
+      focusNode: _focus,
+      autofocus: true,
+      maxLines: null,
+      keyboardType: TextInputType.multiline,
+      textCapitalization: TextCapitalization.sentences,
+      style: style,
+      // Sans hauteur de ligne imposée : une ligne masquée (clôture d'un bloc
+      // de code) ne prend presque pas de place.
+      strutStyle: StrutStyle.disabled,
+      inputFormatters: const [ListContinuation()],
+      decoration: InputDecoration.collapsed(hintText: l10n.editorHint),
+      onTap: _bars.onTap,
+      onChanged: (_) => _bars.onTextInput(),
+    );
 
     // Le détecteur de gestes est placé sous le texte, dans une pile : un tap
     // ou un double tap sur le texte n'atteint que le champ (placer le curseur,
@@ -628,6 +618,37 @@ class _FadingBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Retour à la ligne dans une liste : ouvre l'élément suivant, ou termine la
+/// liste sur un élément vide (demande de Bertrand du 19/12/2026).
+class ListContinuation extends TextInputFormatter {
+  const ListContinuation();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final selection = newValue.selection;
+    if (newValue.text.length != oldValue.text.length + 1 ||
+        !selection.isValid ||
+        !selection.isCollapsed) {
+      return newValue;
+    }
+    final cursor = selection.baseOffset;
+    if (cursor < 1 ||
+        newValue.text[cursor - 1] != '\n' ||
+        newValue.text.replaceRange(cursor - 1, cursor, '') != oldValue.text) {
+      return newValue;
+    }
+    final result = ListEditing.afterNewline(newValue.text, cursor);
+    if (result == null) return newValue;
+    return TextEditingValue(
+      text: result.text,
+      selection: TextSelection.collapsed(offset: result.cursor),
     );
   }
 }

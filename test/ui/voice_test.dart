@@ -229,7 +229,7 @@ void main() {
   });
 
   /// Écrit un enregistrement Ogg Opus de 30 s (paquets factices : seule la
-  /// durée compte ici) et ouvre la note en vue lecture.
+  /// durée compte ici) et ouvre la note, rendue en direct.
   Future<void> openReading(WidgetTester tester) async {
     final file = File(
       '${root.path}/.notium_voice/2026/12/18/20261218_204517_123456.ogg',
@@ -251,22 +251,21 @@ void main() {
       notes: [('n.md', '# Titre\n\n$_line\nFin')],
     );
     notes.voiceRoot = root;
+    // Le curseur part en fin de note, hors de la ligne de l'enregistrement.
     await tapBelowEditorText(tester);
-    await tester.tap(find.byKey(const Key('editor-toggle-mode')));
-    await tester.pumpAndSettle();
   }
 
   String key(String what) =>
       'voice-$what-${root.path}/.notium_voice/2026/12/18/'
       '20261218_204517_123456.ogg';
 
-  testWidgets('en lecture : le lecteur remplace la ligne, lecture et pause', (
-    tester,
-  ) async {
+  testWidgets('CA-S03-H-5 : rendu en direct, le lecteur remplace la ligne, '
+      'lecture et pause', (tester) async {
     await openReading(tester);
-    expect(find.text('Titre'), findsOneWidget);
-    expect(find.text('Fin'), findsOneWidget);
-    expect(find.textContaining('{{Voice}}'), findsNothing);
+    final shown = editorShownText(tester);
+    expect(shown, contains('Titre'));
+    expect(shown, contains('Fin'));
+    expect(shown, isNot(contains('{{Voice}}')));
     // Durée connue avant la lecture.
     expect(find.text('0:00 / 0:30'), findsOneWidget);
 
@@ -289,6 +288,20 @@ void main() {
       'pause',
       'resume',
     ]);
+  });
+
+  testWidgets('bug signalé le 19/12/2026 : un tap sur le lecteur, hors de '
+      'ses boutons, place le curseur en fin de sa ligne', (tester) async {
+    await openReading(tester);
+    await tester.tap(find.text('0:00 / 0:30'));
+    await tester.pumpAndSettle();
+    const lineEnd = '# Titre\n\n'.length + _line.length - 1;
+    final controller = tester.widget<TextField>(_text).controller!;
+    expect(
+      controller.selection,
+      const TextSelection.collapsed(offset: lineEnd),
+    );
+    expect(player.calls, isEmpty);
   });
 
   testWidgets(

@@ -30,10 +30,14 @@ const closeNoteShortcuts = [
   SingleActivator(LogicalKeyboardKey.escape),
 ];
 
-/// Édition d'une note : bascule entre édition et lecture.
-const toggleReadingShortcut = SingleActivator(
+/// Édition d'une note : indente les éléments de liste sélectionnés
+/// (demande de Bertrand du 19/12/2026).
+const indentListShortcut = SingleActivator(LogicalKeyboardKey.tab);
+
+/// Édition d'une note : désindente les éléments de liste sélectionnés.
+const outdentListShortcut = SingleActivator(
   LogicalKeyboardKey.tab,
-  control: true,
+  shift: true,
 );
 
 /// Ouvre ou ferme le menu latéral de l'écran quand on appuie puis relâche

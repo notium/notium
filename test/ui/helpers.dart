@@ -7,6 +7,7 @@ import 'package:notium/app/routes.dart';
 import 'package:notium/app/settings/app_settings.dart';
 import 'package:notium/app/settings/preferences_store.dart';
 import 'package:notium/app/theme.dart';
+import 'package:notium/ui/widgets/live_markdown_controller.dart';
 import 'package:notium/l10n/app_localizations.dart';
 
 import '../fakes.dart';
@@ -79,3 +80,40 @@ Future<void> tapBelowEditorText(WidgetTester tester) async {
 
 /// Libellés français.
 AppLocalizations get fr => lookupAppLocalizations(const Locale('fr'));
+
+/// Morceaux de texte affichés par l'éditeur de note (rendu en direct),
+/// marques masquées exclues ; un objet inséré (image, lecteur, filet) compte
+/// pour le caractère U+FFFC.
+List<InlineSpan> editorShownSpans(WidgetTester tester) {
+  final state = tester.state<EditableTextState>(
+    find.descendant(
+      of: find.byKey(const Key('editor-text')),
+      matching: find.byType(EditableText),
+    ),
+  );
+  final spans = <InlineSpan>[];
+  state.renderEditable.text!.visitChildren((span) {
+    if (span is WidgetSpan) spans.add(span);
+    if (span is TextSpan &&
+        (span.text ?? '').isNotEmpty &&
+        (span.style?.fontSize ?? 1) > LiveMarkdownController.hiddenFontSize) {
+      spans.add(span);
+    }
+    return true;
+  });
+  return spans;
+}
+
+/// Texte affiché par l'éditeur de note (voir [editorShownSpans]).
+String editorShownText(WidgetTester tester) => [
+  for (final span in editorShownSpans(tester))
+    span is TextSpan ? span.text! : '\uFFFC',
+].join();
+
+/// Style du morceau affiché [text] dans l'éditeur de note (espaces et saut
+/// de ligne autour ignorés).
+TextStyle editorStyleOf(WidgetTester tester, String text) =>
+    editorShownSpans(tester)
+        .whereType<TextSpan>()
+        .firstWhere((s) => s.text!.trim() == text.trim())
+        .style!;

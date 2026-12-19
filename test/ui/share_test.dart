@@ -65,8 +65,8 @@ Future<void> _tapShare(WidgetTester tester, String menu, String item) async {
 }
 
 void main() {
-  testWidgets('demande du 19/12/2026 : Partager, en lecture, crée le PDF de '
-      'la note et le confie au partage natif', (tester) async {
+  testWidgets('demande du 19/12/2026 : Partager crée le PDF de la note et le '
+      'confie au partage natif', (tester) async {
     final sharing = _FakeSharing();
     await pumpScreen(
       tester,
@@ -77,9 +77,6 @@ void main() {
       ),
     );
     await tapBelowEditorText(tester);
-    await tester.tap(find.byKey(const Key('editor-toggle-mode')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('editor-markdown')), findsOneWidget);
     await _tapShare(tester, 'editor-menu', 'editor-share');
     await _settleShare(tester, () => sharing.shared.isNotEmpty);
 

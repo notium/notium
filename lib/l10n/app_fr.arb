@@ -52,14 +52,6 @@
   "@editorClose": {
     "description": "Bouton ✕ de l'éditeur"
   },
-  "editorReadMode": "Lecture",
-  "@editorReadMode": {
-    "description": "Bascule vers le mode lecture"
-  },
-  "editorEditMode": "Saisie",
-  "@editorEditMode": {
-    "description": "Bascule vers le mode saisie"
-  },
   "editorDelete": "Supprimer",
   "@editorDelete": {
     "description": "Supprimer la note"
@@ -466,7 +458,7 @@
   },
   "imageNotFound": "Image introuvable",
   "@imageNotFound": {
-    "description": "Mode lecture : fichier image absent"
+    "description": "Note affichée : fichier image absent"
   },
   "foldersNew": "Nouveau dossier",
   "@foldersNew": {

@@ -8,9 +8,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 
-/// Rendu Markdown d'une note, en mode lecture (S03). Les formules
-/// mathématiques sont hors périmètre (D-41) ; les images sont affichées par
-/// [imageBuilder] (§8.3).
+/// Rendu Markdown d'une note de la corbeille (S16), en lecture seule. Les
+/// formules mathématiques sont hors périmètre (D-41) ; les images sont
+/// affichées par [imageBuilder] (§8.3).
 class NoteMarkdown extends StatelessWidget {
   const NoteMarkdown({super.key, required this.text, this.imageBuilder});
 

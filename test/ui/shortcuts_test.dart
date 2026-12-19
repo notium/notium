@@ -226,28 +226,18 @@ void main() {
       expect(find.byType(ChecklistEditorScreen), findsNothing);
     });
 
-    testWidgets('Ctrl+Tab bascule entre édition et lecture, plusieurs fois, '
-        'sans toucher au texte', (tester) async {
+    testWidgets('demande du 19/12/2026 : plus de mode lecture, Ctrl+Tab ne '
+        'bascule plus rien et le texte reste en saisie', (tester) async {
       await pumpScreen(
         tester,
         const EditorScreen(path: 'a.md', initialText: 'Du *pain*'),
         notes: const [('a.md', 'Du *pain*')],
       );
-      final markdown = find.byKey(const Key('editor-markdown'));
       final field = find.byType(TextField);
+      expect(find.byKey(const Key('editor-toggle-mode')), findsNothing);
+      await _press(tester, LogicalKeyboardKey.tab, control: true);
+      expect(field, findsOneWidget);
       expect(tester.widget<TextField>(field).focusNode?.hasFocus, isTrue);
-
-      for (var i = 0; i < 2; i++) {
-        await _press(tester, LogicalKeyboardKey.tab, control: true);
-        expect(markdown, findsOneWidget, reason: 'lecture, tour $i');
-        expect(field, findsNothing);
-
-        await _press(tester, LogicalKeyboardKey.tab, control: true);
-        expect(markdown, findsNothing, reason: 'édition, tour $i');
-        // Le curseur revient dans le texte, qui n'a pas reçu de tabulation.
-        expect(tester.widget<TextField>(field).focusNode?.hasFocus, isTrue);
-        expect(tester.widget<TextField>(field).controller?.text, 'Du *pain*');
-      }
     });
   });
 

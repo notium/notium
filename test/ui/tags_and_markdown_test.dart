@@ -1,10 +1,7 @@
 // Bugs signalés le 17/12/2026 :
 // - les tags des notes n'apparaissaient pas dans la liste des tags (S09) ;
-// - le mode lecture ne rendait pas le Markdown (S03).
-// flutter_markdown_plus construit ses textes avec le Material du SDK.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as sdk show SelectableText;
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+// - le mode lecture ne rendait pas le Markdown (S03) ; depuis le 19/12/2026,
+//   le Markdown est rendu en direct dans l'éditeur (façon Typora).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/ui/screens/editor_screen.dart';
@@ -12,19 +9,6 @@ import 'package:notium/ui/screens/notes_list_screen.dart';
 import 'package:notium/ui/screens/tags_screen.dart';
 
 import 'helpers.dart';
-
-/// Racines de texte affichées : textes sélectionnables du rendu Markdown
-/// (SelectableText du SDK) et textes simples (puces).
-List<InlineSpan> _roots(WidgetTester tester) => [
-  for (final t in tester.widgetList<sdk.SelectableText>(
-    find.byType(sdk.SelectableText),
-  ))
-    ?t.textSpan,
-  for (final r in tester.widgetList<RichText>(find.byType(RichText))) r.text,
-];
-
-String _shownText(WidgetTester tester) =>
-    _roots(tester).map((s) => s.toPlainText()).join('\n');
 
 void main() {
   group('tags', () {
@@ -79,42 +63,32 @@ void main() {
     });
   });
 
-  group('rendu Markdown du mode lecture', () {
+  group('rendu Markdown en direct (demande du 19/12/2026)', () {
     const source =
         '# Titre\n\nDu **gras**, de l\'*italique* et du `code`.\n\n- un\n- deux\n';
 
-    Future<void> openReadMode(WidgetTester tester) async {
+    /// Ouvre la note ; le curseur part en fin de note, sur la ligne vide.
+    Future<void> openNote(WidgetTester tester) async {
       await pumpScreen(tester, const EditorScreen(initialText: source));
       await tapBelowEditorText(tester);
-      await tester.tap(find.byKey(const Key('editor-toggle-mode')));
-      await tester.pumpAndSettle();
     }
 
     testWidgets('le texte est rendu, sans les marques Markdown', (
       tester,
     ) async {
-      await openReadMode(tester);
-      expect(find.byType(MarkdownBody), findsOneWidget);
-      final shown = _shownText(tester);
+      await openNote(tester);
+      final shown = editorShownText(tester);
       expect(shown, contains('Titre'));
       expect(shown, contains('gras'));
       expect(shown, isNot(contains('# Titre')));
       expect(shown, isNot(contains('**')));
       expect(shown, isNot(contains('`')));
-      expect(find.text('•'), findsNWidgets(2));
+      expect('•'.allMatches(shown).length, 2);
     });
 
     testWidgets('titre en grand, gras et code dans leur style', (tester) async {
-      await openReadMode(tester);
-      final spans = <TextSpan>[];
-      for (final root in _roots(tester)) {
-        root.visitChildren((s) {
-          if (s is TextSpan) spans.add(s);
-          return true;
-        });
-      }
-      TextStyle styleOf(String text) =>
-          spans.firstWhere((s) => s.text == text).style!;
+      await openNote(tester);
+      TextStyle styleOf(String text) => editorStyleOf(tester, text);
       final body = styleOf('Du ');
       expect(styleOf('Titre').fontSize, greaterThan(body.fontSize!));
       expect(styleOf('gras').fontWeight, FontWeight.bold);
@@ -123,19 +97,17 @@ void main() {
       // Thème sombre : le texte reste clair.
       for (final text in ['Du ', 'Titre', 'gras', 'code']) {
         expect(
-          styleOf(text).color!.computeLuminance(),
+          (styleOf(text).color ?? Colors.white).computeLuminance(),
           greaterThan(0.5),
           reason: '« $text » doit être clair sur fond sombre',
         );
       }
     });
 
-    testWidgets('retour en saisie : le texte source est intact', (
+    testWidgets('le texte source est intact : seul l\'affichage change', (
       tester,
     ) async {
-      await openReadMode(tester);
-      await tester.tap(find.byKey(const Key('editor-toggle-mode')));
-      await tester.pumpAndSettle();
+      await openNote(tester);
       final field = tester.widget<TextField>(
         find.byKey(const Key('editor-text')),
       );
