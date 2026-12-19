@@ -88,5 +88,5 @@ image_picker_ios, version 0.8.13+16 : Copyright 2011 - 2013 Paul Burke
 image_picker_ios, version 0.8.13+16 : Copyright 2013 The Flutter Authors
 just_audio, version 0.10.6@454a24cac1c39442009f9e18ceccceac8e53d4a8 : Copyright (c) 2019-2020 Ryan Heise and the project contributors.
 material_color_utilities, version 0.13.0 : Copyright 2021 Google LLC
-pdf, version 3.14.0 : voir les mentions du fichier de licence du paquet
+pdf, version 3.14.0@d342a46c4aa88632b7a34ed85d6f8c074232c890 : voir les mentions du fichier de licence du paquet
 rxdart, version 0.28.0 : voir les mentions du fichier de licence du paquet

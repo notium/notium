@@ -111,6 +111,11 @@ dependency_overrides:
       url: https://github.com/notium/flutter-packages
       ref: b4455ac12f23c5ae5996c47ff8d51d47b4f5c56c
       path: packages/material_ui
+  pdf:
+    git:
+      url: https://github.com/notium/dart_pdf
+      ref: d342a46c4aa88632b7a34ed85d6f8c074232c890
+      path: pdf
   path:
     git:
       url: https://github.com/notium/dart-lang-core

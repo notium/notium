@@ -692,10 +692,11 @@ packages:
   pdf:
     dependency: "direct main"
     description:
-      name: pdf
-      sha256: dbd5790e1fd15aec61fa92583db8957511f16f761c3f57c1908a7b9b43ef0f2d
-      url: "https://pub.dev"
-    source: hosted
+      path: pdf
+      ref: d342a46c4aa88632b7a34ed85d6f8c074232c890
+      resolved-ref: d342a46c4aa88632b7a34ed85d6f8c074232c890
+      url: "https://github.com/notium/dart_pdf"
+    source: git
     version: "3.14.0"
   petitparser:
     dependency: transitive
