@@ -33,10 +33,11 @@ flutter build windows --dart-define=NOTIUM_VERSION=1.4.0
 ### Notium dev
 
 Ajouter `--dart-define=NOTIUM_CHANNEL=dev` construit « Notium dev » :
-identifiant Android `org.notium.notium.dev`, logo sur fond orange et nom
-« Notium dev » dans l'application. Elle s'installe à côté de Notium, avec ses
-propres données (notes, réglages, synchronisation), et le chemin de l'APK ne
-change pas :
+identifiant Android `org.notium.notium.dev`, logo sur fond `#FFB600` (Android,
+et sous Linux icônes de `logos/linux-dev/`, générées par
+`tool/make_dev_icons.py`) et nom « Notium dev » dans l'application. Sur
+Android, elle s'installe à côté de Notium, avec ses propres données (notes,
+réglages, synchronisation), et le chemin de l'APK ne change pas :
 
 ```sh
 flutter build apk --release --dart-define=NOTIUM_CHANNEL=dev

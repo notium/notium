@@ -149,6 +149,8 @@ flutter:
   # Logo du menu latéral (S10), tiré des icônes de l'application (§5.3).
   assets:
     - logos/linux/linux-app-icon_128x128.png
+    # Celui de Notium dev (--dart-define=NOTIUM_CHANNEL=dev).
+    - logos/linux-dev/linux-app-icon_128x128.png
 
   # Polices nommées par rôle (spécification §5.4, D-43).
   fonts:

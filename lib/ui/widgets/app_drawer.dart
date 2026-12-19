@@ -9,6 +9,13 @@ import '../../l10n/app_localizations.dart';
 /// Logo affiché à gauche du nom de l'application dans le menu.
 const drawerLogoAsset = 'logos/linux/linux-app-icon_128x128.png';
 
+/// Logo de Notium dev, sur fond #FFB600 (demande de Bertrand du 19/12/2026).
+const drawerDevLogoAsset = 'logos/linux-dev/linux-app-icon_128x128.png';
+
+/// Logo du menu pour le canal [channel] de la construction.
+String drawerLogoFor({String channel = appChannel}) =>
+    channel == 'dev' ? drawerDevLogoAsset : drawerLogoAsset;
+
 /// Menu latéral (S10).
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -44,7 +51,7 @@ class AppDrawer extends StatelessWidget {
               child: Row(
                 children: [
                   Image.asset(
-                    drawerLogoAsset,
+                    drawerLogoFor(),
                     key: const Key('drawer-logo'),
                     width: 40,
                     height: 40,
