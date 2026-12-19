@@ -13,8 +13,16 @@
 #   ./install-desktop-entry.sh --uninstall retire ce que le script a installé
 set -eu
 
-app_id=org.notium.notium
 bundle=$(cd "$(dirname "$0")" && pwd -P)
+# Notium ou Notium dev (identifiant à part, demande de Bertrand du
+# 19/12/2026) : le bundle ne contient que le .desktop de sa variante.
+if [ -f "$bundle/data/org.notium.notium.dev.desktop" ]; then
+  app_id=org.notium.notium.dev
+  app_name="Notium dev"
+else
+  app_id=org.notium.notium
+  app_name=Notium
+fi
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 applications=$data/applications
 icons=$data/icons/hicolor
@@ -36,7 +44,7 @@ if [ "${1:-}" = "--uninstall" ]; then
     rm -f "$icons/${size}x${size}/apps/$app_id.png"
   done
   refresh
-  echo "Notium retiré du menu des applications."
+  echo "$app_name retiré du menu des applications."
   exit 0
 fi
 
@@ -69,4 +77,4 @@ sed -e "s|^Exec=.*|Exec=\"$exec_path\"|" -e '/^# /d' \
   "$bundle/data/$app_id.desktop" >"$applications/$app_id.desktop.tmp"
 mv "$applications/$app_id.desktop.tmp" "$applications/$app_id.desktop"
 refresh
-echo "Notium est installé dans le menu des applications ($applications)."
+echo "$app_name est installé dans le menu des applications ($applications)."

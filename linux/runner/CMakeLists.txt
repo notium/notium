@@ -18,6 +18,9 @@ apply_standard_settings(${BINARY_NAME})
 
 # Add preprocessor definitions for the application ID.
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
+# Titre de la fenêtre : « Notium » ou « Notium dev » (../CMakeLists.txt).
+target_compile_definitions(${BINARY_NAME} PRIVATE
+  "NOTIUM_WINDOW_TITLE=\"${NOTIUM_WINDOW_TITLE}\"")
 
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
