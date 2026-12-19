@@ -143,7 +143,11 @@ SyncResult _sync(String path, GitAuthor author, SyncRemote target) {
       final digest = certificate.hostkey?.sha256;
       if (digest == null) return false;
       final seen = base64.encode(digest);
-      if (target.knownHostKey != null && target.knownHostKey != seen) {
+      if (!trustHostKey(
+        known: target.knownHostKey,
+        seen: seen,
+        inKnownHosts: valid,
+      )) {
         hostKeyChanged = true;
         return false;
       }

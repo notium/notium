@@ -84,6 +84,20 @@ void main() {
     },
   );
 
+  test('bug du 19/12/2026 : une autre clé du serveur, acceptée par '
+      'known_hosts, remplace la clé enregistrée', () async {
+    await notes.connect(address);
+    expect(settings.syncHostKey, 'hote');
+    git.result = const SyncResult(SyncOutcome.upToDate, hostKey: 'ed25519');
+    await notes.sync();
+    expect(notes.syncStatus, SyncStatus.idle);
+    expect(settings.syncHostKey, 'ed25519');
+    expect(settings.syncAddress, address.url);
+    // La synchronisation suivante attend la nouvelle clé.
+    await notes.sync();
+    expect(git.remotes.last.knownHostKey, 'ed25519');
+  });
+
   test('bug du 17/12/2026 : supprimer toutes les notes garde la '
       'synchronisation configurée', () async {
     await notes.connect(address);
