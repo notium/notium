@@ -24,6 +24,7 @@ flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Andro
 
 # Construction avec la version affichée dans les réglages
 flutter build apk --dart-define=NOTIUM_VERSION=1.3.0
+cp build/app/outputs/flutter-apk/app-release.apk notium-1.3.0.apk  # APK publié : notium-<version>.apk
 flutter build linux --dart-define=NOTIUM_VERSION=1.3.0
 build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le dock (Linux)
 flutter build windows --dart-define=NOTIUM_VERSION=1.3.0
@@ -40,6 +41,19 @@ change pas :
 ```sh
 flutter build apk --release --dart-define=NOTIUM_CHANNEL=dev
 ```
+
+## Éditeur de note : rendu en direct
+
+Le Markdown d'une note est rendu pendant la saisie, façon Typora : titres,
+gras, italique, barré, code, liens, listes, cases de tâche, citations,
+filets, images et enregistrements vocaux s'affichent mis en forme. Sur la
+ligne du curseur (ou de la sélection), les marques (`**`, `# `,
+`![…](…)`…) réapparaissent, estompées, pour être modifiées. Il n'y a plus de
+mode lecture séparé ni de raccourci Ctrl+Tab. Le fichier enregistré reste le
+Markdown saisi, caractère pour caractère : le champ garde le texte source,
+seul son affichage change (`lib/core/notes/live_markdown.dart` pour
+l'analyse, `lib/ui/widgets/live_markdown_controller.dart` pour l'affichage).
+Les listes (S04) ne sont pas concernées.
 
 ## Partage d'une note
 

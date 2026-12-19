@@ -114,20 +114,20 @@ void main() {
     expect(notes.discardedImages, ['.notium_img/2026/12/18/a.png']);
   });
 
-  group('mode lecture', () {
+  group('rendu en direct (demande du 19/12/2026)', () {
     late Directory root;
     setUp(() => root = Directory.systemTemp.createTempSync('notium_ui_img'));
     tearDown(() => root.deleteSync(recursive: true));
 
-    Future<void> openReadMode(WidgetTester tester, String text) async {
+    /// Ouvre la note ; le curseur part en fin de note, hors de la ligne de
+    /// l'image.
+    Future<void> openNote(WidgetTester tester, String text) async {
       final notes = await pumpScreen(
         tester,
         EditorScreen(path: 'dossier/n.md', initialText: text),
       );
       notes.imageRoot = root;
       await tapBelowEditorText(tester);
-      await tester.tap(find.byKey(const Key('editor-toggle-mode')));
-      await tester.pumpAndSettle();
     }
 
     testWidgets('CA-8.3-2 : l\'image avec le mot-clé est affichée', (
@@ -136,19 +136,13 @@ void main() {
       final file = File('${root.path}/.notium_img/2026/12/a.png')
         ..createSync(recursive: true)
         ..writeAsBytesSync([0]);
-      await openReadMode(
-        tester,
-        'Avant\n![Image]({{notium_img}}/2026/12/a.png)\n',
-      );
+      await openNote(tester, 'Avant\n![Image]({{notium_img}}/2026/12/a.png)\n');
       expect(find.byKey(ValueKey('note-image-${file.path}')), findsOneWidget);
       expect(find.text(fr.imageNotFound), findsNothing);
     });
 
     testWidgets('image absente : un repère à la place', (tester) async {
-      await openReadMode(
-        tester,
-        '![Image]({{notium_img}}/2026/12/absente.png)',
-      );
+      await openNote(tester, '![Image]({{notium_img}}/2026/12/absente.png)\n');
       expect(find.text(fr.imageNotFound), findsOneWidget);
     });
   });

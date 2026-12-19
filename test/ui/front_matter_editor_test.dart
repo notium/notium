@@ -1,7 +1,6 @@
 // Bug signalé le 18/12/2026 : l'éditeur et le mode lecture affichaient
-// l'en-tête YAML des notes de notium-v1, et ses tags n'étaient pas lus.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as sdk show SelectableText;
+// l'en-tête YAML des notes de notium-v1, et ses tags n'étaient pas lus. Le
+// mode lecture a laissé place au rendu en direct le 19/12/2026.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/ui/screens/editor_screen.dart';
@@ -35,15 +34,10 @@ void main() {
     );
   });
 
-  testWidgets('le mode lecture n\'affiche pas l\'en-tête', (tester) async {
+  testWidgets('le rendu en direct n\'affiche pas l\'en-tête', (tester) async {
     await pumpScreen(tester, const EditorScreen(initialText: _note));
     await tapBelowEditorText(tester);
-    await tester.tap(find.byKey(const Key('editor-toggle-mode')));
-    await tester.pumpAndSettle();
-    final shown = tester
-        .widgetList<sdk.SelectableText>(find.byType(sdk.SelectableText))
-        .map((t) => t.textSpan?.toPlainText() ?? t.data ?? '')
-        .join('\n');
+    final shown = editorShownText(tester);
     expect(shown, contains('Du pain et du lait.'));
     expect(shown, isNot(contains('created')));
     expect(shown, isNot(contains('---')));

@@ -52,12 +52,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorClose => 'Close';
 
   @override
-  String get editorReadMode => 'Read';
-
-  @override
-  String get editorEditMode => 'Edit';
-
-  @override
   String get editorDelete => 'Delete';
 
   @override

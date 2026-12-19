@@ -173,18 +173,6 @@ abstract class AppLocalizations {
   /// **'Fermer'**
   String get editorClose;
 
-  /// Bascule vers le mode lecture
-  ///
-  /// In fr, this message translates to:
-  /// **'Lecture'**
-  String get editorReadMode;
-
-  /// Bascule vers le mode saisie
-  ///
-  /// In fr, this message translates to:
-  /// **'Saisie'**
-  String get editorEditMode;
-
   /// Supprimer la note
   ///
   /// In fr, this message translates to:
@@ -719,7 +707,7 @@ abstract class AppLocalizations {
   /// **'Impossible d\'ajouter l\'image.'**
   String get editorImageFailed;
 
-  /// Mode lecture : fichier image absent
+  /// Note affichée : fichier image absent
   ///
   /// In fr, this message translates to:
   /// **'Image introuvable'**

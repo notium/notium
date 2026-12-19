@@ -53,12 +53,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editorClose => 'Fermer';
 
   @override
-  String get editorReadMode => 'Lecture';
-
-  @override
-  String get editorEditMode => 'Saisie';
-
-  @override
   String get editorDelete => 'Supprimer';
 
   @override

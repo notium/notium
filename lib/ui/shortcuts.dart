@@ -30,12 +30,6 @@ const closeNoteShortcuts = [
   SingleActivator(LogicalKeyboardKey.escape),
 ];
 
-/// Édition d'une note : bascule entre édition et lecture.
-const toggleReadingShortcut = SingleActivator(
-  LogicalKeyboardKey.tab,
-  control: true,
-);
-
 /// Ouvre ou ferme le menu latéral de l'écran quand on appuie puis relâche
 /// Alt gauche seul (Alt Gr ne compte pas).
 ///
