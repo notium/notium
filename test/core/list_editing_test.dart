@@ -10,7 +10,7 @@ String? _enter(String withCursor) {
   final cursor = withCursor.indexOf('|');
   final text = withCursor.replaceFirst('|', '\n');
   final r = ListEditing.afterNewline(text, cursor + 1);
-  return r == null ? null : r.text.replaceRange(r.cursor, r.cursor, '|');
+  return r?.text.replaceRange(r.cursor, r.cursor, '|');
 }
 
 /// Indente la sélection `[`…`]` (ou le curseur `|`).
