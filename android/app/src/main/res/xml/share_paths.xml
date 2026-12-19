@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fichiers prêtés au partage natif : le PDF d'une note, dans le cache. -->
+<paths>
+    <cache-path name="share" path="share/" />
+</paths>

@@ -29,6 +29,21 @@ build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le 
 flutter build windows --dart-define=NOTIUM_VERSION=1.1.0
 ```
 
+## Partage d'une note
+
+Menu ⋮ › Partager, dans l'éditeur ou une liste de tâches : la note devient un
+PDF A4 en texte (sélectionnable, polices de l'application embarquées), écrit
+par `lib/core/pdf/note_pdf.dart` avec le paquet `pdf`. Les images de la note
+y sont, et chaque enregistrement vocal y est joint (trombone à sa place dans
+la note, à ouvrir depuis un lecteur PDF qui gère les pièces jointes).
+
+- **Android** : le PDF part au partage natif (FileProvider déclaré dans le
+  manifeste, canal `org.notium.notium/share` dans `MainActivity.kt`).
+- **PC** : le PDF est enregistré dans `~/notium` (`%USERPROFILE%\notium` sous
+  Windows), sans écraser un export précédent. Un message de l'application
+  propose d'ouvrir le dossier ; sous Linux, une notification du bureau
+  (`notify-send`) le propose aussi.
+
 ## Signature Android
 
 Les versions publiées sont signées avec la clé de release, décrite dans

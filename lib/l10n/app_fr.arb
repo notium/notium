@@ -88,6 +88,43 @@
   "@editorShare": {
     "description": "Menu ⋮"
   },
+  "shareChooserTitle": "Partager la note",
+  "@shareChooserTitle": {
+    "description": "Titre de la feuille de partage d'Android"
+  },
+  "shareExported": "PDF enregistré dans {folder}",
+  "@shareExported": {
+    "description": "PC : message après l'export du PDF",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "shareNotificationTitle": "Note exportée en PDF",
+  "@shareNotificationTitle": {
+    "description": "PC : titre de la notification du bureau"
+  },
+  "shareNotificationBody": "Le PDF est dans votre dossier notium :",
+  "@shareNotificationBody": {
+    "description": "PC : texte de la notification, suivi du chemin du fichier"
+  },
+  "shareOpenFolder": "Ouvrir le dossier",
+  "@shareOpenFolder": {
+    "description": "PC : bouton du message et de la notification"
+  },
+  "shareFailed": "Impossible de partager la note.",
+  "@shareFailed": {
+    "description": "Échec de la création ou du partage du PDF"
+  },
+  "shareVoiceNote": "Message vocal",
+  "@shareVoiceNote": {
+    "description": "PDF : devant le nom d'un enregistrement vocal joint au PDF"
+  },
+  "shareVoiceMissing": "Message vocal introuvable",
+  "@shareVoiceMissing": {
+    "description": "PDF : enregistrement vocal dont le fichier manque"
+  },
   "editorToggleBars": "Afficher ou masquer les outils",
   "@editorToggleBars": {
     "description": "Libellé d'accessibilité du raccourci Ctrl + ."

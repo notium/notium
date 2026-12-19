@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/image_picking.dart';
+import '../../app/note_sharing.dart';
 import '../../app/notes_controller.dart';
 import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
@@ -15,9 +16,9 @@ import '../../core/notes/note_images.dart';
 import '../../core/notes/note_voices.dart';
 import '../../l10n/app_localizations.dart';
 import '../shortcuts.dart';
-import '../widgets/coming_soon.dart';
 import '../widgets/folder_dialogs.dart';
 import '../widgets/note_markdown.dart';
+import '../widgets/share_note.dart';
 import '../widgets/voice_widgets.dart';
 import 'editor_bars_controller.dart';
 
@@ -45,6 +46,7 @@ class EditorScreen extends StatefulWidget {
     this.initialText = '',
     this.imagePicking = const DeviceImagePicking(),
     this.voice = deviceVoiceServices,
+    this.sharing = deviceNoteSharing,
     this.folder,
   });
 
@@ -61,6 +63,9 @@ class EditorScreen extends StatefulWidget {
 
   /// Enregistrement et lecture des messages vocaux.
   final VoiceServices voice;
+
+  /// Partage du PDF de la note (menu ⋮ › Partager).
+  final NoteSharing Function() sharing;
 
   @override
   State<EditorScreen> createState() => _EditorScreenState();
@@ -289,6 +294,15 @@ class _EditorScreenState extends State<EditorScreen> {
     );
     _text.selection = TextSelection.collapsed(offset: _text.text.length);
   }
+
+  /// Partage la note telle qu'elle est affichée, modifications comprises.
+  Future<void> _share() => shareNote(
+    context,
+    text: _front.header + _text.text,
+    body: _text.text,
+    notePath: _path,
+    sharing: widget.sharing(),
+  );
 
   /// Mode lecture : le Markdown de la note, avec un lecteur à la place de
   /// chaque `{{Voice}}(…)`.
@@ -519,7 +533,8 @@ class _EditorScreenState extends State<EditorScreen> {
               child: Text(l10n.editorUndoChanges),
             ),
             PopupMenuItem(
-              onTap: () => showComingSoon(this.context),
+              key: const Key('editor-share'),
+              onTap: _share,
               child: Text(l10n.editorShare),
             ),
           ],
