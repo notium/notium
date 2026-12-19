@@ -331,8 +331,10 @@ class NotesController extends ChangeNotifier {
     );
   }
 
-  /// Supprime les images de [texts] qu'aucune note restante, listée ou dans
-  /// la corbeille, ne référence. Rend leurs chemins, pour le commit.
+  /// Supprime les images et enregistrements de [texts] qu'aucune note
+  /// restante, listée ou dans la corbeille, ne référence, avec la
+  /// transcription de chaque enregistrement supprimé. Rend leurs chemins, pour
+  /// le commit.
   Future<List<String>> _deleteUnusedImages(List<String> texts) async {
     // Images et enregistrements vocaux suivent la même règle.
     Set<String> used(String text) => {
@@ -344,11 +346,23 @@ class NotesController extends ChangeNotifier {
     for (final note in [...await _store.list(), ...await _store.listTrash()]) {
       candidates.removeAll(used(note.text));
     }
+    final deleted = candidates.toList();
     for (final image in candidates) {
       await _store.discardImage(image);
     }
-    return candidates.toList();
+    // La transcription posée par Notium BG à côté d'un enregistrement part
+    // avec lui, dans le même commit (demandé par Bertrand le 19/12/2026).
+    for (final voice in candidates.where(_isVoice)) {
+      final transcript = NoteVoices.transcriptPath(voice);
+      if (await File(_store.absolute(transcript)).exists()) {
+        await _store.discardImage(transcript);
+        deleted.add(transcript);
+      }
+    }
+    return deleted;
   }
+
+  static bool _isVoice(String path) => path.startsWith('${NoteVoices.folder}/');
 
   Future<void> _trashAction(
     List<String> paths,

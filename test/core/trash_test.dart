@@ -180,4 +180,35 @@ void main() {
     await notes.deleteForever(const []);
     expect(git.commits.length, before);
   });
+  test('19/12/2026 : supprimer définitivement une note retire aussi la '
+      'transcription de Notium BG de ses enregistrements', () async {
+    File voice(String name) => file('.notium_voice/2026/12/18/$name')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(name);
+    voice('20261218_204517_123456.ogg');
+    voice('20261218_204517_123456.transcript.json');
+    final a = (await notes.save(
+      'A\n{{Voice}}({{notium_voice}}/2026/12/18/20261218_204517_123456.ogg)\n',
+    ))!;
+    await notes.moveToTrash(a);
+    expect(
+      file('.notium_voice/2026/12/18/20261218_204517_123456.transcript.json')
+          .existsSync(),
+      isTrue,
+      reason: 'dans la corbeille, la transcription reste',
+    );
+
+    await notes.deleteForever([a]);
+    expect(git.commits.last.toSet(), {
+      '.trash/$a',
+      a,
+      '.notium_voice/2026/12/18/20261218_204517_123456.ogg',
+      '.notium_voice/2026/12/18/20261218_204517_123456.transcript.json',
+    });
+    expect(
+      file('.notium_voice/2026/12/18/20261218_204517_123456.transcript.json')
+          .existsSync(),
+      isFalse,
+    );
+  });
 }
