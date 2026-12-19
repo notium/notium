@@ -22,7 +22,7 @@ collection, version 1.19.1 : Copyright 2015, the Dart project authors.
 cross_file, version 0.3.5+5 : Copyright 2013 The Flutter Authors
 crypto, version 3.0.8 : Copyright 2015, the Dart project authors.
 cupertino_ui, version 1.1.8 : Copyright 2013 The Flutter Authors
-ffi, version 2.2.0 : Copyright 2019, the Dart project authors.
+ffi, version 2.2.0@cc90d34518c8462c0867fc6d1177028e474157ef : Copyright 2019, the Dart project authors.
 ffi_leak_tracker, version 0.1.2 : Copyright (c) 2026, Halil Durmus
 file, version 7.0.1 : Copyright 2017, the Dart project authors. All rights reserved.
 file_selector_linux, version 0.9.4+1 : Copyright 2013 The Flutter Authors
@@ -32,9 +32,9 @@ file_selector_windows, version 0.9.3+6 : Copyright 2013 The Flutter Authors
 fixnum, version 1.1.1 : Copyright 2014, the Dart project authors.
 flutter, version 3.50.3 : Copyright 2014 The Flutter Authors. All rights reserved.
 flutter_localizations, version 3.50.3 : Copyright 2014 The Flutter Authors. All rights reserved.
-flutter_markdown_plus, version 1.1.0 : Copyright 2013 The Flutter Authors. All rights reserved.
+flutter_markdown_plus, version 1.1.0@6a230d9ff6e32e301fd3cfa8d133d59321602cdc : Copyright 2013 The Flutter Authors. All rights reserved.
 flutter_plugin_android_lifecycle, version 2.0.35 : Copyright 2013 The Flutter Authors
-flutter_secure_storage, version 11.2.0 : Copyright 2017 German Saprykin
+flutter_secure_storage, version 11.2.0@805638be8ab37d1a08c3bc54c9e61b48555c6c3f : Copyright 2017 German Saprykin
 flutter_secure_storage_darwin, version 0.4.3 : Copyright 2025 Julian Steenbakker
 flutter_secure_storage_linux, version 3.0.3 : Copyright 2017 German Saprykin
 flutter_secure_storage_platform_interface, version 2.1.1 : Copyright 2017 German Saprykin
@@ -50,21 +50,21 @@ image_picker_linux, version 0.2.2 : Copyright 2013 The Flutter Authors. All righ
 image_picker_macos, version 0.2.2+1 : Copyright 2013 The Flutter Authors
 image_picker_platform_interface, version 2.11.2 : Copyright 2013 The Flutter Authors
 image_picker_windows, version 0.2.2 : Copyright 2013 The Flutter Authors. All rights reserved.
-intl, version 0.20.3 : Copyright 2013, the Dart project authors.
+intl, version 0.20.3@b6f9fbd4bbe6472a0a51cbd706348a283809730c : Copyright 2013, the Dart project authors.
 jni, version 1.3.0 : Copyright 2022, the Dart project authors.
 jni_flutter, version 1.1.1 : Copyright 2026, the Dart project authors.
 jni_util, version 1.0.1 : Copyright 2026, the Dart project authors.
 listen, version 1.0.1 : Copyright 2013 The Flutter Authors
 logging, version 1.3.0 : Copyright 2013, the Dart project authors.
 markdown, version 7.4.0 : Copyright 2012, the Dart project authors.
-material_ui, version 1.14.0 : Copyright 2013 The Flutter Authors
+material_ui, version 1.14.0@b4455ac12f23c5ae5996c47ff8d51d47b4f5c56c : Copyright 2013 The Flutter Authors
 meta, version 1.19.0 : Copyright 2016, the Dart project authors.
 mime, version 2.1.0 : Copyright 2015, the Dart project authors.
 native_toolchain_c, version 0.19.7 : Copyright 2023, the Dart project authors.
 objective_c, version 9.6.4 : Copyright 2024, the Dart project authors.
 package_config, version 3.0.0 : Copyright 2019, the Dart project authors.
-path, version 1.9.1 : Copyright 2014, the Dart project authors.
-path_provider, version 2.1.6 : Copyright 2013 The Flutter Authors
+path, version 1.9.1@010a343e71238b3ed7fcd55dad5869ecaa40991a : Copyright 2014, the Dart project authors.
+path_provider, version 2.1.6@aa964a3ed6d97e4e9778feed85fa9ef1255a0477 : Copyright 2013 The Flutter Authors
 path_provider_android, version 2.3.1 : Copyright 2013 The Flutter Authors
 path_provider_foundation, version 2.6.0 : Copyright 2013 The Flutter Authors
 path_provider_linux, version 2.2.2 : Copyright 2013 The Flutter Authors
@@ -74,7 +74,7 @@ platform, version 3.2.0 : Copyright 2017, the Dart project authors. All rights r
 plugin_platform_interface, version 2.1.8 : Copyright 2013 The Flutter Authors. All rights reserved.
 process, version 5.0.6 : Copyright 2013, the Dart project authors.
 pub_semver, version 2.2.1 : Copyright 2014, the Dart project authors.
-record, version 7.2.0 : Copyright 2022 openapi4j authors. All rights reserved.
+record, version 7.2.0@2609573cdc730362083d41e8d639d9fc8b2465a3 : Copyright 2022 openapi4j authors. All rights reserved.
 record_android, version 2.3.0 : Copyright 2022 openapi4j authors. All rights reserved.
 record_darwin, version 2.0.0 : Copyright 2022 openapi4j authors. All rights reserved.
 record_linux, version 2.2.0 : Copyright 2022 openapi4j authors. All rights reserved.

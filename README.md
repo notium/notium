@@ -67,7 +67,9 @@ Toute chaîne d'interface est dans `lib/l10n/`. Pour ajouter un texte : ajoutez 
 
 ## Dépendances, SBOM et licences
 
-Les dépendances sont limitées à la liste validée de la spécification (Annexe C.4). Après tout ajout ou mise à jour de dépendance :
+Les dépendances sont limitées à la liste validée de la spécification (Annexe C.4). Chaque dépendance directe est prise dans son fork sous l'organisation `notium`, figé sur un commit : la version publiée est écrite dans `dependencies`, la source (dépôt et commit) dans `dependency_overrides`, qui s'impose aussi aux paquets du SDK Flutter. Le test `test/repo/forks_test.dart` le vérifie ; pour monter de version, mettre à jour le fork, puis la version et le commit dans `pubspec.yaml`. Dans `SBOM.csv`, la version d'un paquet pris dans un fork s'écrit `version@commit`.
+
+Après tout ajout ou mise à jour de dépendance :
 
 ```sh
 flutter pub get
