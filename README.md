@@ -31,9 +31,11 @@ flutter build windows --dart-define=NOTIUM_VERSION=1.1.0
 
 ## Partage d'une note
 
-Menu ⋮ › Partager, dans l'éditeur ou une liste de tâches : la note est rendue
-telle qu'en lecture (texte sombre sur fond blanc) dans un PDF A4, écrit par
-`lib/core/pdf/image_pdf.dart`, sans dépendance.
+Menu ⋮ › Partager, dans l'éditeur ou une liste de tâches : la note devient un
+PDF A4 en texte (sélectionnable, polices de l'application embarquées), écrit
+par `lib/core/pdf/note_pdf.dart` avec le paquet `pdf`. Les images de la note
+y sont, et chaque enregistrement vocal y est joint (trombone à sa place dans
+la note, à ouvrir depuis un lecteur PDF qui gère les pièces jointes).
 
 - **Android** : le PDF part au partage natif (FileProvider déclaré dans le
   manifeste, canal `org.notium.notium/share` dans `MainActivity.kt`).

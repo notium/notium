@@ -103,6 +103,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shareVoiceNote => 'Message vocal';
 
   @override
+  String get shareVoiceMissing => 'Message vocal introuvable';
+
+  @override
   String get editorToggleBars => 'Afficher ou masquer les outils';
 
   @override

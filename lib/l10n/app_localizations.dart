@@ -263,11 +263,17 @@ abstract class AppLocalizations {
   /// **'Impossible de partager la note.'**
   String get shareFailed;
 
-  /// PDF : remplace un enregistrement vocal
+  /// PDF : devant le nom d'un enregistrement vocal joint au PDF
   ///
   /// In fr, this message translates to:
   /// **'Message vocal'**
   String get shareVoiceNote;
+
+  /// PDF : enregistrement vocal dont le fichier manque
+  ///
+  /// In fr, this message translates to:
+  /// **'Message vocal introuvable'**
+  String get shareVoiceMissing;
 
   /// Libellé d'accessibilité du raccourci Ctrl + .
   ///

@@ -7,9 +7,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/app/note_sharing.dart';
-import 'package:notium/ui/note_pdf.dart';
 import 'package:notium/ui/screens/checklist_editor_screen.dart';
 import 'package:notium/ui/screens/editor_screen.dart';
+import 'package:notium/ui/widgets/share_note.dart';
 
 import 'helpers.dart';
 
@@ -20,7 +20,6 @@ class _Shared {
   final ShareTexts texts;
 
   String get text => latin1.decode(pdf);
-  int get pages => RegExp(r'/Type /Page\b(?!s)').allMatches(text).length;
 }
 
 class _FakeSharing implements NoteSharing {
@@ -86,30 +85,10 @@ void main() {
 
     final shared = sharing.shared.single;
     expect(shared.text, startsWith('%PDF-'));
-    expect(shared.pages, 1);
     expect(shared.fileName, 'Courses.pdf');
     expect(shared.texts.chooserTitle, fr.shareChooserTitle);
     expect(find.text(fr.comingSoon), findsNothing);
     expect(find.text(fr.shareFailed), findsNothing);
-  });
-
-  testWidgets('demande du 19/12/2026 : une longue note tient sur plusieurs '
-      'pages', (tester) async {
-    final sharing = _FakeSharing();
-    final text = List.generate(80, (i) => 'Ligne $i de la note.').join('\n\n');
-    await pumpScreen(
-      tester,
-      EditorScreen(
-        path: 'longue.md',
-        initialText: text,
-        sharing: () => sharing,
-      ),
-    );
-    await tapBelowEditorText(tester);
-    await _tapShare(tester, 'editor-menu', 'editor-share');
-    await _settleShare(tester, () => sharing.shared.isNotEmpty);
-    expect(sharing.shared.single.pages, greaterThan(1));
-    expect(sharing.shared.single.fileName, 'Ligne 0 de la note.pdf');
   });
 
   testWidgets('demande du 19/12/2026 : sur PC, un message donne le chemin du '

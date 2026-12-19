@@ -56,7 +56,7 @@ jni_flutter, version 1.1.1 : Copyright 2026, the Dart project authors.
 jni_util, version 1.0.1 : Copyright 2026, the Dart project authors.
 listen, version 1.0.1 : Copyright 2013 The Flutter Authors
 logging, version 1.3.0 : Copyright 2013, the Dart project authors.
-markdown, version 7.4.0 : Copyright 2012, the Dart project authors.
+markdown, version 7.4.0@38a3e384cbe0cba43c98755359d35f13f2639d38 : Copyright 2012, the Dart project authors.
 material_ui, version 1.14.0@b4455ac12f23c5ae5996c47ff8d51d47b4f5c56c : Copyright 2013 The Flutter Authors
 meta, version 1.19.0 : Copyright 2016, the Dart project authors.
 mime, version 2.1.0 : Copyright 2015, the Dart project authors.
@@ -74,6 +74,7 @@ platform, version 3.2.0 : Copyright 2017, the Dart project authors. All rights r
 plugin_platform_interface, version 2.1.8 : Copyright 2013 The Flutter Authors. All rights reserved.
 process, version 5.0.6 : Copyright 2013, the Dart project authors.
 pub_semver, version 2.2.1 : Copyright 2014, the Dart project authors.
+qr, version 3.0.3 : Copyright 2014, the Dart QR project authors. All rights reserved.
 record, version 7.2.0@2609573cdc730362083d41e8d639d9fc8b2465a3 : Copyright 2022 openapi4j authors. All rights reserved.
 record_android, version 2.3.0 : Copyright 2022 openapi4j authors. All rights reserved.
 record_darwin, version 2.0.0 : Copyright 2022 openapi4j authors. All rights reserved.

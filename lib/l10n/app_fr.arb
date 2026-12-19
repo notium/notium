@@ -119,7 +119,11 @@
   },
   "shareVoiceNote": "Message vocal",
   "@shareVoiceNote": {
-    "description": "PDF : remplace un enregistrement vocal"
+    "description": "PDF : devant le nom d'un enregistrement vocal joint au PDF"
+  },
+  "shareVoiceMissing": "Message vocal introuvable",
+  "@shareVoiceMissing": {
+    "description": "PDF : enregistrement vocal dont le fichier manque"
   },
   "editorToggleBars": "Afficher ou masquer les outils",
   "@editorToggleBars": {

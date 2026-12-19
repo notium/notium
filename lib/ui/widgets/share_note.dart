@@ -1,20 +1,30 @@
-import 'dart:io';
+import 'dart:isolate';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/note_sharing.dart';
 import '../../app/notes_controller.dart';
 import '../../core/notes/note_preview.dart';
+import '../../core/notes/note_voices.dart';
+import '../../core/pdf/note_pdf.dart';
 import '../../l10n/app_localizations.dart';
-import '../note_pdf.dart';
 
-/// Menu ⋮ › Partager (S03, S04) : le rendu de la note en PDF, confié au
-/// partage natif sous Android, exporté dans `~/notium` sur PC avec un
-/// message et une notification pour ouvrir le dossier (demande de Bertrand
-/// du 19/12/2026).
+/// Sources des images d'une note Markdown, dans l'ordre.
+List<String> markdownImageSources(String text) => [
+  for (final m in RegExp(
+    r'!\[[^\]]*\]\(\s*(?:<([^>]*)>|([^)\s]*))',
+  ).allMatches(text))
+    m[1] ?? m[2]!,
+];
+
+/// Menu ⋮ › Partager (S03, S04) : la note en PDF texte, avec ses images et
+/// ses enregistrements vocaux joints, confiée au partage natif sous Android,
+/// exportée dans `~/notium` sur PC avec un message et une notification pour
+/// ouvrir le dossier (demande de Bertrand du 19/12/2026).
 ///
 /// [text] est la note entière (en-tête YAML compris), [body] le Markdown à
-/// rendre.
+/// mettre en PDF.
 Future<void> shareNote(
   BuildContext context, {
   required String text,
@@ -25,23 +35,45 @@ Future<void> shareNote(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final notes = NotesScope.read(context);
-  final view = View.of(context);
-  File? imageFile(String src) => notes.imageFile(src, notePath: notePath);
   final title = notePreview(text).split('\n').first.trim();
+  final labels = NotePdfLabels(
+    voice: l10n.shareVoiceNote,
+    missingImage: l10n.imageNotFound,
+    missingVoice: l10n.shareVoiceMissing,
+  );
   try {
-    final pdf = await renderPdf(
-      view: view,
-      title: title,
-      images: [
-        for (final src in markdownImageSources(body))
-          if (imageFile(src) case final file? when file.existsSync())
-            FileImage(file),
-      ],
-      content: NotePaper(
-        text: body,
-        imageFile: imageFile,
-        voiceLabel: l10n.shareVoiceNote,
-        missingImageLabel: l10n.imageNotFound,
+    final fonts = NotePdfFonts(
+      text: await rootBundle.load('fonts/text/app-text-regular.ttf'),
+      italic: await rootBundle.load('fonts/text/app-text-italic.ttf'),
+      code: await rootBundle.load('fonts/code/app-code-regular.ttf'),
+    );
+    final images = <String, Uint8List>{};
+    for (final src in markdownImageSources(body)) {
+      final file = notes.imageFile(src, notePath: notePath);
+      if (file != null && file.existsSync()) {
+        images[notePdfImageKey(src)] = await file.readAsBytes();
+      }
+    }
+    final voices = <String, NotePdfFile>{};
+    for (final m in NoteVoices.link.allMatches(body)) {
+      final file = notes.voiceFile(m[1]!);
+      if (file != null && file.existsSync()) {
+        voices[m[1]!] = NotePdfFile(
+          file.uri.pathSegments.last,
+          await file.readAsBytes(),
+        );
+      }
+    }
+    // Hors du fil de l'interface : une longue note ou de grandes images
+    // ne figent pas l'écran.
+    final pdf = await Isolate.run(
+      () => buildNotePdf(
+        body: body,
+        title: title,
+        fonts: fonts,
+        labels: labels,
+        images: images,
+        voices: voices,
       ),
     );
     final outcome = await sharing.share(

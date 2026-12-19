@@ -39,6 +39,11 @@ dependencies:
   # Index local de recherche : SQLite, plein texte FTS5 en trigrammes (D-39).
   sqlite3: 3.9.3
   yaml: 3.1.4
+  # Partage d'une note en PDF texte (demande de Bertrand du 19/12/2026) :
+  # lecture du Markdown de la note, puis écriture du PDF (polices
+  # embarquées, images, enregistrements vocaux en pièces jointes).
+  markdown: 7.4.0
+  pdf: 3.14.0
 
 dev_dependencies:
   flutter_test:
@@ -96,6 +101,11 @@ dependency_overrides:
       url: https://github.com/notium/just_audio
       ref: 454a24cac1c39442009f9e18ceccceac8e53d4a8
       path: just_audio
+  markdown:
+    git:
+      url: https://github.com/notium/dart-lang-tools
+      ref: 38a3e384cbe0cba43c98755359d35f13f2639d38
+      path: pkgs/markdown
   material_ui:
     git:
       url: https://github.com/notium/flutter-packages

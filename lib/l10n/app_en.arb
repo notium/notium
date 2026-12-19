@@ -29,6 +29,7 @@
   "shareOpenFolder": "Open folder",
   "shareFailed": "Could not share the note.",
   "shareVoiceNote": "Voice message",
+  "shareVoiceMissing": "Voice message not found",
   "editorToggleBars": "Show or hide the tools",
   "notesTitle": "All notes",
   "notesEmpty": "No notes yet.\nTap + to write your first one.",

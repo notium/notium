@@ -1,7 +1,10 @@
 name,version,license
+archive,4.7.1,MIT
 args,2.7.0,BSD-3-Clause
 async,2.13.1,BSD-3-Clause
 audio_session,0.2.4,MIT
+barcode,2.2.9,Apache-2.0
+bidi,2.0.13,MIT
 characters,1.4.1,BSD-3-Clause
 cli_util,0.6.2,BSD-3-Clause
 clock,1.1.3,Apache-2.0
@@ -39,6 +42,7 @@ http,1.7.0,BSD-3-Clause
 http_parser,4.1.3,BSD-3-Clause
 IBM Plex Mono,2.000,OFL-1.1
 IBM Plex Sans,3.1,OFL-1.1
+image,4.13.1,MIT
 image_picker,1.2.4@7660d464ef3cc38ad5e765a7504966713def3b4f,Apache-2.0
 image_picker_android,0.8.13+25,Apache-2.0
 image_picker_for_web,3.1.1,BSD-3-Clause
@@ -56,7 +60,7 @@ just_audio_platform_interface,4.6.0,MIT
 just_audio_web,0.4.16,MIT
 listen,1.0.1,BSD-3-Clause
 logging,1.3.0,BSD-3-Clause
-markdown,7.4.0,BSD-3-Clause
+markdown,7.4.0@38a3e384cbe0cba43c98755359d35f13f2639d38,BSD-3-Clause
 material_color_utilities,0.13.0,Apache-2.0
 material_ui,1.14.0@b4455ac12f23c5ae5996c47ff8d51d47b4f5c56c,BSD-3-Clause
 meta,1.19.0,BSD-3-Clause
@@ -65,16 +69,21 @@ native_toolchain_c,0.19.7,BSD-3-Clause
 objective_c,9.6.4,BSD-3-Clause
 package_config,3.0.0,BSD-3-Clause
 path,1.9.1@010a343e71238b3ed7fcd55dad5869ecaa40991a,BSD-3-Clause
+path_parsing,1.1.0,MIT
 path_provider,2.1.6@aa964a3ed6d97e4e9778feed85fa9ef1255a0477,BSD-3-Clause
 path_provider_android,2.3.1,BSD-3-Clause
 path_provider_foundation,2.6.0,BSD-3-Clause
 path_provider_linux,2.2.2,BSD-3-Clause
 path_provider_platform_interface,2.1.3,BSD-3-Clause
 path_provider_windows,2.3.0,BSD-3-Clause
+pdf,3.14.0,Apache-2.0
+petitparser,7.3.0,MIT
 platform,3.2.0,BSD-3-Clause
 plugin_platform_interface,2.1.8,BSD-3-Clause
+posix,6.5.4,MIT
 process,5.0.6,BSD-3-Clause
 pub_semver,2.2.1,BSD-3-Clause
+qr,3.0.3,BSD-3-Clause
 record,7.2.0@2609573cdc730362083d41e8d639d9fc8b2465a3,BSD-3-Clause
 record_android,2.3.0,BSD-3-Clause
 record_darwin,2.0.0,BSD-3-Clause
@@ -97,4 +106,5 @@ vector_math,2.4.3,BSD-3-Clause
 web,1.1.2,BSD-3-Clause
 win32,6.4.0,BSD-3-Clause
 xdg_directories,1.1.0,BSD-3-Clause
+xml,7.2.0,MIT
 yaml,3.1.4@c7f7a63f656f268f8a88dde5bbceeb9367b90aaa,MIT

@@ -12,7 +12,10 @@ import 'package:yaml/yaml.dart';
 
 /// Dépendances directes dont le fork n'existe pas encore sous notium.
 /// Chaque entrée dit quel dépôt source attend son fork.
-const forksEnAttente = <String, String>{};
+const forksEnAttente = <String, String>{
+  // Partage d'une note en PDF (demande de Bertrand du 19/12/2026).
+  'pdf': 'https://github.com/DavBfr/dart_pdf',
+};
 
 final _commit = RegExp(r'^[0-9a-f]{40}$');
 
