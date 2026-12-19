@@ -177,26 +177,25 @@ void main() {
     ]);
   });
 
-  testWidgets('barre du bas réorganisée (demande du 19/12/2026) : menu puis '
-      'déplacement à gauche, vocal puis image à droite', (tester) async {
+  testWidgets('barre du bas réorganisée (demandes du 19/12/2026) : '
+      'déplacement à gauche ; vocal, image puis menu tout à droite', (
+    tester,
+  ) async {
     await pumpScreen(tester, EditorScreen(voice: services()));
     await tapBelowEditorText(tester);
     final bar = tester.getRect(find.byKey(const Key('editor-bottom-bar')));
-    double x(String key) => tester.getCenter(find.byKey(Key(key))).dx;
+    Rect rect(String key) => tester.getRect(find.byKey(Key(key)));
     final order = [
-      'editor-menu',
       'editor-move',
       'editor-add-voice',
       'editor-add-image',
-    ].map(x).toList();
+      'editor-menu',
+    ].map((key) => rect(key).center.dx).toList();
     expect(order, orderedEquals([...order]..sort()));
-    // Menu et déplacement côté gauche, vocal et image côté droit.
-    expect(order[1], lessThan(bar.center.dx));
-    expect(order[2], greaterThan(bar.center.dx));
-    final menu = tester.getRect(find.byKey(const Key('editor-menu')));
-    final image = tester.getRect(find.byKey(const Key('editor-add-image')));
-    expect(menu.left, lessThanOrEqualTo(bar.left + 8));
-    expect(image.right, greaterThanOrEqualTo(bar.right - 8));
+    // Déplacement tout à gauche, vocal, image et menu côté droit.
+    expect(rect('editor-move').left, lessThanOrEqualTo(bar.left + 8));
+    expect(order[1], greaterThan(bar.center.dx));
+    expect(rect('editor-menu').right, greaterThanOrEqualTo(bar.right - 8));
   });
 
   testWidgets('supprimer avant d\'arrêter : rien n\'est ajouté', (

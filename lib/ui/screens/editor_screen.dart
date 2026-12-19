@@ -500,27 +500,11 @@ class _EditorScreenState extends State<EditorScreen> {
     );
   }
 
-  /// Barre du bas, demande de Bertrand du 19/12/2026 : menu puis
-  /// déplacement à gauche, vocal puis image à droite.
+  /// Barre du bas, demande de Bertrand du 19/12/2026 : déplacement à
+  /// gauche ; vocal, image puis menu tout à droite.
   Widget _buildBottomBar(AppLocalizations l10n) {
     return Row(
       children: [
-        PopupMenuButton<void>(
-          key: const Key('editor-menu'),
-          tooltip: l10n.editorMoreActions,
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              enabled: _modified,
-              onTap: _undoChanges,
-              child: Text(l10n.editorUndoChanges),
-            ),
-            PopupMenuItem(
-              key: const Key('editor-share'),
-              onTap: _share,
-              child: Text(l10n.editorShare),
-            ),
-          ],
-        ),
         IconButton(
           key: const Key('editor-move'),
           tooltip: l10n.editorMoveNote,
@@ -542,6 +526,22 @@ class _EditorScreenState extends State<EditorScreen> {
             icon: const Icon(Icons.add_photo_alternate_outlined),
             onPressed: _addImage,
           ),
+        PopupMenuButton<void>(
+          key: const Key('editor-menu'),
+          tooltip: l10n.editorMoreActions,
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              enabled: _modified,
+              onTap: _undoChanges,
+              child: Text(l10n.editorUndoChanges),
+            ),
+            PopupMenuItem(
+              key: const Key('editor-share'),
+              onTap: _share,
+              child: Text(l10n.editorShare),
+            ),
+          ],
+        ),
       ],
     );
   }
