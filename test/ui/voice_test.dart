@@ -1,6 +1,7 @@
 // Enregistrement vocal dans une note, demandé par Bertrand le 18/12/2026 :
-// bouton à droite de l'image, enregistrement sans rester appuyé, pause,
-// suppression ou arrêt qui l'ajoute à la note ; lecture et pause dans la vue.
+// bouton à gauche de l'image (depuis le 19/12/2026), enregistrement sans rester
+// appuyé, pause, suppression ou arrêt qui l'ajoute à la note ; lecture et pause
+// dans la vue.
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -145,10 +146,6 @@ void main() {
     );
     notes.voiceRoot = root;
     await tapBelowEditorText(tester);
-    // À droite du bouton d'image.
-    final image = tester.getCenter(find.byTooltip(fr.editorAddImage));
-    final voice = tester.getCenter(find.byKey(const Key('editor-add-voice')));
-    expect(voice.dx, greaterThan(image.dx));
     await tester.tap(find.byKey(const Key('editor-add-voice')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -178,6 +175,28 @@ void main() {
     expect(notes.savedImages, [
       '.notium_voice/2026/12/18/20261218_204517_123456.ogg',
     ]);
+  });
+
+  testWidgets('barre du bas réorganisée (demande du 19/12/2026) : menu puis '
+      'déplacement à gauche, vocal puis image à droite', (tester) async {
+    await pumpScreen(tester, EditorScreen(voice: services()));
+    await tapBelowEditorText(tester);
+    final bar = tester.getRect(find.byKey(const Key('editor-bottom-bar')));
+    double x(String key) => tester.getCenter(find.byKey(Key(key))).dx;
+    final order = [
+      'editor-menu',
+      'editor-move',
+      'editor-add-voice',
+      'editor-add-image',
+    ].map(x).toList();
+    expect(order, orderedEquals([...order]..sort()));
+    // Menu et déplacement côté gauche, vocal et image côté droit.
+    expect(order[1], lessThan(bar.center.dx));
+    expect(order[2], greaterThan(bar.center.dx));
+    final menu = tester.getRect(find.byKey(const Key('editor-menu')));
+    final image = tester.getRect(find.byKey(const Key('editor-add-image')));
+    expect(menu.left, lessThanOrEqualTo(bar.left + 8));
+    expect(image.right, greaterThanOrEqualTo(bar.right - 8));
   });
 
   testWidgets('supprimer avant d\'arrêter : rien n\'est ajouté', (

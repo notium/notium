@@ -500,29 +500,11 @@ class _EditorScreenState extends State<EditorScreen> {
     );
   }
 
+  /// Barre du bas, demande de Bertrand du 19/12/2026 : menu puis
+  /// déplacement à gauche, vocal puis image à droite.
   Widget _buildBottomBar(AppLocalizations l10n) {
     return Row(
       children: [
-        if (!_reading)
-          IconButton(
-            tooltip: l10n.editorAddImage,
-            icon: const Icon(Icons.add_photo_alternate_outlined),
-            onPressed: _addImage,
-          ),
-        if (!_reading && _voiceAvailable)
-          IconButton(
-            key: const Key('editor-add-voice'),
-            tooltip: l10n.editorAddVoice,
-            icon: const Icon(Icons.mic_none),
-            onPressed: _addVoice,
-          ),
-        IconButton(
-          key: const Key('editor-move'),
-          tooltip: l10n.editorMoveNote,
-          icon: const Icon(Icons.drive_file_move_outlined),
-          onPressed: _moveNote,
-        ),
-        const Spacer(),
         PopupMenuButton<void>(
           key: const Key('editor-menu'),
           tooltip: l10n.editorMoreActions,
@@ -539,6 +521,27 @@ class _EditorScreenState extends State<EditorScreen> {
             ),
           ],
         ),
+        IconButton(
+          key: const Key('editor-move'),
+          tooltip: l10n.editorMoveNote,
+          icon: const Icon(Icons.drive_file_move_outlined),
+          onPressed: _moveNote,
+        ),
+        const Spacer(),
+        if (!_reading && _voiceAvailable)
+          IconButton(
+            key: const Key('editor-add-voice'),
+            tooltip: l10n.editorAddVoice,
+            icon: const Icon(Icons.mic_none),
+            onPressed: _addVoice,
+          ),
+        if (!_reading)
+          IconButton(
+            key: const Key('editor-add-image'),
+            tooltip: l10n.editorAddImage,
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            onPressed: _addImage,
+          ),
       ],
     );
   }
