@@ -131,17 +131,23 @@ void main() {
       return bundle;
     }
 
-    ProcessResult run(Directory bundle, [List<String> args = const []]) =>
-        Process.runSync(
-          'sh',
-          ['${bundle.path}/install-desktop-entry.sh', ...args],
-          environment: {
-            'HOME': '${temp.path}/home',
-            'XDG_DATA_HOME': data.path,
-            'PATH': Platform.environment['PATH'] ?? '/usr/bin:/bin',
-          },
-          includeParentEnvironment: false,
-        );
+    ProcessResult run(
+      Directory bundle, [
+      List<String> args = const [],
+      String? pathPrefix,
+    ]) => Process.runSync(
+      'sh',
+      ['${bundle.path}/install-desktop-entry.sh', ...args],
+      environment: {
+        'HOME': '${temp.path}/home',
+        'XDG_DATA_HOME': data.path,
+        'PATH': [
+          ?pathPrefix,
+          Platform.environment['PATH'] ?? '/usr/bin:/bin',
+        ].join(':'),
+      },
+      includeParentEnvironment: false,
+    );
 
     setUp(() {
       temp = Directory.systemTemp.createTempSync('notium_desktop');
@@ -228,6 +234,30 @@ void main() {
       expect(run(dev, ['--uninstall']).exitCode, 0);
       expect(installed.existsSync(), isFalse);
       expect(stable.existsSync(), isTrue);
+    });
+
+    test('bug du 19/12/2026 : Notium dev sans logo, le script refait un '
+        'icon-theme.cache périmé même sans index.theme', () {
+      // Un faux gtk-update-icon-cache note ses arguments.
+      final bin = Directory('${temp.path}/bin')..createSync();
+      final log = File('${temp.path}/gtk.log');
+      File('${bin.path}/gtk-update-icon-cache')
+          .writeAsStringSync('#!/bin/sh\necho "\$@" >>"${log.path}"\n');
+      Process.runSync('chmod', ['+x', '${bin.path}/gtk-update-icon-cache']);
+
+      // Sans cache ni index.theme, GTK lit les dossiers : rien à refaire.
+      expect(run(fakeBundle('stable'), const [], bin.path).exitCode, 0);
+      expect(log.existsSync(), isFalse);
+
+      // Le cache d'hier ignore org.notium.notium.dev : il faut le refaire.
+      final hicolor = '${data.path}/icons/hicolor';
+      File('$hicolor/icon-theme.cache').writeAsStringSync('ancien');
+      expect(File('$hicolor/index.theme').existsSync(), isFalse);
+      final result = run(fakeBundle('dev', dev: true), const [], bin.path);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      final args = log.readAsStringSync().trim().split(' ');
+      expect(args, containsAll(['-f', '-t']));
+      expect(args.last, hicolor);
     });
 
     test('refuse un chemin qu\'il faudrait échapper, sans rien écrire', () {

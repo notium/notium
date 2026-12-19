@@ -33,8 +33,12 @@ refresh() {
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q "$applications" 2>/dev/null || true
   fi
-  if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -f "$icons/index.theme" ]; then
-    gtk-update-icon-cache -q -t "$icons" 2>/dev/null || true
+  # Un icon-theme.cache périmé cache les nouvelles icônes à GTK et GNOME
+  # Shell (bug du 19/12/2026 : Notium dev sans logo) : on le refait dès qu'il
+  # existe, même sans index.theme (-t), en forçant l'écriture (-f).
+  if command -v gtk-update-icon-cache >/dev/null 2>&1 &&
+    { [ -f "$icons/index.theme" ] || [ -f "$icons/icon-theme.cache" ]; }; then
+    gtk-update-icon-cache -q -f -t "$icons" 2>/dev/null || true
   fi
 }
 
