@@ -115,6 +115,28 @@ void main() {
     expect(sharing.revealed, [file]);
   });
 
+  testWidgets('bug du 19/12/2026 : sur PC, le message d\'export disparaît '
+      'après 5 secondes', (tester) async {
+    final file = File('/home/moi/notium/Courses.pdf');
+    final sharing = _FakeSharing(outcome: ExportedToFolder(file));
+    await pumpScreen(
+      tester,
+      EditorScreen(
+        path: 'courses.md',
+        initialText: 'Courses',
+        sharing: () => sharing,
+      ),
+    );
+    await tapBelowEditorText(tester);
+    await _tapShare(tester, 'editor-menu', 'editor-share');
+    await _settleShare(tester, () => sharing.shared.isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(find.text(fr.shareExported(file.path)), findsOneWidget);
+    await tester.pump(shareMessageDuration);
+    await tester.pumpAndSettle();
+    expect(find.text(fr.shareExported(file.path)), findsNothing);
+  });
+
   testWidgets('un échec du partage est signalé', (tester) async {
     final sharing = _FakeSharing(error: Exception('refusé'));
     await pumpScreen(

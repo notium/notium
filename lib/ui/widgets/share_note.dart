@@ -18,6 +18,9 @@ List<String> markdownImageSources(String text) => [
     m[1] ?? m[2]!,
 ];
 
+/// Durée du message « PDF enregistré dans … » sur PC.
+const shareMessageDuration = Duration(seconds: 5);
+
 /// Menu ⋮ › Partager (S03, S04) : la note en PDF texte, avec ses images et
 /// ses enregistrements vocaux joints, confiée au partage natif sous Android,
 /// exportée dans `~/notium` sur PC avec un message et une notification pour
@@ -90,7 +93,10 @@ Future<void> shareNote(
       messenger.showSnackBar(
         SnackBar(
           key: const Key('share-exported'),
-          duration: const Duration(seconds: 8),
+          // Disparaît après 5 secondes, même avec son bouton (bug signalé
+          // par Bertrand le 19/12/2026 : il restait affiché).
+          duration: shareMessageDuration,
+          persist: false,
           content: Text(l10n.shareExported(file.path)),
           action: SnackBarAction(
             label: l10n.shareOpenFolder,

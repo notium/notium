@@ -20,9 +20,13 @@ final _pdf = Uint8List.fromList(latin1.encode('%PDF-1.4 test'));
 
 /// Processus lancé par la doublure : sa sortie est écrite par le test.
 class _FakeProcess implements Process {
-  _FakeProcess({String stdoutText = '', int exitCode = 0})
-    : stdout = Stream.value(utf8.encode(stdoutText)),
-      exitCode = Future.value(exitCode);
+  _FakeProcess({
+    String stdoutText = '',
+    int exitCode = 0,
+    Stream<List<int>>? stdout,
+    Future<int>? exited,
+  }) : stdout = stdout ?? Stream.value(utf8.encode(stdoutText)),
+       exitCode = exited ?? Future.value(exitCode);
 
   @override
   final Stream<List<int>> stdout;
@@ -141,10 +145,42 @@ void main() {
       final (notify, args) = processes.launched.first;
       expect(notify, 'notify-send');
       expect(args, contains('--action=open=Ouvrir le dossier'));
+      expect(args, contains('--expire-time=5000'));
       expect(args, contains('Note exportée en PDF'));
       expect(args.last, contains(file.path));
       expect(processes.launched[1].$1, 'xdg-open');
       expect(processes.launched[1].$2, [p.join(tmp.path, 'notium')]);
+    });
+
+    test('bug du 19/12/2026 : la notification se ferme d\'elle-même après '
+        '5 secondes', () async {
+      final output = StreamController<List<int>>();
+      final running = Completer<int>();
+      final processes = _Processes(
+        (command, _) => command == 'notify-send'
+            ? _FakeProcess(stdout: output.stream, exited: running.future)
+            : _FakeProcess(),
+      );
+      await DesktopNoteSharing(
+        home: tmp.path,
+        operatingSystem: 'linux',
+        start: processes.start,
+        notificationDuration: const Duration(milliseconds: 50),
+      ).share(_pdf, 'Courses.pdf', _texts);
+      await processes.waitFor(1);
+      expect(processes.launched.first.$2, contains('--print-id'));
+      expect(processes.launched.first.$2, contains('--expire-time=50'));
+      output.add(utf8.encode('42\n'));
+      await processes.waitFor(2);
+      final (command, args) = processes.launched[1];
+      expect(command, 'gdbus');
+      expect(
+        args,
+        contains('--method=org.freedesktop.Notifications.CloseNotification'),
+      );
+      expect(args.last, '42');
+      running.complete(0);
+      await output.close();
     });
 
     test(

@@ -113,6 +113,7 @@ class DesktopNoteSharing implements NoteSharing {
     this.home,
     String? operatingSystem,
     this.start = _startProcess,
+    this.notificationDuration = const Duration(seconds: 5),
   }) : _os = operatingSystem ?? Platform.operatingSystem;
 
   /// Dossier de l'utilisateur ; par défaut `HOME`, ou `USERPROFILE` sous
@@ -120,6 +121,9 @@ class DesktopNoteSharing implements NoteSharing {
   final String? home;
   final String _os;
   final StartProcess start;
+
+  /// Durée d'affichage de la notification du bureau.
+  final Duration notificationDuration;
 
   /// Dossier des exports : `~/notium`.
   Directory get exportDirectory {
@@ -144,29 +148,50 @@ class DesktopNoteSharing implements NoteSharing {
   }
 
   /// Notification du bureau (libnotify), avec un bouton qui ouvre le
-  /// dossier. Sans `notify-send`, rien n'est montré hors de l'application.
+  /// dossier. Elle se ferme d'elle-même après [notificationDuration] (bug
+  /// signalé par Bertrand le 19/12/2026 : elle restait affichée). Sans
+  /// `notify-send`, rien n'est montré hors de l'application.
   Future<void> _notify(File file, ShareTexts texts) async {
     final body = '${texts.notificationBody}\n${file.path}';
+    final common = [
+      '--app-name=Notium',
+      '--icon=org.notium.notium',
+      '--expire-time=${notificationDuration.inMilliseconds}',
+      // Pas de trace dans la liste des notifications une fois fermée.
+      '--hint=int:transient:1',
+    ];
     try {
       final process = await start('notify-send', [
-        '--app-name=Notium',
-        '--icon=org.notium.notium',
+        ...common,
+        // Rend le numéro de la notification, pour la fermer à l'heure :
+        // GNOME ignore --expire-time quand la notification a un bouton.
+        '--print-id',
         '--action=open=${texts.openFolder}',
         texts.notificationTitle,
         body,
       ]);
-      final chosen = process.stdout
-          .transform(utf8.decoder)
-          .transform(const LineSplitter())
-          .any((line) => line.trim() == 'open');
       unawaited(process.stderr.drain<void>());
-      if (await chosen) {
+      Timer? close;
+      var chosen = false;
+      final exited = process.exitCode.whenComplete(() => close?.cancel());
+      await for (final line
+          in process.stdout
+              .transform(utf8.decoder)
+              .transform(const LineSplitter())) {
+        final value = line.trim();
+        if (value == 'open') {
+          chosen = true;
+        } else if (int.tryParse(value) case final id? when close == null) {
+          close = Timer(notificationDuration, () => _close(id));
+        }
+      }
+      close?.cancel();
+      if (chosen) {
         await reveal(file);
-      } else if (await process.exitCode != 0) {
+      } else if (await exited != 0) {
         // notify-send trop ancien pour les boutons (avant 0.7.10).
         final plain = await start('notify-send', [
-          '--app-name=Notium',
-          '--icon=org.notium.notium',
+          ...common,
           texts.notificationTitle,
           body,
         ]);
@@ -175,6 +200,25 @@ class DesktopNoteSharing implements NoteSharing {
       }
     } catch (_) {
       // Pas de notification du bureau : le message de l'application suffit.
+    }
+  }
+
+  /// Ferme la notification [id] (spécification freedesktop des
+  /// notifications) ; notify-send se termine alors.
+  Future<void> _close(int id) async {
+    try {
+      final process = await start('gdbus', [
+        'call',
+        '--session',
+        '--dest=org.freedesktop.Notifications',
+        '--object-path=/org/freedesktop/Notifications',
+        '--method=org.freedesktop.Notifications.CloseNotification',
+        '$id',
+      ]);
+      unawaited(process.stdout.drain<void>());
+      unawaited(process.stderr.drain<void>());
+    } catch (_) {
+      // Sans gdbus, la notification se ferme quand le bureau le décide.
     }
   }
 
