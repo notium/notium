@@ -12,9 +12,7 @@ import 'package:yaml/yaml.dart';
 
 /// Dépendances directes dont le fork n'existe pas encore sous notium.
 /// Chaque entrée dit quel dépôt source attend son fork.
-const forksEnAttente = <String, String>{
-  'intl': 'https://github.com/dart-lang/i18n',
-};
+const forksEnAttente = <String, String>{};
 
 final _commit = RegExp(r'^[0-9a-f]{40}$');
 

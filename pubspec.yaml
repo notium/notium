@@ -29,7 +29,7 @@ dependencies:
   git2dart: 0.5.6
   # Ajout d'images depuis l'éditeur (C.4, §8.3).
   image_picker: 1.2.4
-  intl: any
+  intl: 0.20.3
   material_ui: 1.14.0
   path: 1.9.1
   path_provider: 2.1.6
@@ -86,6 +86,11 @@ dependency_overrides:
       url: https://github.com/notium/flutter-packages
       ref: 7660d464ef3cc38ad5e765a7504966713def3b4f
       path: packages/image_picker/image_picker
+  intl:
+    git:
+      url: https://github.com/notium/dart-lang-i18n
+      ref: b6f9fbd4bbe6472a0a51cbd706348a283809730c
+      path: pkgs/intl
   just_audio:
     git:
       url: https://github.com/notium/just_audio

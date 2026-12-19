@@ -47,7 +47,7 @@ image_picker_linux,0.2.2,BSD-3-Clause
 image_picker_macos,0.2.2+1,BSD-3-Clause
 image_picker_platform_interface,2.11.2,BSD-3-Clause
 image_picker_windows,0.2.2,BSD-3-Clause
-intl,0.20.3,BSD-3-Clause
+intl,0.20.3@b6f9fbd4bbe6472a0a51cbd706348a283809730c,BSD-3-Clause
 jni,1.3.0,BSD-3-Clause
 jni_flutter,1.1.1,BSD-3-Clause
 jni_util,1.0.1,BSD-3-Clause

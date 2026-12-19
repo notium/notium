@@ -414,10 +414,11 @@ packages:
   intl:
     dependency: "direct main"
     description:
-      name: intl
-      sha256: "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867"
-      url: "https://pub.dev"
-    source: hosted
+      path: "pkgs/intl"
+      ref: b6f9fbd4bbe6472a0a51cbd706348a283809730c
+      resolved-ref: b6f9fbd4bbe6472a0a51cbd706348a283809730c
+      url: "https://github.com/notium/dart-lang-i18n"
+    source: git
     version: "0.20.3"
   jni:
     dependency: transitive
