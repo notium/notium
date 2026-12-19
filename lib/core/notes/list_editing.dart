@@ -2,7 +2,8 @@
 /// de Bertrand du 19/12/2026) :
 ///
 /// - un retour à la ligne dans un élément de liste ouvre l'élément suivant,
-///   avec la même indentation (numéro suivant, case vide pour une tâche) ;
+///   avec la même indentation (« 1. » pour une liste numérotée, dont
+///   l'affichage calcule le vrai numéro ; case vide pour une tâche) ;
 /// - un retour à la ligne dans un élément vide termine la liste : la puce est
 ///   retirée et la ligne redevient du texte ;
 /// - Tab indente les éléments de liste sélectionnés, Maj+Tab les désindente.
@@ -37,8 +38,11 @@ abstract final class ListEditing {
     }
     final indent = m[1]!;
     final String marker;
-    if (m[3] case final number?) {
-      marker = '${int.parse(number) + 1}${m[4]} ';
+    if (m[4] case final separator?) {
+      // Toujours « 1. » dans le texte : le vrai numéro est calculé à
+      // l'affichage, et reste juste quand on insère un élément au milieu
+      // (demande de Bertrand du 19/12/2026).
+      marker = '1$separator ';
     } else if (m[2]!.contains('[')) {
       marker = '${m[2]![0]} [ ] ';
     } else {

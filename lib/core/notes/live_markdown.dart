@@ -19,6 +19,7 @@ abstract final class LiveMarkdown {
     final runs = <LiveRun>[];
     final lines = <LiveLine>[];
     _Fence? fence;
+    final numbering = _Numbering();
     var start = 0;
     var index = 0;
     while (start <= text.length) {
@@ -26,7 +27,7 @@ abstract final class LiveMarkdown {
       final end = newline < 0 ? text.length : newline;
       final line = text.substring(start, end);
       final out = _LineBuilder(runs, start, index);
-      fence = _parseLine(out, line, fence);
+      fence = _parseLine(out, line, fence, numbering);
       if (newline >= 0) {
         // Le saut de ligne prend le style de sa ligne : la hauteur d'une
         // ligne masquée (clôture de bloc de code) tombe alors à presque rien.
@@ -54,7 +55,12 @@ abstract final class LiveMarkdown {
   static final _ordered = RegExp(r'^( *)(\d{1,9}[.)])( +)');
   static final _table = RegExp(r'^ {0,3}\|.*\| *$');
 
-  static _Fence? _parseLine(_LineBuilder out, String line, _Fence? fence) {
+  static _Fence? _parseLine(
+    _LineBuilder out,
+    String line,
+    _Fence? fence,
+    _Numbering numbering,
+  ) {
     if (fence != null) {
       final close = _fenceOpen.firstMatch(line);
       if (close != null &&
@@ -98,7 +104,17 @@ abstract final class LiveMarkdown {
         out.add(open.end, LiveStyle.block, syntax: true);
         out.add(rest.length, LiveStyle.block);
       }
+      numbering.clear();
       return _Fence(open[1]![0], open[1]!.length);
+    }
+    if (line.trim().isNotEmpty && !line.startsWith('  ')) {
+      // Une ligne qui n'est pas en retrait coupe les listes en cours ; un
+      // élément de liste les reprend plus bas.
+      if (!_task.hasMatch(line) &&
+          !_bullet.hasMatch(line) &&
+          !_ordered.hasMatch(line)) {
+        numbering.clear();
+      }
     }
     if (_rule.hasMatch(line)) {
       out.add(line.length, LiveStyle.plain, embed: const LiveRule());
@@ -136,6 +152,7 @@ abstract final class LiveMarkdown {
     if (_task.firstMatch(rest) case final m?) {
       final indent = m[1]!.length;
       final done = m[3] != ' ';
+      numbering.endFrom(indent);
       out.add(indent, style);
       out.add(2, style, syntax: true); // « - »
       out.add(1, style, embed: LiveCheckbox(done)); // « [ »
@@ -145,6 +162,7 @@ abstract final class LiveMarkdown {
       return null;
     }
     if (_bullet.firstMatch(rest) case final m?) {
+      numbering.endFrom(m[1]!.length);
       out.add(m[1]!.length, style);
       out.add(1, style, display: '•');
       out.add(m[3]!.length, style);
@@ -152,7 +170,25 @@ abstract final class LiveMarkdown {
       return null;
     }
     if (_ordered.firstMatch(rest) case final m?) {
-      out.add(m.end, style);
+      // Numéro calculé à l'affichage, comme en Markdown : le premier élément
+      // donne le départ, les suivants comptent à partir de lui, quel que
+      // soit le chiffre saisi (demande de Bertrand du 19/12/2026).
+      final indent = m[1]!.length;
+      final marker = m[2]!;
+      final separator = marker[marker.length - 1];
+      final number = numbering.next(
+        indent,
+        separator,
+        int.parse(marker.substring(0, marker.length - 1)),
+      );
+      final label = '$number$separator';
+      out.add(indent, style);
+      if (label.length == marker.length) {
+        out.add(marker.length, style, display: label);
+      } else {
+        out.add(marker.length, style, embed: LiveNumber(label));
+      }
+      out.add(m[3]!.length, style);
       _inline(out, rest.substring(m.end), style);
       return null;
     }
@@ -515,6 +551,47 @@ class LiveRule extends LiveEmbed {
 
   @override
   String toString() => 'LiveRule';
+}
+
+/// Numéro d'un élément de liste numérotée dont le texte n'a pas la même
+/// longueur que le numéro saisi (« 1. » affiché « 10. »).
+class LiveNumber extends LiveEmbed {
+  const LiveNumber(this.label);
+
+  final String label;
+
+  @override
+  bool operator ==(Object other) => other is LiveNumber && other.label == label;
+
+  @override
+  int get hashCode => label.hashCode;
+
+  @override
+  String toString() => 'LiveNumber($label)';
+}
+
+/// Compteurs des listes numérotées en cours, par retrait.
+class _Numbering {
+  final _counters = <int, ({String separator, int next})>{};
+
+  /// Numéro de l'élément au retrait [indent] : la suite de la liste en
+  /// cours, ou [start] pour une nouvelle liste. Les listes plus en retrait
+  /// sont terminées.
+  int next(int indent, String separator, int start) {
+    _counters.removeWhere((key, _) => key > indent);
+    final current = _counters[indent];
+    final number = current != null && current.separator == separator
+        ? current.next
+        : start;
+    _counters[indent] = (separator: separator, next: number + 1);
+    return number;
+  }
+
+  /// Une puce au retrait [indent] termine les listes numérotées de ce
+  /// retrait et au-delà.
+  void endFrom(int indent) => _counters.removeWhere((key, _) => key >= indent);
+
+  void clear() => _counters.clear();
 }
 
 class _Fence {

@@ -220,13 +220,36 @@ void main() {
       await pumpScreen(tester, const EditorScreen(initialText: '  1. un'));
       await tester.enterText(_field, '  1. un\n');
       await tester.pump();
-      expect(_controller(tester).text, '  1. un\n  2. ');
+      expect(_controller(tester).text, '  1. un\n  1. ');
       expect(_controller(tester).selection.baseOffset, 13);
-      await tester.enterText(_field, '  1. un\n  2. \n');
+      await tester.enterText(_field, '  1. un\n  1. \n');
       await tester.pump();
       expect(_controller(tester).text, '  1. un\n');
       expect(_controller(tester).selection.baseOffset, 8);
     });
+  });
+
+  testWidgets('bug signalé le 19/12/2026 : un élément inséré au milieu '
+      'd\'une liste numérotée garde des numéros justes', (tester) async {
+    const text = '1. a\n2. b\n3. c';
+    await pumpScreen(tester, const EditorScreen(initialText: text));
+    // Retour à la ligne à la fin de « a », puis saisie d'un élément.
+    _controller(tester).value = const TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: 4),
+    );
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '1. a\n\n2. b\n3. c',
+        selection: TextSelection.collapsed(offset: 5),
+      ),
+    );
+    await tester.pump();
+    expect(_controller(tester).text, '1. a\n1. \n2. b\n3. c');
+    _controller(tester).text = '1. a\n1. x\n2. b\n3. c';
+    await _moveCursor(tester, _controller(tester).text.length);
+    await _moveCursor(tester, 0);
+    expect(editorShownText(tester), endsWith('2. x\n3. b\n4. c'));
   });
 
   testWidgets('clavier Android : le mot en cours de composition reste '

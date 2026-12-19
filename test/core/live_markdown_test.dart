@@ -90,7 +90,10 @@ void main() {
       null,
     ]);
     expect(_runs('- [x] a')[1].$4, const LiveCheckbox(true));
-    expect(_runs('1. un'), [('1. un', 'plain', false, null)]);
+    expect(_runs('1. un'), [
+      ('1.', 'plain', false, null),
+      (' un', 'plain', false, null),
+    ]);
   });
 
   test('citation : barre à la place du >', () {
@@ -135,6 +138,45 @@ void main() {
       const LiveVoice('{{notium_voice}}/2026/12/18/a.ogg'),
     );
     expect(_runs('---').single.$4, const LiveRule());
+  });
+
+  group('bug signalé le 19/12/2026 : numéros des listes écrits en dur', () {
+    /// Numéros affichés des éléments numérotés de [text].
+    List<String> numbers(String text) => [
+      for (final r in LiveMarkdown.parse(text).runs)
+        if (r.display != null && RegExp(r'^\d').hasMatch(r.display!))
+          r.display!
+        else if (r.embed case LiveNumber(:final label))
+          label,
+    ];
+
+    test('les éléments sont numérotés à la suite du premier, quel que '
+        'soit le chiffre saisi', () {
+      expect(numbers('1. a\n2. b\n2. inséré\n3. c'), ['1.', '2.', '3.', '4.']);
+      expect(numbers('1. a\n1. b\n1. c'), ['1.', '2.', '3.']);
+      expect(numbers('3) a\n1) b'), ['3)', '4)']);
+    });
+
+    test('un numéro plus long que le chiffre saisi est un objet inséré', () {
+      final text = List.generate(10, (i) => '1. e$i').join('\n');
+      expect(numbers(text).last, '10.');
+      final last = LiveMarkdown.parse(text).runs
+          .lastWhere((r) => r.embed != null);
+      expect(text.substring(last.start, last.end), '1.');
+    });
+
+    test('listes imbriquées, lignes vides, puces et paragraphes', () {
+      expect(numbers('1. a\n    1. a1\n    5. a2\n1. b\n\n1. c'), [
+        '1.',
+        '1.',
+        '2.',
+        '2.',
+        '3.',
+      ]);
+      expect(numbers('1. a\ntexte\n1. b'), ['1.', '1.']);
+      expect(numbers('1. a\n- puce\n1. b'), ['1.', '1.']);
+      expect(numbers('1. a\n  suite de a\n1. b'), ['1.', '2.']);
+    });
   });
 
   test('lignes de la sélection', () {

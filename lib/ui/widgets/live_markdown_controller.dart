@@ -179,12 +179,17 @@ class LiveMarkdownController extends TextEditingController {
       LiveRule() => const _Rule(),
       LiveCheckbox(:final done) => _Checkbox(done: done, style: base),
       LiveQuoteBar() => _QuoteBar(style: base),
+      LiveNumber(:final label) => Text(label, style: _style(base, run.style)),
       LiveImage() || LiveVoice() => embedBuilder!(context, embed),
     };
     return TextSpan(
       children: [
         WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
+          // Un numéro reste sur la ligne de base du texte qui le suit.
+          alignment: embed is LiveNumber
+              ? PlaceholderAlignment.baseline
+              : PlaceholderAlignment.middle,
+          baseline: TextBaseline.alphabetic,
           child: KeyedSubtree(
             key: ValueKey('live-embed-${run.start}'),
             child: child,

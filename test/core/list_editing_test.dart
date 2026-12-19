@@ -41,9 +41,10 @@ void main() {
       expect(_enter('    * deux|'), '    * deux\n    * |');
     });
 
-    test('liste numérotée : numéro suivant', () {
-      expect(_enter('1. un|'), '1. un\n2. |');
-      expect(_enter('  9) neuf|'), '  9) neuf\n  10) |');
+    test('demande du 19/12/2026 : liste numérotée, toujours « 1. » dans le '
+        'texte (le numéro est calculé à l\'affichage)', () {
+      expect(_enter('1. un|'), '1. un\n1. |');
+      expect(_enter('  9) neuf|'), '  9) neuf\n  1) |');
     });
 
     test('tâche : nouvelle case vide', () {
@@ -53,7 +54,7 @@ void main() {
     test('second retour à la ligne sur un élément vide : texte standard', () {
       expect(_enter('- un\n- |'), '- un\n|');
       expect(_enter('- un\n    - |'), '- un\n|');
-      expect(_enter('1. un\n2. |'), '1. un\n|');
+      expect(_enter('1. un\n1. |'), '1. un\n|');
     });
 
     test('élément coupé en deux : la suite devient l\'élément suivant', () {

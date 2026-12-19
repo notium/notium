@@ -319,7 +319,7 @@ class _EditorScreenState extends State<EditorScreen> {
         final file = NotesScope.read(context).voiceFile(source);
         if (file == null) return Text('${NoteVoices.marker}($source)');
         return VoicePlayerTile(file: file, player: widget.voice.player);
-      case LiveRule() || LiveCheckbox() || LiveQuoteBar():
+      case LiveRule() || LiveCheckbox() || LiveQuoteBar() || LiveNumber():
         // Dessinés par le contrôleur du texte.
         return const SizedBox.shrink();
     }
