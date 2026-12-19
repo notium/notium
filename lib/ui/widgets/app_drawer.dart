@@ -31,7 +31,14 @@ class AppDrawer extends StatelessWidget {
 
     Widget entry(IconData icon, String label, String route) => ListTile(
       leading: Icon(icon),
-      title: Text(label),
+      // L'entrée de l'écran affiché est en gras (demande de Bertrand du
+      // 19/12/2026).
+      title: Text(
+        label,
+        style: current == route
+            ? const TextStyle(fontWeight: FontWeight.bold)
+            : null,
+      ),
       selected: current == route,
       onTap: () {
         Navigator.of(context).pop();

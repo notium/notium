@@ -74,4 +74,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TagsScreen), findsOneWidget);
   });
+
+  testWidgets(
+    'demande du 19/12/2026 : l\'entrée du menu de l\'écran affiché est en gras',
+    (tester) async {
+      await pumpScreen(tester, const NotesListScreen());
+      Future<void> openDrawer() async {
+        await tester.tap(
+          find.byTooltip(
+            MaterialLocalizations.of(tester.element(find.byType(Scaffold).last))
+                .openAppDrawerTooltip,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      FontWeight? weightOf(String label) => tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.descendant(
+                of: find.byType(Drawer),
+                matching: find.text(label),
+              ),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style
+          ?.fontWeight;
+
+      await openDrawer();
+      await tester.tap(find.text(fr.tagsTitle));
+      await tester.pumpAndSettle();
+      expect(find.byType(TagsScreen), findsOneWidget);
+
+      await openDrawer();
+      expect(weightOf(fr.tagsTitle), FontWeight.bold);
+      for (final other in [
+        fr.notesTitle,
+        fr.foldersTitle,
+        fr.trashTitle,
+        fr.settingsTitle,
+      ]) {
+        expect(weightOf(other), isNot(FontWeight.bold), reason: other);
+      }
+    },
+  );
 }
