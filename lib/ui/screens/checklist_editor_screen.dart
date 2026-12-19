@@ -3,14 +3,17 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/note_sharing.dart';
 import '../../app/notes_controller.dart';
 import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
 import '../../core/notes/checklist.dart';
+import '../../core/notes/front_matter.dart';
 import '../../l10n/app_localizations.dart';
 import '../shortcuts.dart';
 import '../widgets/coming_soon.dart';
 import '../widgets/folder_dialogs.dart';
+import '../widgets/share_note.dart';
 import 'editor_screen.dart' show editorMaxTextWidth;
 
 /// Éditeur de liste de tâches (S04), sur les principes de l'existant (D-23) :
@@ -25,7 +28,11 @@ class ChecklistEditorScreen extends StatefulWidget {
     this.path,
     this.initialText = '',
     this.folder,
+    this.sharing = deviceNoteSharing,
   });
+
+  /// Partage du PDF de la liste (menu ⋮ › Partager).
+  final NoteSharing Function() sharing;
 
   /// Chemin de la liste ouverte, ou null pour une nouvelle liste.
   final String? path;
@@ -104,6 +111,21 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
     final copy = ChecklistNote.parse(_note.toString());
     copy.checklist.removeTrailingEmpty();
     return copy.toString();
+  }
+
+  /// Partage la liste telle qu'elle est affichée : son titre, puis ses
+  /// tâches en cases à cocher.
+  Future<void> _share() {
+    final text = _textToSave;
+    final title = _note.title.trim();
+    final tasks = FrontMatter.split(text).body;
+    return shareNote(
+      context,
+      text: text,
+      body: title.isEmpty ? tasks : '# $title\n\n$tasks',
+      notePath: _path,
+      sharing: widget.sharing(),
+    );
   }
 
   bool get _modified {
@@ -352,7 +374,8 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
                 child: Text(l10n.editorUndoChanges),
               ),
               PopupMenuItem(
-                onTap: () => showComingSoon(this.context),
+                key: const Key('checklist-share'),
+                onTap: _share,
                 child: Text(l10n.editorShare),
               ),
             ],

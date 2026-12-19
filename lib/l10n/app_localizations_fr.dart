@@ -80,6 +80,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editorShare => 'Partager';
 
   @override
+  String get shareChooserTitle => 'Partager la note';
+
+  @override
+  String shareExported(String folder) {
+    return 'PDF enregistré dans $folder';
+  }
+
+  @override
+  String get shareNotificationTitle => 'Note exportée en PDF';
+
+  @override
+  String get shareNotificationBody => 'Le PDF est dans votre dossier notium :';
+
+  @override
+  String get shareOpenFolder => 'Ouvrir le dossier';
+
+  @override
+  String get shareFailed => 'Impossible de partager la note.';
+
+  @override
+  String get shareVoiceNote => 'Message vocal';
+
+  @override
   String get editorToggleBars => 'Afficher ou masquer les outils';
 
   @override

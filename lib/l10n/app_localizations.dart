@@ -227,6 +227,48 @@ abstract class AppLocalizations {
   /// **'Partager'**
   String get editorShare;
 
+  /// Titre de la feuille de partage d'Android
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager la note'**
+  String get shareChooserTitle;
+
+  /// PC : message après l'export du PDF
+  ///
+  /// In fr, this message translates to:
+  /// **'PDF enregistré dans {folder}'**
+  String shareExported(String folder);
+
+  /// PC : titre de la notification du bureau
+  ///
+  /// In fr, this message translates to:
+  /// **'Note exportée en PDF'**
+  String get shareNotificationTitle;
+
+  /// PC : texte de la notification, suivi du chemin du fichier
+  ///
+  /// In fr, this message translates to:
+  /// **'Le PDF est dans votre dossier notium :'**
+  String get shareNotificationBody;
+
+  /// PC : bouton du message et de la notification
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le dossier'**
+  String get shareOpenFolder;
+
+  /// Échec de la création ou du partage du PDF
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de partager la note.'**
+  String get shareFailed;
+
+  /// PDF : remplace un enregistrement vocal
+  ///
+  /// In fr, this message translates to:
+  /// **'Message vocal'**
+  String get shareVoiceNote;
+
   /// Libellé d'accessibilité du raccourci Ctrl + .
   ///
   /// In fr, this message translates to:
