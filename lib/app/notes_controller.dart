@@ -530,6 +530,13 @@ class NotesController extends ChangeNotifier {
           ),
         );
         unawaited(log.info('synchronisation', result.outcome.name));
+        // Autre clé du même serveur, reconnue par ~/.ssh/known_hosts : elle
+        // devient la clé attendue (bug du 19/12/2026).
+        if (result.hostKey case final hostKey?
+            when hostKey != _settings.syncHostKey) {
+          await _settings.setSyncRemote(address.url, hostKey: hostKey);
+          unawaited(log.info('clé du serveur mise à jour'));
+        }
         await _finish(result);
       } catch (error) {
         if (await _reachability.canReach(address)) {
