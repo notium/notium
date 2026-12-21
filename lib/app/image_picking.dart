@@ -14,8 +14,8 @@ abstract interface class ImagePicking {
 
 /// Implémentation par `image_picker` : appareil photo ou galerie sur
 /// Android, sélection de fichier sur Linux et Windows. Le fichier choisi est
-/// copié ensuite sans transformation (pas de redimensionnement : EXIF
-/// conservées, D-19).
+/// rendu tel quel, avec toutes ses métadonnées (D-19) : seule la copie dans
+/// le dépôt compresse les grandes photos JPEG (`NoteStore.addImage`).
 class DeviceImagePicking implements ImagePicking {
   const DeviceImagePicking();
 
