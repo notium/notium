@@ -314,7 +314,13 @@ class _Version extends StatelessWidget {
             key: marked ? Key('conflict-changed-$i') : null,
             color: marked ? NotiumColors.accent80 : null,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            child: SelectableText(lines[i]),
+            // Sur l'accent doré, le texte prend le gris du fond (contraste).
+            child: SelectableText(
+              lines[i],
+              style: marked
+                  ? const TextStyle(color: NotiumColors.onAccent)
+                  : null,
+            ),
           );
         },
       ),

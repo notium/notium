@@ -50,16 +50,18 @@ void main() {
     expect(colors, contains('name="notium_dev_icon_background"'));
   });
 
-  group('demande du 19/12/2026 : fond du logo de Notium dev en #FFB600', () {
+  // Fond #FFB600 demandé le 19/12/2026, puis #D9A33A, la nouvelle couleur
+  // d'accent, le 21/12/2026. Le logo de Notium garde son fond #303030.
+  group('demande du 21/12/2026 : fond du logo de Notium dev en #D9A33A', () {
     test('Android : fond de l\'icône adaptative', () {
       final colors = File('$res/values/colors.xml').readAsStringSync();
       expect(
         colors,
-        contains('<color name="notium_dev_icon_background">#FFB600</color>'),
+        contains('<color name="notium_dev_icon_background">#D9A33A</color>'),
       );
     });
 
-    test('PC : icônes dev de mêmes noms et dimensions, fond #FFB600', () async {
+    test('PC : icônes dev de mêmes noms et dimensions, fond #D9A33A', () async {
       final stable = Directory('logos/linux').listSync().whereType<File>();
       for (final file in stable) {
         final name = file.uri.pathSegments.last;
@@ -68,14 +70,21 @@ void main() {
         if (name.endsWith('.png')) {
           expect(pngSize(dev.path), pngSize(file.path), reason: name);
         } else {
-          expect(dev.readAsStringSync(), contains('fill="#FFB600"'));
+          expect(dev.readAsStringSync(), contains('fill="#D9A33A"'));
         }
       }
       // Pixel en haut de la tuile, au-dessus de la vague.
       final bytes = File('logos/linux-dev/linux-app-icon_128x128.png')
           .readAsBytesSync();
       final pixel = await decodePixel(bytes, 64, 20);
-      expect(pixel, [0xFF, 0xB6, 0x00, 0xFF]);
+      expect(pixel, [0xD9, 0xA3, 0x3A, 0xFF]);
+      // Seul le fond du logo de Notium dev change, pas celui de Notium.
+      final stablePixel = await decodePixel(
+        File('logos/linux/linux-app-icon_128x128.png').readAsBytesSync(),
+        64,
+        20,
+      );
+      expect(stablePixel, [0x30, 0x30, 0x30, 0xFF]);
     });
 
     test('PC : le build Linux dev installe les icônes de logos/linux-dev/', () {

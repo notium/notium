@@ -7,11 +7,16 @@ abstract final class NotiumColors {
   /// Fond des barres et de l'application.
   static const surface = Color(0xFF303030);
 
-  /// Couleur d'accent, pleine (interrupteurs).
-  static const accent = Color(0xFF007791);
+  /// Couleur d'accent, pleine (interrupteurs). #D9A33A depuis la demande de
+  /// Bertrand du 21/12/2026 (auparavant #007791).
+  static const accent = Color(0xFFD9A33A);
 
   /// Couleur d'accent à 80 % d'opacité.
-  static const accent80 = Color(0xCC007791);
+  static const accent80 = Color(0xCCD9A33A);
+
+  /// Texte et icônes posés sur l'accent : le blanc n'y a qu'un contraste de
+  /// 2,3:1, le gris du fond (#303030) en a 5,8:1.
+  static const onAccent = surface;
 
   /// Ligne sélectionnée, boutons.
   static const selection = Color(0xFF424242);
@@ -33,11 +38,11 @@ abstract final class NotiumFonts {
 ThemeData buildNotiumTheme() {
   const scheme = ColorScheme.dark(
     primary: NotiumColors.accent,
-    onPrimary: Colors.white,
+    onPrimary: NotiumColors.onAccent,
     primaryContainer: NotiumColors.accent80,
-    onPrimaryContainer: Colors.white,
+    onPrimaryContainer: NotiumColors.onAccent,
     secondary: NotiumColors.accent,
-    onSecondary: Colors.white,
+    onSecondary: NotiumColors.onAccent,
     secondaryContainer: NotiumColors.selection,
     onSecondaryContainer: Colors.white,
     surface: NotiumColors.surface,
@@ -65,8 +70,8 @@ ThemeData buildNotiumTheme() {
       selectionHandleColor: NotiumColors.cursor,
       selectionColor: NotiumColors.accent80,
     ),
-    // L'accent #007791 manque de contraste en texte sur #303030 (§7.2) :
-    // les boutons texte restent clairs, l'accent sert aux surfaces pleines.
+    // Les boutons texte restent clairs, l'accent sert aux surfaces pleines
+    // (§7.2).
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: Colors.white),
     ),
@@ -77,7 +82,7 @@ ThemeData buildNotiumTheme() {
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: NotiumColors.accent,
-      foregroundColor: Colors.white,
+      foregroundColor: NotiumColors.onAccent,
     ),
   );
 }

@@ -9,7 +9,8 @@ import '../../l10n/app_localizations.dart';
 /// Logo affiché à gauche du nom de l'application dans le menu.
 const drawerLogoAsset = 'logos/linux/linux-app-icon_128x128.png';
 
-/// Logo de Notium dev, sur fond #FFB600 (demande de Bertrand du 19/12/2026).
+/// Logo de Notium dev, sur fond #D9A33A (demandes de Bertrand du 19/12/2026
+/// et du 21/12/2026).
 const drawerDevLogoAsset = 'logos/linux-dev/linux-app-icon_128x128.png';
 
 /// Logo du menu pour le canal [channel] de la construction.
