@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-/// Compression des photos JPEG à l'import (demande de Bertrand du
-/// 21/12/2026), pour réduire la place prise dans le dépôt.
+/// Compression des photos JPEG à l'import (§8.3, D-48 ; demande de Bertrand
+/// du 21/12/2026), pour réduire la place prise dans le dépôt.
 ///
 /// Une image JPEG de plus de [maxSide] pixels de côté ou de plus de
 /// [maxBytes] octets est réencodée en qualité [quality], son plus grand côté

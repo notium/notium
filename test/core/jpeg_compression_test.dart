@@ -1,7 +1,7 @@
-// Compression des photos JPEG à l'import (demande de Bertrand du
-// 21/12/2026) : 2048 px, qualité 85, seulement au-delà de 2048 px ou de
-// 1 Mo, orientation, date de prise de vue et métadonnées (GPS compris)
-// gardées.
+// Compression des photos JPEG à l'import (D-48, CA-8.3-6 à CA-8.3-9 ;
+// demande de Bertrand du 21/12/2026) : 2048 px, qualité 85, seulement
+// au-delà de 2048 px ou de 1 Mo, orientation, date de prise de vue et
+// métadonnées (GPS compris) gardées.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -149,14 +149,14 @@ void main() {
       expect(JpegCompression.maxBytes, 1000000);
     });
 
-    test('une photo de plus de 2048 px est ramenée à 2048 px sur son plus '
+    test('CA-8.3-6 : une photo de plus de 2048 px est ramenée à 2048 px sur son plus '
         'grand côté, proportions gardées, et pèse moins lourd', () {
       expect(storedSize(compressed), (2048, 1024));
       expect(compressed.length, lessThan(big.length));
       expect(img.decodeJpg(compressed), isNotNull);
     });
 
-    test('elle est encodée en qualité 85', () {
+    test('CA-8.3-6 : elle est encodée en qualité 85', () {
       final reference = img.encodeJpg(photo(16, 16), quality: 85);
       final tables = headerOf(reference).where((s) => s[1] == 0xDB);
       expect(
@@ -165,7 +165,7 @@ void main() {
       );
     });
 
-    test('orientation gardée : les pixels ne sont pas tournés et '
+    test('CA-8.3-8 : orientation gardée : les pixels ne sont pas tournés et '
         'l\'étiquette EXIF reste la même', () {
       // Stockée en paysage, comme l'original…
       expect(storedSize(compressed), (2048, 1024));
@@ -182,21 +182,24 @@ void main() {
       expect(bottom.r, lessThan(100));
     });
 
-    test('date de prise de vue, position GPS et autres EXIF gardées ; '
-        'dimensions EXIF mises à jour', () {
-      final exif = img.decodeJpgExif(compressed)!;
-      expect(exif.exifIfd[0x9003].toString(), '2026:12:20 09:41:27');
-      expect(exif.imageIfd['DateTime'].toString(), '2026:12:21 10:15:00');
-      expect(exif.imageIfd['Make'].toString(), 'Notium');
-      expect(exif.gpsIfd[0x1].toString(), 'N');
-      expect(exif.gpsIfd[0x2]!.toRational(2).toDouble(), 24.12);
-      expect(exif.gpsIfd[0x3].toString(), 'E');
-      expect(exif.gpsIfd[0x4]!.toRational(1).toInt(), 17);
-      expect(exif.exifIfd[0xA002]!.toInt(), 2048);
-      expect(exif.exifIfd[0xA003]!.toInt(), 1024);
-    });
+    test(
+      'CA-8.3-8 : date de prise de vue, position GPS et autres EXIF gardées ; '
+      'dimensions EXIF mises à jour',
+      () {
+        final exif = img.decodeJpgExif(compressed)!;
+        expect(exif.exifIfd[0x9003].toString(), '2026:12:20 09:41:27');
+        expect(exif.imageIfd['DateTime'].toString(), '2026:12:21 10:15:00');
+        expect(exif.imageIfd['Make'].toString(), 'Notium');
+        expect(exif.gpsIfd[0x1].toString(), 'N');
+        expect(exif.gpsIfd[0x2]!.toRational(2).toDouble(), 24.12);
+        expect(exif.gpsIfd[0x3].toString(), 'E');
+        expect(exif.gpsIfd[0x4]!.toRational(1).toInt(), 17);
+        expect(exif.exifIfd[0xA002]!.toInt(), 2048);
+        expect(exif.exifIfd[0xA003]!.toInt(), 1024);
+      },
+    );
 
-    test('XMP, ICC, IPTC et commentaire recopiés octet pour octet, dans '
+    test('CA-8.3-8 : XMP, ICC, IPTC et commentaire recopiés octet pour octet, dans '
         'l\'ordre ; seuls Adobe APP14 et l\'index MPF sont retirés', () {
       bool isExif(Uint8List s) => s[1] == 0xE1 && startsWith(s, 'Exif');
       final before = headerOf(big).where(isApp).where((s) => !isExif(s));
@@ -223,20 +226,20 @@ void main() {
       expect(differences, inInclusiveRange(1, 4));
     });
 
-    test('une photo en portrait est ramenée à 2048 px de haut', () {
+    test('CA-8.3-6 : une photo en portrait est ramenée à 2048 px de haut', () {
       final portrait = JpegCompression.compress(
         photoFile(photo(1200, 2500), orientation: 1),
       )!;
       expect(storedSize(portrait), (983, 2048));
     });
 
-    test('une photo de plus de 2048 px mais de moins de 1 Mo est réduite', () {
+    test('CA-8.3-6 : une photo de plus de 2048 px mais de moins de 1 Mo est réduite', () {
       final light = photoFile(photo(3000, 1000, noise: false), quality: 60);
       expect(light.length, lessThan(JpegCompression.maxBytes));
       expect(storedSize(JpegCompression.compress(light)!), (2048, 683));
     });
 
-    test('une photo de 2048 px au plus mais de plus de 1 Mo est réencodée '
+    test('CA-8.3-7 : une photo de 2048 px au plus mais de plus de 1 Mo est réencodée '
         'en qualité 85 sans changer de taille', () {
       final heavy = photoFile(photo(2000, 1000));
       expect(heavy.length, greaterThan(JpegCompression.maxBytes));
@@ -246,20 +249,20 @@ void main() {
       expect(img.decodeJpgExif(result)!.gpsIfd[0x1].toString(), 'N');
     });
 
-    test('une photo de 2048 px au plus et de 1 Mo au plus est laissée telle '
+    test('CA-8.3-7 : une photo de 2048 px au plus et de 1 Mo au plus est laissée telle '
         'quelle', () {
       final small = photoFile(photo(2048, 1536, noise: false), quality: 90);
       expect(small.length, lessThanOrEqualTo(JpegCompression.maxBytes));
       expect(JpegCompression.compress(small), isNull);
     });
 
-    test('les autres formats ne sont pas touchés, même grands', () {
+    test('CA-8.3-7 : les autres formats ne sont pas touchés, même grands', () {
       final png = img.encodePng(photo(2600, 1300), level: 0);
       expect(png.length, greaterThan(JpegCompression.maxBytes));
       expect(JpegCompression.compress(png), isNull);
     });
 
-    test('un JPEG illisible est laissé tel quel, sans erreur', () {
+    test('CA-8.3-9 : un JPEG illisible est laissé tel quel, sans erreur', () {
       final broken = Uint8List.fromList([
         0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x04, 1, 2, //
         ...List.filled(1200000, 0x42),
@@ -269,7 +272,7 @@ void main() {
       expect(() => JpegCompression.compress(truncated), returnsNormally);
     });
 
-    test('un résultat plus lourd que l\'original est abandonné', () {
+    test('CA-8.3-9 : un résultat plus lourd que l\'original est abandonné', () {
       // Plus de 1 Mo, mais déjà très compressé : réencodée en qualité 85,
       // elle ne serait pas plus légère.
       final dense = photoFile(
@@ -303,7 +306,7 @@ void main() {
     });
     tearDown(() => temp.deleteSync(recursive: true));
 
-    test('une grande photo JPEG est compressée à l\'import, sous son nom '
+    test('CA-8.3-6 : une grande photo JPEG est compressée à l\'import, sous son nom '
         'd\'origine ; l\'original n\'est pas touché', () async {
       final bytes = photoFile(photo(2600, 1300));
       final source = File('${temp.path}/IMG_20261220.jpg')
@@ -317,7 +320,7 @@ void main() {
       expect(source.readAsBytesSync(), bytes);
     });
 
-    test('une petite photo JPEG est copiée telle quelle', () async {
+    test('CA-8.3-7 : une petite photo JPEG est copiée telle quelle', () async {
       final bytes = photoFile(photo(800, 600, noise: false), quality: 90);
       final source = File('${temp.path}/petite.jpg')..writeAsBytesSync(bytes);
       final path = await store.addImage(source, now: DateTime(2026, 12, 21));
