@@ -366,12 +366,13 @@ packages:
     source: hosted
     version: "4.1.3"
   image:
-    dependency: transitive
+    dependency: "direct main"
     description:
-      name: image
-      sha256: bc13f61f0f5cb77936e78ae5dae3800f442718dac5d2bc4654f03c239230ed0c
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: bfac224913cf4c88c838a527bd1767f02c4d005f
+      resolved-ref: bfac224913cf4c88c838a527bd1767f02c4d005f
+      url: "https://github.com/notium/image"
+    source: git
     version: "4.13.1"
   image_picker:
     dependency: "direct main"
