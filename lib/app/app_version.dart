@@ -3,7 +3,7 @@
 /// (spécification, Annexe C.4).
 const appVersion = String.fromEnvironment(
   'NOTIUM_VERSION',
-  defaultValue: '1.4.1-dev',
+  defaultValue: '1.4.2-dev',
 );
 
 /// Canal de la construction (`--dart-define=NOTIUM_CHANNEL=dev` pour
