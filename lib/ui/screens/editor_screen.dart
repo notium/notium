@@ -40,8 +40,8 @@ const editorToggleBarsShortcut = SingleActivator(
 /// de la frappe (façon Typora, demande de Bertrand du 19/12/2026, à la place
 /// du mode lecture), barres masquées à l'ouverture et pendant la saisie.
 ///
-/// La note est enregistrée à la fermeture et au passage en arrière-plan. Le
-/// brouillon automatique (§8.2) reste à faire.
+/// La note est enregistrée à la fermeture et au passage en arrière-plan
+/// (CA-S03-10). Pas de brouillon automatique (D-47, spécification v0.11).
 class EditorScreen extends StatefulWidget {
   const EditorScreen({
     super.key,

@@ -41,7 +41,7 @@ void main() {
     expect(notes.notes.single.text, 'idée');
   });
 
-  testWidgets('le passage en arrière-plan enregistre une seule note', (
+  testWidgets('CA-S03-10 : arrière-plan, une seule note enregistrée', (
     tester,
   ) async {
     final notes = await pumpScreen(tester, const EditorScreen());
@@ -64,7 +64,7 @@ void main() {
     expect(notes.notes.single.text, 'deux');
   });
 
-  testWidgets('échec : message, texte copié, éditeur toujours ouvert', (
+  testWidgets('CA-S03-11 : échec, message, texte copié, éditeur ouvert', (
     tester,
   ) async {
     String? copied;
