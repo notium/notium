@@ -12,10 +12,7 @@ import 'package:yaml/yaml.dart';
 
 /// Dépendances directes dont le fork n'existe pas encore sous notium.
 /// Chaque entrée dit quel dépôt source attend son fork.
-const forksEnAttente = <String, String>{
-  // Compression des photos JPEG à l'import (21/12/2026).
-  'image': 'https://github.com/brendan-duncan/image',
-};
+const forksEnAttente = <String, String>{};
 
 final _commit = RegExp(r'^[0-9a-f]{40}$');
 

@@ -42,7 +42,7 @@ http,1.7.0,BSD-3-Clause
 http_parser,4.1.3,BSD-3-Clause
 IBM Plex Mono,2.000,OFL-1.1
 IBM Plex Sans,3.1,OFL-1.1
-image,4.13.1,MIT
+image,4.13.1@bfac224913cf4c88c838a527bd1767f02c4d005f,MIT
 image_picker,1.2.4@7660d464ef3cc38ad5e765a7504966713def3b4f,Apache-2.0
 image_picker_android,0.8.13+25,Apache-2.0
 image_picker_for_web,3.1.1,BSD-3-Clause
