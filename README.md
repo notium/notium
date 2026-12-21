@@ -23,11 +23,11 @@ tool/run_prototype_test.sh   # scénario complet dans la vraie application (Linu
 flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Android)
 
 # Construction avec la version affichée dans les réglages
-flutter build apk --dart-define=NOTIUM_VERSION=1.4.1
-cp build/app/outputs/flutter-apk/app-release.apk notium-1.4.1.apk  # APK publié : notium-<version>.apk
-flutter build linux --dart-define=NOTIUM_VERSION=1.4.1
+flutter build apk --dart-define=NOTIUM_VERSION=1.4.2
+cp build/app/outputs/flutter-apk/app-release.apk notium-1.4.2.apk  # APK publié : notium-<version>.apk
+flutter build linux --dart-define=NOTIUM_VERSION=1.4.2
 build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le dock (Linux)
-flutter build windows --dart-define=NOTIUM_VERSION=1.4.1
+flutter build windows --dart-define=NOTIUM_VERSION=1.4.2
 ```
 
 ### Notium dev
