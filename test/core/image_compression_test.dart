@@ -1,7 +1,8 @@
-// Compression des photos JPEG à l'import (D-48, CA-8.3-6 à CA-8.3-9 ;
-// demande de Bertrand du 21/12/2026) : 2048 px, qualité 85, seulement
-// au-delà de 2048 px ou de 1 Mo, orientation, date de prise de vue et
-// métadonnées (GPS compris) gardées.
+// Compression des images à l'import (demandes de Bertrand du 21/12/2026) :
+// photos JPEG en 2048 px, qualité 85, seulement au-delà de 2048 px ou de
+// 1 Mo, orientation, date de prise de vue et métadonnées (GPS compris)
+// gardées (D-48, CA-8.3-6 à CA-8.3-9) ; PNG et BMP réduits de même, sans
+// perte et dans leur format (D-50, CA-8.3-10 à CA-8.3-13).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -349,11 +350,17 @@ void main() {
       expect(ImageCompression.compress(small), isNull);
     });
 
-    test('CA-8.3-7 : les formats sans réencodage sûr ne sont pas touchés, '
-        'même grands (GIF, TIFF)', () {
+    test('CA-8.3-13 : les formats sans réencodage sûr ne sont pas touchés, '
+        'même grands (GIF, TIFF, WebP)', () {
       final gif = img.encodeGif(photo(2600, 1300));
       final tiff = img.encodeTiff(photo(2600, 1300));
-      for (final bytes in [gif, tiff]) {
+      // En-tête WebP suivi de données : la bibliothèque ne sait pas
+      // l'écrire, donc il ne doit jamais être réencodé.
+      final webp = Uint8List.fromList([
+        ...'RIFF'.codeUnits, 0, 0, 0, 0, ...'WEBPVP8 '.codeUnits, //
+        ...List.filled(1200000, 0x42),
+      ]);
+      for (final bytes in [gif, tiff, webp]) {
         expect(bytes.length, greaterThan(ImageCompression.maxBytes));
         expect(ImageCompression.isSupported(bytes), isFalse);
         expect(ImageCompression.compress(bytes), isNull);
