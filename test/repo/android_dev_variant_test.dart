@@ -87,6 +87,62 @@ void main() {
       expect(stablePixel, [0x30, 0x30, 0x30, 0xFF]);
     });
 
+    group('demande du 21/12/2026 : vague du logo de Notium dev en #303030', () {
+      test('PC : vague #303030, fond #D9A33A', () async {
+        // Pixel sur la vague (blanc dans le logo de Notium).
+        final stable = await decodePixel(
+          File('logos/linux/linux-app-icon_128x128.png').readAsBytesSync(),
+          24,
+          64,
+        );
+        expect(stable, [0xFF, 0xFF, 0xFF, 0xFF]);
+        final dev = await decodePixel(
+          File('logos/linux-dev/linux-app-icon_128x128.png').readAsBytesSync(),
+          24,
+          64,
+        );
+        expect(dev, [0x30, 0x30, 0x30, 0xFF]);
+        final svg = File('logos/linux-dev/linux-app-icon_scalable.svg')
+            .readAsStringSync();
+        expect(svg, contains('stroke="#303030"'));
+        expect(svg, isNot(contains('stroke="#ffffff"')));
+      });
+
+      test(
+        'Android : premier plan à vague #303030, propre à Notium dev',
+        () async {
+          const devForeground =
+              '$res/drawable-xxxhdpi/ic_launcher_dev_foreground.png';
+          expect(
+            File(devForeground).readAsBytesSync(),
+            File('logos/android-dev/android-adaptive-foreground_432x432.png')
+                .readAsBytesSync(),
+          );
+          expect(pngSize(devForeground), (432, 432));
+          final dev = await decodePixel(
+            File(devForeground).readAsBytesSync(),
+            100,
+            216,
+          );
+          expect(dev, [0x30, 0x30, 0x30, 0xFF]);
+          final stable = await decodePixel(
+            File('$res/drawable-xxxhdpi/ic_launcher_foreground.png')
+                .readAsBytesSync(),
+            100,
+            216,
+          );
+          expect(stable, [0xFF, 0xFF, 0xFF, 0xFF]);
+          for (final dir in ['mipmap-anydpi-v26', 'mipmap-anydpi-v33']) {
+            final dev = File('$res/$dir/ic_launcher_dev.xml')
+                .readAsStringSync();
+            expect(dev, contains('@drawable/ic_launcher_dev_foreground'));
+            final stable = File('$res/$dir/ic_launcher.xml').readAsStringSync();
+            expect(stable, contains('"@drawable/ic_launcher_foreground"'));
+          }
+        },
+      );
+    });
+
     test('PC : le build Linux dev installe les icônes de logos/linux-dev/', () {
       final cmake = File('linux/CMakeLists.txt').readAsStringSync();
       expect(cmake, contains('../logos/linux-dev/'));
