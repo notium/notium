@@ -18,7 +18,10 @@ Bertrand est le propriétaire et le product manager : il décide du comportement
 8. **Ne jamais** afficher, copier ou committer `android/key.properties`, un fichier `.jks` ou une clé SSH.
 9. **Ne jamais** sauter, désactiver ou affaiblir un test pour le faire passer.
 10. **`git add` fichier par fichier**, jamais `git add -A` ni `git add .` : le dossier local `docs/` n'est pas suivi et ce dépôt est public.
-11. En cas de doute sur le comportement attendu, poser la question à Bertrand au lieu de deviner.
+11. En cas de doute sur le comportement attendu, poser la question à Bertrand, avec des options et une recommandation, au lieu de deviner.
+12. **Dire ce qui n'a pas été vérifié.** Ne jamais écrire qu'un test passe sans l'avoir lancé.
+13. **Pas de code copié** d'un autre projet sans l'accord de Bertrand : sa licence doit être compatible avec la CeCILL v2.1.
+14. Commits, pull requests et documentation en français.
 
 ## 2. Commandes
 
@@ -72,6 +75,7 @@ Trois couches, dans ce sens seulement : `lib/ui/` (écrans) → `lib/app/` (cont
 ## 4. Invariants
 
 - Les fichiers `.md` font foi. L'index SQLite est jetable et reste hors du dépôt des notes.
+- Le Markdown enregistré est celui qui a été saisi, caractère pour caractère : seul son affichage change.
 - Aucune perte de note : écriture atomique (`NoteStore._writeAtomically`), commit local après chaque opération, conflit de synchronisation sans modification des deux versions.
 - Une action groupée = un seul commit, dont le message ne contient que des noms de fichiers.
 - Les journaux ne contiennent ni texte ni nom de note. Aucun envoi réseau de diagnostic, aucune télémétrie.
@@ -79,7 +83,10 @@ Trois couches, dans ce sens seulement : `lib/ui/` (écrans) → `lib/app/` (cont
   - notes : `AAAAMMJJ_HHMMSS_NNNNNN.md`, date et heure UTC, jamais renommées ;
   - images : `.notium_img/AAAA/MM/JJ/`, ligne `![Image]({{notium_img}}/AAAA/MM/JJ/<nom>)` ;
   - vocaux : `.notium_voice/AAAA/MM/JJ/`, ligne `{{Voice}}({{notium_voice}}/AAAA/MM/JJ/<nom>)` ;
-  - corbeille : `.trash/<chemin d'origine>`.
+  - corbeille : `.trash/<chemin d'origine>` ;
+  - transcription : `<nom du vocal>.transcript.json`, à côté du vocal.
+- Le format des vocaux et des transcriptions est partagé avec [Notium BG](https://github.com/notium/notium-bg), l'application compagnon qui transcrit les vocaux. Un changement ici en demande un là-bas.
+- Même comportement sur toutes les plateformes. Aucun mot de Git (« commit », « dépôt ») dans l'interface, sauf dans les écrans de synchronisation.
 - La clé SSH privée reste dans le coffre du système ; seule la clé publique s'affiche.
 - Pas de brouillon automatique (décision D-47) : ne pas le proposer ni l'ajouter.
 
@@ -150,4 +157,4 @@ En cas d'écart entre la spécification et le code, lire d'abord la liste des é
 - [ ] `git diff` ne contient que les changements demandés ;
 - [ ] le compte rendu à Bertrand dit ce qui change pour lui, ce qui a été vérifié et ce qui ne l'a pas été.
 
-Les règles de Bertrand figurent aussi dans `CLAUDE.md` : si l'une change, mettre à jour les deux fichiers.
+`CLAUDE.md` ne fait qu'importer ce fichier : une règle nouvelle s'écrit ici.
