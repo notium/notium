@@ -3,7 +3,7 @@ import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 
-import 'jpeg_compression.dart';
+import 'image_compression.dart';
 import 'note_filename.dart';
 import 'note_images.dart';
 import 'note_voices.dart';
@@ -64,9 +64,9 @@ class NoteStore {
   /// d'origine, ou avec un suffixe `_1`, `_2`… si le nom est pris (§8.3,
   /// D-15). Rend son chemin relatif.
   ///
-  /// Une photo JPEG de plus de 2048 pixels de côté ou de plus de 1 Mo est
-  /// compressée au passage, métadonnées gardées (demande de Bertrand du
-  /// 21/12/2026, voir [JpegCompression]) ; les autres images sont copiées
+  /// Une image JPEG, PNG ou BMP de plus de 2048 pixels de côté ou de plus
+  /// de 1 Mo est compressée au passage, dans son format, métadonnées gardées
+  /// (D-48, D-50 ; voir [ImageCompression]) ; les autres images sont copiées
   /// telles quelles.
   Future<String> addImage(File source, {DateTime? now}) async {
     final folder = NoteImages.dayFolder(now ?? DateTime.now());
@@ -77,8 +77,8 @@ class NoteStore {
     final bytes = await source.readAsBytes();
     // Hors du fil de l'interface : une grande photo prend une ou deux
     // secondes à réencoder.
-    final compressed = JpegCompression.isJpeg(bytes)
-        ? await Isolate.run(() => JpegCompression.compress(bytes))
+    final compressed = ImageCompression.isSupported(bytes)
+        ? await Isolate.run(() => ImageCompression.compress(bytes))
         : null;
     if (compressed == null) {
       await source.copy(_absolute(path));
