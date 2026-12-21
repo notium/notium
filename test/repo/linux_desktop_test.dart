@@ -202,7 +202,7 @@ void main() {
     });
 
     test('demande du 19/12/2026 : Notium dev s\'installe à côté de Notium, '
-        'avec son entrée, ses icônes #FFB600, et se retire seul', () {
+        'avec son entrée, ses icônes #D9A33A, et se retire seul', () {
       expect(run(fakeBundle('stable')).exitCode, 0);
       final dev = fakeBundle('dev', dev: true);
       final result = run(dev);

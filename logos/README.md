@@ -19,5 +19,6 @@ Origine : `source/logo-master-vector.svg`, fourni par Bertrand le 18/12/2026 (va
 | `android/android-splash-screen-icon_1152x1152.png` | Icône de l'écran de démarrage ; motif dans le cercle de 768 px | PNG transparent 1152 × 1152 | définitif |
 | `linux/linux-app-icon_<taille>x<taille>.png` | Icône d'application (16, 24, 32, 48, 64, 128, 256, 512) : tuile arrondie `#303030`, vague blanche | PNG carrés | définitif |
 | `linux/linux-app-icon_scalable.svg` | Icône d'application vectorielle | SVG carré | définitif |
-| `linux-dev/linux-app-icon_<taille>x<taille>.png`, `linux-dev/linux-app-icon_scalable.svg` | Icônes de Notium dev sur PC : celles de `linux/`, fond `#FFB600` (`tool/make_dev_icons.py`) | PNG carrés, SVG | définitif |
+| `linux-dev/linux-app-icon_<taille>x<taille>.png`, `linux-dev/linux-app-icon_scalable.svg` | Icônes de Notium dev sur PC : celles de `linux/`, fond `#D9A33A` et vague `#303030` (`tool/make_dev_icons.py`) | PNG carrés, SVG | définitif |
+| `android-dev/android-adaptive-foreground_432x432.png` | Premier plan de l'icône adaptative de Notium dev : celui d'`android/`, vague `#303030` (`tool/make_dev_icons.py`) ; fond `#D9A33A` dans `colors.xml` | PNG transparent 432 × 432 | définitif |
 | `windows/windows-app-icon_multi-size.ico` | Icône d'application ; tailles 16, 24, 32, 48, 64, 128, 256 | ICO | définitif |

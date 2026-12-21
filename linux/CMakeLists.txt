@@ -14,8 +14,8 @@ set(NOTIUM_ICONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../logos/linux/")
 # Notium dev (--dart-define=NOTIUM_CHANNEL=dev), à côté de Notium sur PC comme
 # sur Android (demandes de Bertrand du 19/12/2026) : identifiant à part
 # (dossier des données, trousseau, entrée de menu, dock), titre « Notium dev »
-# et icônes de logos/linux-dev/, sur fond #FFB600. Flutter écrit les
-# --dart-define dans generated_config.cmake, chacun encodé en base64 :
+# et icônes de logos/linux-dev/ (vague #303030 sur fond #D9A33A). Flutter
+# écrit les --dart-define dans generated_config.cmake, chacun encodé en base64 :
 # « Tk9USVVNX0NIQU5ORUw9ZGV2 » est « NOTIUM_CHANNEL=dev ».
 set(NOTIUM_GENERATED_CONFIG
   "${CMAKE_CURRENT_SOURCE_DIR}/flutter/ephemeral/generated_config.cmake")

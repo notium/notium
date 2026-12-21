@@ -50,16 +50,18 @@ void main() {
     expect(colors, contains('name="notium_dev_icon_background"'));
   });
 
-  group('demande du 19/12/2026 : fond du logo de Notium dev en #FFB600', () {
+  // Fond #FFB600 demandé le 19/12/2026, puis #D9A33A, la nouvelle couleur
+  // d'accent, le 21/12/2026. Le logo de Notium garde son fond #303030.
+  group('demande du 21/12/2026 : fond du logo de Notium dev en #D9A33A', () {
     test('Android : fond de l\'icône adaptative', () {
       final colors = File('$res/values/colors.xml').readAsStringSync();
       expect(
         colors,
-        contains('<color name="notium_dev_icon_background">#FFB600</color>'),
+        contains('<color name="notium_dev_icon_background">#D9A33A</color>'),
       );
     });
 
-    test('PC : icônes dev de mêmes noms et dimensions, fond #FFB600', () async {
+    test('PC : icônes dev de mêmes noms et dimensions, fond #D9A33A', () async {
       final stable = Directory('logos/linux').listSync().whereType<File>();
       for (final file in stable) {
         final name = file.uri.pathSegments.last;
@@ -68,14 +70,77 @@ void main() {
         if (name.endsWith('.png')) {
           expect(pngSize(dev.path), pngSize(file.path), reason: name);
         } else {
-          expect(dev.readAsStringSync(), contains('fill="#FFB600"'));
+          expect(dev.readAsStringSync(), contains('fill="#D9A33A"'));
         }
       }
       // Pixel en haut de la tuile, au-dessus de la vague.
       final bytes = File('logos/linux-dev/linux-app-icon_128x128.png')
           .readAsBytesSync();
       final pixel = await decodePixel(bytes, 64, 20);
-      expect(pixel, [0xFF, 0xB6, 0x00, 0xFF]);
+      expect(pixel, [0xD9, 0xA3, 0x3A, 0xFF]);
+      // Seul le fond du logo de Notium dev change, pas celui de Notium.
+      final stablePixel = await decodePixel(
+        File('logos/linux/linux-app-icon_128x128.png').readAsBytesSync(),
+        64,
+        20,
+      );
+      expect(stablePixel, [0x30, 0x30, 0x30, 0xFF]);
+    });
+
+    group('demande du 21/12/2026 : vague du logo de Notium dev en #303030', () {
+      test('PC : vague #303030, fond #D9A33A', () async {
+        // Pixel sur la vague (blanc dans le logo de Notium).
+        final stable = await decodePixel(
+          File('logos/linux/linux-app-icon_128x128.png').readAsBytesSync(),
+          24,
+          64,
+        );
+        expect(stable, [0xFF, 0xFF, 0xFF, 0xFF]);
+        final dev = await decodePixel(
+          File('logos/linux-dev/linux-app-icon_128x128.png').readAsBytesSync(),
+          24,
+          64,
+        );
+        expect(dev, [0x30, 0x30, 0x30, 0xFF]);
+        final svg = File('logos/linux-dev/linux-app-icon_scalable.svg')
+            .readAsStringSync();
+        expect(svg, contains('stroke="#303030"'));
+        expect(svg, isNot(contains('stroke="#ffffff"')));
+      });
+
+      test(
+        'Android : premier plan à vague #303030, propre à Notium dev',
+        () async {
+          const devForeground =
+              '$res/drawable-xxxhdpi/ic_launcher_dev_foreground.png';
+          expect(
+            File(devForeground).readAsBytesSync(),
+            File('logos/android-dev/android-adaptive-foreground_432x432.png')
+                .readAsBytesSync(),
+          );
+          expect(pngSize(devForeground), (432, 432));
+          final dev = await decodePixel(
+            File(devForeground).readAsBytesSync(),
+            100,
+            216,
+          );
+          expect(dev, [0x30, 0x30, 0x30, 0xFF]);
+          final stable = await decodePixel(
+            File('$res/drawable-xxxhdpi/ic_launcher_foreground.png')
+                .readAsBytesSync(),
+            100,
+            216,
+          );
+          expect(stable, [0xFF, 0xFF, 0xFF, 0xFF]);
+          for (final dir in ['mipmap-anydpi-v26', 'mipmap-anydpi-v33']) {
+            final dev = File('$res/$dir/ic_launcher_dev.xml')
+                .readAsStringSync();
+            expect(dev, contains('@drawable/ic_launcher_dev_foreground'));
+            final stable = File('$res/$dir/ic_launcher.xml').readAsStringSync();
+            expect(stable, contains('"@drawable/ic_launcher_foreground"'));
+          }
+        },
+      );
     });
 
     test('PC : le build Linux dev installe les icônes de logos/linux-dev/', () {

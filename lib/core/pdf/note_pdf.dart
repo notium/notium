@@ -69,7 +69,7 @@ String notePdfImageKey(String src) {
 /// Couleurs du papier.
 const _ink = PdfColor.fromInt(0xFF1A1A1A);
 const _muted = PdfColor.fromInt(0xFF666666);
-const _accent = PdfColor.fromInt(0xFF007791);
+const _accent = PdfColor.fromInt(0xFFD9A33A);
 const _shade = PdfColor.fromInt(0xFFF0F0F0);
 const _rule = PdfColor.fromInt(0xFFBBBBBB);
 
