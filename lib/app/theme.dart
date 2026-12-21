@@ -55,6 +55,15 @@ ThemeData buildNotiumTheme() {
     error: Color(0xFFFF8A80),
   );
 
+  // Style par défaut des boutons (`labelLarge`), en gras : demande de Bertrand
+  // du 21/12/2026. Le `textStyle` d'un thème de bouton remplace le style par
+  // défaut en entier, il doit donc être complet (taille, interligne, police).
+  // `labelLarge` lui-même ne change pas : les menus s'en servent aussi.
+  final buttonText = Typography.material2021().englishLike.labelLarge!.copyWith(
+    fontFamily: NotiumFonts.text,
+    fontWeight: FontWeight.bold,
+  );
+
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
@@ -73,12 +82,24 @@ ThemeData buildNotiumTheme() {
     // Les boutons texte restent clairs, l'accent sert aux surfaces pleines
     // (§7.2).
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: Colors.white),
+      style: TextButton.styleFrom(
+        foregroundColor: Colors.white,
+        textStyle: buttonText,
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(textStyle: buttonText),
     ),
     // Libellés blancs aussi pour les boutons à contour (demande de Bertrand
     // du 18/12/2026, écran de la synchronisation).
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white,
+        textStyle: buttonText,
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(textStyle: buttonText),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: NotiumColors.accent,
