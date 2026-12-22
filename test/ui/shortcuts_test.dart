@@ -207,15 +207,29 @@ void main() {
   });
 
   group('édition d\'une note', () {
-    for (final (name, ctrl) in [('Échap', false), ('Ctrl+Échap', true)]) {
-      testWidgets('$name ferme la note et l\'enregistre', (tester) async {
+    testWidgets('Échap ferme la note et l\'enregistre', (tester) async {
+      final notes = await pumpScreen(tester, const NotesListScreen());
+      await _open(tester, const EditorScreen());
+      await tester.enterText(find.byType(TextField), 'Du pain');
+      await tester.pump();
+      await _press(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(EditorScreen), findsNothing);
+      expect(notes.notes.map((n) => n.text), contains('Du pain'));
+    });
+
+    for (final screen in const [EditorScreen(), ChecklistEditorScreen()]) {
+      testWidgets('demande du 22/12/2026 : Ctrl+Échap ne ferme plus '
+          '${screen is EditorScreen ? 'une note' : 'une liste'}', (
+        tester,
+      ) async {
         final notes = await pumpScreen(tester, const NotesListScreen());
-        await _open(tester, const EditorScreen());
-        await tester.enterText(find.byType(TextField), 'Du pain');
+        await _open(tester, screen);
+        await tester.enterText(find.byType(TextField).first, 'Du pain');
         await tester.pump();
-        await _press(tester, LogicalKeyboardKey.escape, control: ctrl);
-        expect(find.byType(EditorScreen), findsNothing);
-        expect(notes.notes.map((n) => n.text), contains('Du pain'));
+        await _press(tester, LogicalKeyboardKey.escape, control: true);
+        expect(find.byType(screen.runtimeType), findsOneWidget);
+        expect(find.text('Du pain'), findsOneWidget);
+        expect(notes.notes, isEmpty);
       });
     }
 

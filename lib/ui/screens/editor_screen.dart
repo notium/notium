@@ -475,8 +475,7 @@ class _EditorScreenState extends State<EditorScreen> {
       bindings: {
         editorToggleBarsShortcut: _bars.toggle,
         // Demande de Bertrand du 18/12/2026.
-        for (final shortcut in closeNoteShortcuts)
-          shortcut: () => unawaited(_saveAndClose()),
+        closeNoteShortcut: () => unawaited(_saveAndClose()),
         // Demande de Bertrand du 19/12/2026 : Tab indente une liste au lieu
         // de quitter le champ.
         indentListShortcut: () => _indentList(outdent: false),
