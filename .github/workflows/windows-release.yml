@@ -40,6 +40,12 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      # Cache pub au chemin le plus court : les forks Git des dépendances
+      # (flutter/packages) ont des chemins qui, sous le cache par défaut
+      # (C:\Users\runneradmin\AppData\Local\Pub\Cache), dépassent les
+      # 260 caractères que pub sait lire sous Windows.
+      PUB_CACHE: 'C:\p'
     steps:
       # Le dépôt utilise des empreintes SHA-256 : clone direct, comme ci.yml.
       - name: Checkout
