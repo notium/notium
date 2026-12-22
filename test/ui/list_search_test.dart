@@ -78,19 +78,24 @@ void main() {
       ('b.md', '#idées #cuisine'),
     ];
 
-    testWidgets('la loupe ouvre la recherche, qui filtre dès la première '
-        'lettre, sans casse ni accents', (tester) async {
-      await pumpScreen(tester, const TagsScreen(), notes: notes);
-      await _search(tester, _tagsField, 'O');
-      expect(_tags(tester), ['#école', '#voyage']);
-      await _search(tester, _tagsField, 'ECO');
-      expect(_tags(tester), ['#école']);
-      // Le nombre de notes reste affiché.
-      await _search(tester, _tagsField, 'cui');
-      expect(find.text('2'), findsOneWidget);
-    });
+    testWidgets(
+      'CA-S09-2 : la loupe ouvre la recherche, qui filtre dès la première '
+      'lettre, sans casse ni accents',
+      (tester) async {
+        await pumpScreen(tester, const TagsScreen(), notes: notes);
+        await _search(tester, _tagsField, 'O');
+        expect(_tags(tester), ['#école', '#voyage']);
+        await _search(tester, _tagsField, 'ECO');
+        expect(_tags(tester), ['#école']);
+        // Le nombre de notes reste affiché.
+        await _search(tester, _tagsField, 'cui');
+        expect(find.text('2'), findsOneWidget);
+      },
+    );
 
-    testWidgets('le # peut être saisi devant le nom', (tester) async {
+    testWidgets('CA-S09-2 : le # peut être saisi devant le nom', (
+      tester,
+    ) async {
       await pumpScreen(tester, const TagsScreen(), notes: notes);
       await _search(tester, _tagsField, '#');
       expect(_tags(tester), hasLength(4));
@@ -117,40 +122,46 @@ void main() {
       expect(_tags(tester), ['#voyage']);
     });
 
-    testWidgets('bug du 22/12/2026 : un tag accentué est trié après les '
-        'autres', (tester) async {
-      await pumpScreen(tester, const TagsScreen(), notes: notes);
-      expect(_tags(tester), ['#cuisine', '#école', '#idées', '#voyage']);
-    });
+    testWidgets(
+      'bug du 22/12/2026 : CA-S09-3, un tag accentué est trié après les '
+      'autres',
+      (tester) async {
+        await pumpScreen(tester, const TagsScreen(), notes: notes);
+        expect(_tags(tester), ['#cuisine', '#école', '#idées', '#voyage']);
+      },
+    );
   });
 
   group('dossiers', () {
-    testWidgets('les résultats sont une liste simple, avec l\'emplacement de '
-        'chaque dossier', (tester) async {
-      await _pumpFolders(tester);
-      await _search(tester, _foldersField, 'fact');
-      expect(find.text('Factures'), findsNWidgets(2));
-      expect(
-        find.descendant(
-          of: _folder('Maison/2026/Factures'),
-          matching: find.text('Maison/2026'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: _folder('Travail/Factures'),
-          matching: find.text('Travail'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byType(ListTile), findsNWidgets(2));
-      // Même retrait pour les deux, malgré leur profondeur.
-      expect(
-        tester.getTopLeft(find.text('Factures').first).dx,
-        tester.getTopLeft(find.text('Factures').last).dx,
-      );
-    });
+    testWidgets(
+      'CA-S07-3 : les résultats sont une liste simple, avec l\'emplacement de '
+      'chaque dossier',
+      (tester) async {
+        await _pumpFolders(tester);
+        await _search(tester, _foldersField, 'fact');
+        expect(find.text('Factures'), findsNWidgets(2));
+        expect(
+          find.descendant(
+            of: _folder('Maison/2026/Factures'),
+            matching: find.text('Maison/2026'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: _folder('Travail/Factures'),
+            matching: find.text('Travail'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(ListTile), findsNWidgets(2));
+        // Même retrait pour les deux, malgré leur profondeur.
+        expect(
+          tester.getTopLeft(find.text('Factures').first).dx,
+          tester.getTopLeft(find.text('Factures').last).dx,
+        );
+      },
+    );
 
     testWidgets('seul le nom du dossier compte, sans casse ni accents', (
       tester,
@@ -250,7 +261,7 @@ void main() {
       });
 
       testWidgets(
-        '$name : le retour ferme d\'abord la recherche (bug du 22/12/2026 dans les notes : il quittait l\'écran)',
+        'CA-S06-5, $name : le retour ferme d\'abord la recherche (bug du 22/12/2026 dans les notes : il quittait l\'écran)',
         (tester) async {
           await pumpScreen(tester, const Text('accueil'));
           tester

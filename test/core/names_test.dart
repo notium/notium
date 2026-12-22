@@ -41,7 +41,7 @@ void main() {
     expect(names.reversed.toList()..sort(compareNames), names);
   });
 
-  test('bug du 22/12/2026 : un dossier accentué est trié après « Zoo », et ses '
+  test('bug du 22/12/2026 : CA-S07-4, un dossier accentué est trié après « Zoo », et ses '
       'sous-dossiers restent sous lui', () async {
     final root = Directory.systemTemp.createTempSync('notium-names');
     addTearDown(() => root.deleteSync(recursive: true));
