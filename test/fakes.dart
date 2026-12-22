@@ -235,6 +235,13 @@ class FakeNotesController extends NotesController {
   }
 
   @override
+  Future<void> moveNotes(List<String> paths, String folder) async {
+    for (final path in paths) {
+      await moveNote(path, folder);
+    }
+  }
+
+  @override
   Future<void> moveAllToTrash(List<String> paths) async {
     if (failing) throw const FileSystemException('plein');
     for (final path in paths) {

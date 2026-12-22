@@ -377,6 +377,18 @@ abstract class AppLocalizations {
   /// **'La suppression a échoué. Rien n\'a été perdu.'**
   String get notesDeleteFailed;
 
+  /// Liste des notes (S05, S17) : message après déplacement de la sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Note déplacée dans « {folder} ».} other{{count} notes déplacées dans « {folder} ».}}'**
+  String notesMoved(int count, String folder);
+
+  /// Liste des notes (S05, S17) : échec du déplacement de la sélection
+  ///
+  /// In fr, this message translates to:
+  /// **'Le déplacement a échoué. Rien n\'a été perdu.'**
+  String get notesMoveFailed;
+
   /// Corbeille (S16) : action restaurer
   ///
   /// In fr, this message translates to:
