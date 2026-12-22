@@ -61,6 +61,11 @@ jobs:
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "zip=notium-$version-windows-x64.zip" >> "$GITHUB_OUTPUT"
+      # Les dépendances viennent de forks Git (dépôt flutter/packages
+      # compris), dont certains chemins dépassent 260 caractères : sans
+      # cette option, git ne peut pas les extraire sous Windows.
+      - name: Chemins longs pour git
+        run: git config --global core.longpaths true
       - run: flutter pub get --enforce-lockfile
       - run: >
           flutter build windows --release
