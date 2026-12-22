@@ -94,6 +94,15 @@ class FakeNotesController extends NotesController {
   final savedImages = <String>[];
   final discardedImages = <String>[];
 
+  /// Fichiers retirés d'une note déjà enregistrée : supprimés avec son
+  /// enregistrement, ou après coup.
+  final removedFiles = <String>[];
+  final deletedFiles = <String>[];
+
+  @override
+  Future<void> deleteUnusedFiles(List<String> files) async =>
+      deletedFiles.addAll(files);
+
   @override
   Future<String> addImage(File source) async {
     final path = '.notium_img/2026/12/18/${source.uri.pathSegments.last}';
@@ -135,6 +144,7 @@ class FakeNotesController extends NotesController {
     String text, {
     String? path,
     List<String> images = const [],
+    List<String> removed = const [],
     String? folder,
   }) async {
     if (failing) throw const FileSystemException('plein');
@@ -143,6 +153,7 @@ class FakeNotesController extends NotesController {
     final name = 'note-${notes.length + 1}.md';
     final saved = path ?? (folder.isEmpty ? name : '$folder/$name');
     savedImages.addAll(images);
+    removedFiles.addAll(removed);
     notes = [
       _note(saved, text),
       for (final note in notes)

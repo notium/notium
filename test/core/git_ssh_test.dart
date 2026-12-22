@@ -222,6 +222,46 @@ void main() {
       expect((await b.sync(remote())).outcome, SyncOutcome.pushed);
     });
 
+    test('22/12/2026 : la version gardée retrouve l\'image et le vocal que '
+        'l\'autre appareil a supprimés', () async {
+      const image = '.notium_img/2026/12/18/a.png';
+      const voice = '.notium_voice/2026/12/18/v.ogg';
+      const transcript = '.notium_voice/2026/12/18/v.transcript.json';
+      const files = [image, voice, transcript];
+      const text =
+          '![Image]({{notium_img}}/2026/12/18/a.png)\n'
+          '{{Voice}}({{notium_voice}}/2026/12/18/v.ogg)\n';
+      final c = await device('c');
+      await c.sync(remote());
+      for (final file in files) {
+        File('${c.path}/$file').parent.createSync(recursive: true);
+        await write(c, file, file);
+      }
+      await write(c, 'p.md', text);
+      await c.sync(remote());
+      final d = await device('d');
+      await d.sync(remote());
+
+      // C retire l'image et le vocal ; D change la même note en les gardant.
+      File('${c.path}/p.md').writeAsStringSync('C');
+      for (final file in files) {
+        File('${c.path}/$file').deleteSync();
+      }
+      await c.commit(['p.md', ...files], message: 'p');
+      await c.sync(remote());
+      await write(d, 'p.md', 'D\n$text');
+      expect((await d.sync(remote())).outcome, SyncOutcome.conflict);
+      await d.resolve({'p.md': ConflictChoice.local}, message: 'r');
+      expect(read(d, 'p.md'), 'D\n$text');
+      for (final file in files) {
+        expect(read(d, file), file);
+      }
+      expect(git(['-C', d.path, 'status', '--porcelain']), isEmpty);
+      await d.sync(remote());
+      await c.sync(remote());
+      expect(read(c, image), image, reason: 'revenue aussi sur C');
+    });
+
     test('keeping both of a deleted note keeps the one left', () async {
       await b.sync(remote());
       await b.resolve({
