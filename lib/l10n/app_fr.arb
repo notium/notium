@@ -208,6 +208,22 @@
   "@notesDeleteFailed": {
     "description": "Liste des notes (S05) : échec de la suppression"
   },
+  "notesMoved": "{count, plural, =1{Note déplacée dans « {folder} ».} other{{count} notes déplacées dans « {folder} ».}}",
+  "@notesMoved": {
+    "description": "Liste des notes (S05, S17) : message après déplacement de la sélection",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "notesMoveFailed": "Le déplacement a échoué. Rien n'a été perdu.",
+  "@notesMoveFailed": {
+    "description": "Liste des notes (S05, S17) : échec du déplacement de la sélection"
+  },
   "trashRestore": "Restaurer",
   "@trashRestore": {
     "description": "Corbeille (S16) : action restaurer"

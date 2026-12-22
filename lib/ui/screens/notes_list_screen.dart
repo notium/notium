@@ -116,6 +116,41 @@ class _NotesListScreenState extends State<NotesListScreen> {
     }
   }
 
+  /// Déplace les notes sélectionnées dans un dossier à choisir, en un seul
+  /// commit (S17, D-29 ; demande de Bertrand du 22/12/2026).
+  Future<void> _moveSelected() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final selected = _selected.toList();
+    final parents = selected.map(folderParent).toSet();
+    final target = await pickFolder(
+      context,
+      current: parents.length == 1 ? parents.single : null,
+    );
+    if (target == null || !mounted) return;
+    final paths = [
+      for (final path in selected)
+        if (folderParent(path) != target) path,
+    ];
+    if (paths.isEmpty) return;
+    try {
+      await NotesScope.read(context).moveNotes(paths, target);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.notesMoved(
+              paths.length,
+              target.isEmpty ? l10n.foldersRoot : folderName(target),
+            ),
+          ),
+        ),
+      );
+      if (mounted) setState(_selected.clear);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.notesMoveFailed)));
+    }
+  }
+
   @override
   void dispose() {
     _query.dispose();
@@ -244,6 +279,12 @@ class _NotesListScreenState extends State<NotesListScreen> {
                     ),
                     title: Text(l10n.notesSelected(_selected.length)),
                     actions: [
+                      IconButton(
+                        key: const Key('notes-move-selected'),
+                        tooltip: l10n.editorMoveNote,
+                        icon: const Icon(Icons.drive_file_move_outlined),
+                        onPressed: _moveSelected,
+                      ),
                       IconButton(
                         key: const Key('notes-delete-selected'),
                         tooltip: l10n.notesDeleteSelected,

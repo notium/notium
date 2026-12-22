@@ -47,6 +47,8 @@
   "notesDeleteDetail": "They stay in the trash for 30 days.",
   "notesMovedToTrash": "{count, plural, =1{Note moved to the trash.} other{{count} notes moved to the trash.}}",
   "notesDeleteFailed": "Deleting failed. Nothing was lost.",
+  "notesMoved": "{count, plural, =1{Note moved to “{folder}”.} other{{count} notes moved to “{folder}”.}}",
+  "notesMoveFailed": "Moving failed. Nothing was lost.",
   "trashRestore": "Restore",
   "trashDeleteForever": "Delete permanently",
   "trashDeleteForeverConfirm": "{count, plural, =1{Delete this note permanently?} other{Delete these {count} notes permanently?}}",

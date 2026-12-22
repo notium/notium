@@ -181,6 +181,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notesDeleteFailed => 'Deleting failed. Nothing was lost.';
 
   @override
+  String notesMoved(int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes moved to “$folder”.',
+      one: 'Note moved to “$folder”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notesMoveFailed => 'Moving failed. Nothing was lost.';
+
+  @override
   String get trashRestore => 'Restore';
 
   @override
