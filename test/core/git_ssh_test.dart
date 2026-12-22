@@ -222,7 +222,7 @@ void main() {
       expect((await b.sync(remote())).outcome, SyncOutcome.pushed);
     });
 
-    test('22/12/2026 : la version gardée retrouve l\'image et le vocal que '
+    test('CA-8.3-17 (22/12/2026) : la version gardée retrouve l\'image et le vocal que '
         'l\'autre appareil a supprimés', () async {
       const image = '.notium_img/2026/12/18/a.png';
       const voice = '.notium_voice/2026/12/18/v.ogg';

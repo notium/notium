@@ -176,7 +176,7 @@ void main() {
       expect(git.commits, isEmpty);
     });
 
-    group('demande du 22/12/2026 : fichier retiré d\'une note enregistrée', () {
+    group('CA-8.3-16 (demande du 22/12/2026) : fichier retiré d\'une note enregistrée', () {
       const voice = '.notium_voice/2026/12/18/20261218_204517_123456.ogg';
       const transcript =
           '.notium_voice/2026/12/18/20261218_204517_123456.transcript.json';

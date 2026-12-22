@@ -209,7 +209,7 @@ void main() {
     expect(recorder.file!.existsSync(), isFalse);
   });
 
-  testWidgets('bug du 22/12/2026 : un vocal retiré du texte avant '
+  testWidgets('CA-8.3-15, bug du 22/12/2026 : un vocal retiré du texte avant '
       'd\'enregistrer d\'autres changements n\'est pas gardé', (tester) async {
     final notes = await record(tester);
     await tester.tap(find.byKey(const Key('voice-stop')));

@@ -142,7 +142,7 @@ void main() {
     expect(notes.discardedImages, ['.notium_img/2026/12/18/a.png']);
   });
 
-  testWidgets('bug du 22/12/2026 : une image retirée du texte avant '
+  testWidgets('CA-8.3-15, bug du 22/12/2026 : une image retirée du texte avant '
       'd\'enregistrer d\'autres changements n\'est pas gardée', (tester) async {
     final picking = _FakePicking(file: File('/tmp/a.png'));
     final notes = await pumpScreen(
@@ -158,53 +158,57 @@ void main() {
     expect(notes.discardedImages, ['.notium_img/2026/12/18/a.png']);
   });
 
-  testWidgets('bug du 22/12/2026 : de deux images ajoutées, seule celle '
-      'retirée du texte est supprimée, même avec une espace dans le nom', (
-    tester,
-  ) async {
-    const kept = '![Image]({{notium_img}}/2026/12/18/ma photo.png)\n';
-    var picking = _FakePicking(file: File('/tmp/ma photo.png'));
-    final notes = await pumpScreen(
-      tester,
-      EditorScreen(
-        initialText: 'Texte',
-        imagePicking: _SwitchPicking(() => picking),
-      ),
-    );
-    await _tapAddImage(tester);
-    picking = _FakePicking(file: File('/tmp/b.png'));
-    await _tapAddImage(tester);
-    expect(notes.addedImages, hasLength(2));
-    await tester.enterText(_text, 'Texte\n$kept');
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(notes.savedImages, ['.notium_img/2026/12/18/ma photo.png']);
-    expect(notes.discardedImages, ['.notium_img/2026/12/18/b.png']);
-  });
+  testWidgets(
+    'CA-8.3-15, bug du 22/12/2026 : de deux images ajoutées, seule celle '
+    'retirée du texte est supprimée, même avec une espace dans le nom',
+    (tester) async {
+      const kept = '![Image]({{notium_img}}/2026/12/18/ma photo.png)\n';
+      var picking = _FakePicking(file: File('/tmp/ma photo.png'));
+      final notes = await pumpScreen(
+        tester,
+        EditorScreen(
+          initialText: 'Texte',
+          imagePicking: _SwitchPicking(() => picking),
+        ),
+      );
+      await _tapAddImage(tester);
+      picking = _FakePicking(file: File('/tmp/b.png'));
+      await _tapAddImage(tester);
+      expect(notes.addedImages, hasLength(2));
+      await tester.enterText(_text, 'Texte\n$kept');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.savedImages, ['.notium_img/2026/12/18/ma photo.png']);
+      expect(notes.discardedImages, ['.notium_img/2026/12/18/b.png']);
+    },
+  );
 
-  testWidgets('bug du 22/12/2026 : une image retirée, puis remise après un '
-      'passage en arrière-plan, est gardée', (tester) async {
-    final picking = _FakePicking(file: File('/tmp/a.png'));
-    final notes = await pumpScreen(
-      tester,
-      EditorScreen(initialText: 'Texte', imagePicking: picking),
-    );
-    await _tapAddImage(tester);
-    final withImage = _fieldText(tester);
-    await tester.enterText(_text, 'Texte changé');
-    await _hideAndShow(tester);
-    expect(notes.notes.single.text, 'Texte changé');
-    expect(notes.savedImages, isEmpty);
-    expect(notes.discardedImages, isEmpty, reason: 'la note est ouverte');
+  testWidgets(
+    'CA-8.3-15, bug du 22/12/2026 : une image retirée, puis remise après un '
+    'passage en arrière-plan, est gardée',
+    (tester) async {
+      final picking = _FakePicking(file: File('/tmp/a.png'));
+      final notes = await pumpScreen(
+        tester,
+        EditorScreen(initialText: 'Texte', imagePicking: picking),
+      );
+      await _tapAddImage(tester);
+      final withImage = _fieldText(tester);
+      await tester.enterText(_text, 'Texte changé');
+      await _hideAndShow(tester);
+      expect(notes.notes.single.text, 'Texte changé');
+      expect(notes.savedImages, isEmpty);
+      expect(notes.discardedImages, isEmpty, reason: 'la note est ouverte');
 
-    await tester.enterText(_text, withImage);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(notes.savedImages, ['.notium_img/2026/12/18/a.png']);
-    expect(notes.discardedImages, isEmpty);
-  });
+      await tester.enterText(_text, withImage);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.savedImages, ['.notium_img/2026/12/18/a.png']);
+      expect(notes.discardedImages, isEmpty);
+    },
+  );
 
-  group('demande du 22/12/2026 : fichier retiré d\'une note déjà '
+  group('CA-8.3-16 (demande du 22/12/2026) : fichier retiré d\'une note déjà '
       'enregistrée', () {
     const image = '.notium_img/2026/12/18/a.png';
     const voice = '.notium_voice/2026/12/18/v.ogg';
