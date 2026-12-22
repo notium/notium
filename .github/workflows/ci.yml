@@ -29,6 +29,11 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
+      # Règle des 10 jours (Bertrand, 22/12/2026) : une dépendance ajoutée ou
+      # mise à jour, même transitive, a au moins 10 jours d'existence.
+      - name: Âge des dépendances changées
+        if: github.event_name == 'pull_request'
+        run: dart run tool/check_dependency_age.dart "origin/$GITHUB_BASE_REF"
       - run: dart format --output=none --set-exit-if-changed lib test tool integration_test
       - run: flutter analyze
       # test/core/git_ssh_test.dart démarre un vrai serveur SSH local.
