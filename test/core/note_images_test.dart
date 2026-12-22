@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notium/app/notes_controller.dart';
 import 'package:notium/app/settings/app_settings.dart';
 import 'package:notium/app/settings/preferences_store.dart';
+import 'package:notium/core/git/git_engine.dart';
 import 'package:notium/core/notes/note_images.dart';
 import 'package:notium/core/notes/note_store.dart';
 import 'package:notium/core/notes/note_voices.dart';
@@ -171,6 +172,74 @@ void main() {
       await notes.discardImages([image]);
       expect(File('${root.path}/$image').existsSync(), isFalse);
       expect(git.commits, isEmpty);
+    });
+
+    group('CA-8.3-16 (demande du 22/12/2026) : fichier retiré d\'une note enregistrée', () {
+      const voice = '.notium_voice/2026/12/18/20261218_204517_123456.ogg';
+      const transcript =
+          '.notium_voice/2026/12/18/20261218_204517_123456.transcript.json';
+      late String image;
+      late String path;
+      File file(String name) => File('${root.path}/$name');
+      String line(String image) =>
+          NoteImages.markdownLine(NoteImages.keywordPath(image));
+
+      setUp(() async {
+        image = await notes.addImage(photo);
+        for (final name in [voice, transcript]) {
+          file(name)
+            ..createSync(recursive: true)
+            ..writeAsStringSync(name);
+        }
+        path = (await notes.save(
+          'A\n${line(image)}'
+          '${NoteVoices.markdownLine(NoteVoices.keywordPath(voice))}',
+          images: [image, voice],
+        ))!;
+      });
+
+      test('image, vocal et transcription partent dans le commit de la note, '
+          'dont le message ne nomme que la note', () async {
+        await notes.save('A', path: path, removed: [image, voice]);
+        expect(git.commits.last, [path, image, voice, transcript]);
+        expect(git.messages.last, 'Mise à jour : $path');
+        for (final name in [image, voice, transcript]) {
+          expect(file(name).existsSync(), isFalse, reason: name);
+        }
+      });
+
+      test('après coup : un commit à part, et rien s\'il n\'y a rien à '
+          'supprimer', () async {
+        await notes.deleteUnusedFiles([image]);
+        expect(git.commits, hasLength(1), reason: 'la note l\'utilise encore');
+        await notes.save('A', path: path);
+        await notes.deleteUnusedFiles([image]);
+        expect(git.commits.last, [image]);
+        expect(file(image).existsSync(), isFalse);
+        expect(file(voice).existsSync(), isTrue);
+      });
+
+      test('gardé si une autre note l\'utilise', () async {
+        await notes.save('B\n${line(image)}');
+        await notes.save('A', path: path, removed: [image]);
+        expect(git.commits.last, [path]);
+        expect(file(image).existsSync(), isTrue);
+      });
+
+      test('gardé si une note de la corbeille l\'utilise', () async {
+        final other = (await notes.save('B\n${line(image)}'))!;
+        await notes.moveToTrash(other);
+        await notes.save('A', path: path, removed: [image]);
+        expect(file(image).existsSync(), isTrue);
+      });
+
+      test('gardé si une version en conflit l\'utilise', () async {
+        notes.conflicts = [
+          SyncConflict(path, local: 'A', remote: 'B\n${line(image)}'),
+        ];
+        await notes.save('A', path: path, removed: [image]);
+        expect(file(image).existsSync(), isTrue);
+      });
     });
 
     test(

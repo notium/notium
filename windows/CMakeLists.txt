@@ -57,6 +57,26 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# libopus, pour les notes vocales (enregistrement et lecture) : compilée depuis
+# le fork notium/opus, figée sur le commit de la version 1.5.2 (avril 2024).
+# Seule opus.dll est livrée, à côté de notium.exe : les règles d'installation
+# propres à libopus (en-têtes, .lib) sont écartées par EXCLUDE_FROM_ALL.
+include(FetchContent)
+FetchContent_Declare(opus
+  GIT_REPOSITORY https://github.com/notium/opus.git
+  GIT_TAG ddbe48383984d56acd9e1ab6a090c54ca6b735a6
+  # Téléchargement seul : le sous-dossier est ajouté ci-dessous.
+  SOURCE_SUBDIR notium-pas-de-cmake
+)
+FetchContent_MakeAvailable(opus)
+set(OPUS_BUILD_SHARED_LIBRARY ON CACHE BOOL "" FORCE)
+set(OPUS_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(OPUS_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+add_subdirectory("${opus_SOURCE_DIR}" "${opus_BINARY_DIR}" EXCLUDE_FROM_ALL)
+add_dependencies(${BINARY_NAME} opus)
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
@@ -79,6 +99,9 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
   COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
+install(FILES "$<TARGET_FILE:opus>" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
 if(PLUGIN_BUNDLED_LIBRARIES)
