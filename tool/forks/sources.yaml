@@ -1,0 +1,19 @@
+# Dépôt source de chaque fork de l'organisation notium utilisé par Notium.
+#
+# Écrit à la main, volontairement : l'adresse annoncée sur pub.dev peut être
+# changée par quiconque prend le contrôle d'un paquet.
+# Le test test/repo/forks_sync_test.dart vérifie qu'il ne manque aucun fork.
+cryptography: https://github.com/dint-dev/cryptography
+dart-lang-core: https://github.com/dart-lang/core
+dart-lang-i18n: https://github.com/dart-lang/i18n
+dart-lang-native: https://github.com/dart-lang/native
+dart-lang-tools: https://github.com/dart-lang/tools
+dart_pdf: https://github.com/DavBfr/dart_pdf
+flutter-packages: https://github.com/flutter/packages
+flutter_markdown_plus: https://github.com/foresightmobile/flutter_markdown_plus
+flutter_secure_storage: https://github.com/mogol/flutter_secure_storage
+git2dart: https://github.com/DartGit-dev/git2dart
+image: https://github.com/brendan-duncan/image
+just_audio: https://github.com/ryanheise/just_audio
+record: https://github.com/llfbandit/record
+sqlite3.dart: https://github.com/simolus3/sqlite3.dart
