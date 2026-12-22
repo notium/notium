@@ -8,20 +8,33 @@ Bertrand est le propriétaire et le product manager : il décide du comportement
 
 ## 1. Règles à toujours respecter
 
-1. **Chaque bug signalé reçoit un test de non-régression** (unitaire ou de widget) qui échoue avant la correction et passe après. Le nom du test cite le bug et sa date : `bug du 18/12/2026 : …`.
-2. **Chaque critère d'acceptation** de la spécification (`CA-…`) développé ou modifié a un test qui porte son identifiant.
-3. **Chaînes d'interface** : jamais de texte en dur dans un écran. Voir la recette 5.2.
-4. **Dépendances** : ne rien ajouter sans l'accord de Bertrand. Chaque dépendance directe vient d'un fork sous l'organisation `notium`, figé sur un commit. Seul Bertrand crée les forks : lui donner le lien du dépôt source et attendre le nom exact du fork.
-5. **APK publié** : toujours nommé `notium-<version>.apk` (exemple : `notium-1.5.0.apk`).
-6. **Avant de pousser** : format, analyse et tests (section 2), tous verts.
-7. **Travailler sur une branche**, ouvrir une pull request, attendre la CI. Ne fusionner dans `main` et ne publier une version que si Bertrand le demande.
-8. **Ne jamais** afficher, copier ou committer `android/key.properties`, un fichier `.jks` ou une clé SSH.
-9. **Ne jamais** sauter, désactiver ou affaiblir un test pour le faire passer.
-10. **`git add` fichier par fichier**, jamais `git add -A` ni `git add .` : le dossier local `docs/` n'est pas suivi et ce dépôt est public.
-11. En cas de doute sur le comportement attendu, poser la question à Bertrand, avec des options et une recommandation, au lieu de deviner.
-12. **Dire ce qui n'a pas été vérifié.** Ne jamais écrire qu'un test passe sans l'avoir lancé.
-13. **Pas de code copié** d'un autre projet sans l'accord de Bertrand : sa licence doit être compatible avec la CeCILL v2.1.
-14. Commits, pull requests et documentation en français.
+- **Ne jamais perdre une note.** Écriture atomique, commit avant toute suppression, aucune version détruite en cas de conflit ou d'erreur.
+- **Vie privée.** Le journal (`lib/core/log/app_log.dart`) ne contient jamais de contenu ni de nom de note, et reste local. Aucun service de rapport d'erreurs.
+- **Couches séparées.** `lib/core/` ne dépend jamais de `lib/ui/`. Chaque choix technique (Git, index, coffre…) reste derrière une interface de `lib/core/`.
+- **Un seul comportement sur toutes les plateformes**, thème sombre uniquement, et vocabulaire Git masqué hors des écrans de synchronisation.
+- **Le nom d'un fichier de note ne change pas** quand on modifie la note. Le Markdown enregistré est celui qui a été saisi.
+- **Ne pas utiliser les vraies notes** pour un essai. `tool/run_prototype_test.sh` utilise un dossier et un trousseau temporaires.
+- **Tests obligatoires** pour chaque bug signalé et chaque critère d'acceptation : voir la partie « Tests ».
+- **Chaînes d'interface** : jamais de texte en dur dans un écran. Voir la recette 5.2.
+- **Dépendances** : ne rien ajouter sans l'accord de Bertrand. Chaque dépendance directe vient d'un fork sous l'organisation `notium`, figé sur un commit. Seul Bertrand crée les forks : lui donner le lien du dépôt source et attendre le nom exact du fork.
+- **Règle des 10 jours** : n'utiliser qu'une version stable publiée depuis au moins 10 jours, pour toute dépendance ajoutée ou mise à jour, transitives comprises. Elle protège d'une version publiée par un acteur malveillant après la compromission d'une dépendance. `dart run tool/check_dependency_age.dart` le vérifie (lancé par la CI). Règle demandée par Bertrand le 22/12/2026, sans exception sauf accord de sa part.
+- **Forks** : ils se synchronisent avec `dart run tool/sync_forks.dart` (voir `README.md`), jamais avec le bouton « Sync fork » de GitHub, qui prend aussi le code non publié.
+- **SBOM à jour.** Tout ajout, mise à jour ou retrait d'une dépendance, transitives comprises, passe par `dart run tool/generate_sbom.dart`, qui réécrit `SBOM.csv` et les droits d'auteur de `licenses/`. Committer ces fichiers avec `pubspec.lock`, sans les modifier à la main. Une police ou une autre ressource tierce qui n'est pas un paquet s'ajoute d'abord dans `tool/sbom/extra_resources.csv`, et ses droits d'auteur dans `licenses/` s'écrivent à la main. Si le script s'arrête sur une licence non reconnue, demander à Bertrand. `test/repo/sbom_test.dart` vérifie l'ensemble.
+- **APK publié** : toujours nommé `notium-<version>.apk` (exemple : `notium-1.5.0.apk`).
+- **Avant de pousser** : format, analyse et tests (section 2), tous verts.
+- **Travailler sur une branche**, ouvrir une pull request, attendre la CI. Ne fusionner dans `main` et ne publier une version que si Bertrand le demande.
+- **Ne jamais** afficher, copier ou committer `android/key.properties`, un fichier `.jks` ou une clé SSH.
+- **Ne jamais** sauter, désactiver ou affaiblir un test pour le faire passer.
+- **`git add` fichier par fichier**, jamais `git add -A` ni `git add .` : le dossier local `docs/` n'est pas suivi et ce dépôt est public.
+- En cas de doute sur le comportement attendu, poser la question à Bertrand, avec des options et une recommandation, au lieu de deviner.
+- **Dire ce qui n'a pas été vérifié.** Ne jamais écrire qu'un test passe sans l'avoir lancé.
+- **Pas de code copié** d'un autre projet sans l'accord de Bertrand : sa licence doit être compatible avec la CeCILL v2.1.
+- Commits, pull requests et documentation en français.
+
+## Tests
+
+- **Chaque bug signalé reçoit un test de non-régression** (unitaire ou de widget), qui échoue avant la correction et passe après. Son nom mentionne le bug et sa date : `testWidgets('bug du 18/12/2026 : la sélection n\'a que deux actions', …)`.
+- Chaque critère d'acceptation de la spécification (`CA-…`) est couvert par un test qui le cite.
 
 ## 2. Commandes
 
@@ -64,6 +77,7 @@ flutter run -d linux --dart-define=NOTIUM_CHANNEL=dev
 | Partage en PDF | `lib/core/pdf/note_pdf.dart`, `lib/app/note_sharing.dart` | `test/core/note_pdf_test.dart`, `test/app/note_sharing_test.dart` |
 | Couleurs, thème | `lib/app/theme.dart` | `test/app/accent_color_test.dart`, `test/ui/button_text_test.dart` |
 | Raccourcis clavier | `lib/ui/shortcuts.dart` | `test/ui/shortcuts_test.dart` |
+| Dépendances, SBOM, licences | `pubspec.yaml`, `SBOM.csv`, `licenses/`, `tool/generate_sbom.dart`, `tool/sbom/`, `tool/forks/` | `test/repo/` |
 
 Trois couches, dans ce sens seulement : `lib/ui/` (écrans) → `lib/app/` (contrôleur, réglages, services de l'appareil) → `lib/core/` (logique sans interface).
 
@@ -75,10 +89,9 @@ Trois couches, dans ce sens seulement : `lib/ui/` (écrans) → `lib/app/` (cont
 ## 4. Invariants
 
 - Les fichiers `.md` font foi. L'index SQLite est jetable et reste hors du dépôt des notes.
-- Le Markdown enregistré est celui qui a été saisi, caractère pour caractère : seul son affichage change.
-- Aucune perte de note : écriture atomique (`NoteStore._writeAtomically`), commit local après chaque opération, conflit de synchronisation sans modification des deux versions.
+- Toute écriture de note passe par `NoteStore`, qui écrit de façon atomique, et chaque opération fait son commit local.
 - Une action groupée = un seul commit, dont le message ne contient que des noms de fichiers.
-- Les journaux ne contiennent ni texte ni nom de note. Aucun envoi réseau de diagnostic, aucune télémétrie.
+- Aucune télémétrie ni envoi réseau de diagnostic.
 - Formats de fichier à ne pas changer, car des notes existantes en dépendent :
   - notes : `AAAAMMJJ_HHMMSS_NNNNNN.md`, date et heure UTC, jamais renommées ;
   - images : `.notium_img/AAAA/MM/JJ/`, ligne `![Image]({{notium_img}}/AAAA/MM/JJ/<nom>)` ;
@@ -86,7 +99,6 @@ Trois couches, dans ce sens seulement : `lib/ui/` (écrans) → `lib/app/` (cont
   - corbeille : `.trash/<chemin d'origine>` ;
   - transcription : `<nom du vocal>.transcript.json`, à côté du vocal.
 - Le format des vocaux et des transcriptions est partagé avec [Notium BG](https://github.com/notium/notium-bg), l'application compagnon qui transcrit les vocaux. Un changement ici en demande un là-bas.
-- Même comportement sur toutes les plateformes. Aucun mot de Git (« commit », « dépôt ») dans l'interface, sauf dans les écrans de synchronisation.
 - La clé SSH privée reste dans le coffre du système ; seule la clé publique s'affiche.
 - Pas de brouillon automatique (décision D-47) : ne pas le proposer ni l'ajouter.
 
@@ -107,10 +119,21 @@ Trois couches, dans ce sens seulement : `lib/ui/` (écrans) → `lib/app/` (cont
 
 ### 5.3 Ajouter ou mettre à jour une dépendance
 
+Nouvelle dépendance :
+
 1. Obtenir l'accord de Bertrand et le nom de son fork.
-2. Dans `pubspec.yaml` : version exacte dans `dependencies`, dépôt et commit dans `dependency_overrides`.
-3. Lancer `flutter pub get`, puis `dart run tool/generate_sbom.dart`.
-4. Vérifier : `flutter test test/repo/sbom_test.dart test/repo/forks_test.dart`.
+2. Dans `pubspec.yaml` : version exacte dans `dependencies`, dépôt et commit dans `dependency_overrides`. Ajouter la source du fork dans `tool/forks/sources.yaml`.
+
+Mise à jour : `dart run tool/sync_forks.dart` donne un rapport sans rien changer ; `--apply` avance les forks et `pubspec.yaml`. Voir « Synchroniser les forks » dans `README.md`.
+
+Dans les deux cas, ensuite :
+
+```sh
+flutter pub get
+dart run tool/check_dependency_age.dart
+dart run tool/generate_sbom.dart
+flutter test test/repo/sbom_test.dart test/repo/forks_test.dart test/repo/forks_sync_test.dart
+```
 
 ### 5.4 Préparer une version
 
