@@ -128,6 +128,7 @@ class NotesController extends ChangeNotifier {
       return;
     }
     await _purgeQuietly();
+    await _deleteLeftFiles();
     await sync();
   }
 
@@ -291,15 +292,52 @@ class NotesController extends ChangeNotifier {
   /// note, elle, est déjà enregistrée.
   Future<void> deleteUnusedFiles(List<String> files) async {
     await _ready;
+    if (await _deleteAndCommit(files)) unawaited(sync());
+  }
+
+  /// Rend false s'il n'y avait rien à supprimer.
+  Future<bool> _deleteAndCommit(List<String> files) async {
     final deleted = await _deleteUnusedFiles(files);
-    if (deleted.isEmpty) return;
+    if (deleted.isEmpty) return false;
     try {
       final names = deleted.map(p.posix.basename).join(', ');
       await _git.commit(deleted, message: 'Suppression de fichiers : $names');
     } catch (error) {
       unawaited(log.info('fichiers retirés : échec', '${error.runtimeType}'));
     }
-    unawaited(sync());
+    return true;
+  }
+
+  /// Fichiers à supprimer laissés par la session précédente, arrêtée avant la
+  /// fermeture de la note.
+  late List<String> _leftFiles = _settings.filesToDelete;
+
+  /// Fichiers retirés du texte de la note ouverte.
+  List<String> _removedFiles = const [];
+
+  /// Retient hors du dépôt les fichiers [files] retirés du texte de la note
+  /// ouverte, pour que [start] les supprime si l'application est arrêtée avant
+  /// sa fermeture (demande de Bertrand du 22/12/2026). Une liste vide les
+  /// oublie. Un échec est journalisé : il ne doit pas gêner l'enregistrement.
+  Future<void> rememberRemovedFiles(List<String> files) async {
+    // Lus d'abord : ceux de la session précédente ne sont pas oubliés, même si
+    // une note est enregistrée avant la fin du démarrage.
+    final left = _leftFiles;
+    _removedFiles = files;
+    try {
+      await _settings.setFilesToDelete({...left, ...files}.toList());
+    } catch (error) {
+      unawaited(log.info('fichiers retirés : échec', '${error.runtimeType}'));
+    }
+  }
+
+  /// Termine le nettoyage que la session précédente n'a pas pu faire, dans un
+  /// commit envoyé à la synchronisation suivante.
+  Future<void> _deleteLeftFiles() async {
+    if (_leftFiles.isEmpty) return;
+    await _deleteAndCommit(_leftFiles);
+    _leftFiles = const [];
+    await rememberRemovedFiles(_removedFiles);
   }
 
   /// Fichier local d'une image de la note [notePath], ou null (§8.3).

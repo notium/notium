@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import 'preferences_store.dart';
@@ -17,6 +18,7 @@ class AppSettings extends ChangeNotifier {
   static const _defaultFolderKey = 'defaultFolder';
   static const _authorNameKey = 'authorName';
   static const _authorEmailKey = 'authorEmail';
+  static const _filesToDeleteKey = 'filesToDelete';
 
   /// Identité utilisée pour les commits quand l'utilisateur n'en a pas
   /// saisi (D-28).
@@ -87,6 +89,20 @@ class AppSettings extends ChangeNotifier {
       final value = email.trim();
       await _set(_authorEmailKey, value.isEmpty ? null : value);
     }
+  }
+
+  /// Images et enregistrements retirés d'une note encore ouverte : supprimés à
+  /// sa fermeture, ou au démarrage suivant si l'application est arrêtée avant.
+  List<String> get filesToDelete => [
+    if (_values[_filesToDeleteKey] case final List<Object?> files)
+      ...files.whereType<String>(),
+  ];
+
+  /// Aucun écran n'affiche cette liste : ils ne sont pas prévenus.
+  Future<void> setFilesToDelete(List<String> files) async {
+    if (listEquals(files, filesToDelete)) return;
+    _values[_filesToDeleteKey] = files.isEmpty ? null : [...files];
+    await _store.save({..._values});
   }
 
   Future<void> _set(String key, Object? value) async {
