@@ -5,8 +5,8 @@
 #   release.
 # - À la main (onglet Actions) : construit le zip, et le joint à la release
 #   indiquée si un tag est donné.
-# - Sur une pull request qui modifie ce fichier : construit le zip, sans rien
-#   publier, pour vérifier le workflow.
+# - Sur une pull request qui modifie ce fichier ou la construction Windows
+#   (dossier windows/) : construit le zip, sans rien publier, pour vérifier.
 #
 # L'APK et l'archive Linux sont construits sur le PC de Bertrand.
 name: Windows
@@ -23,6 +23,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/windows-release.yml
+      - windows/**
 
 permissions:
   contents: read
@@ -76,6 +77,11 @@ jobs:
       - run: >
           flutter build windows --release
           --dart-define=NOTIUM_VERSION=${{ steps.version.outputs.version }}
+      # libopus des notes vocales, compilée par windows/CMakeLists.txt.
+      - name: Vérifier opus.dll
+        run: |
+          ls -l build/windows/x64/runner/Release/
+          test -s build/windows/x64/runner/Release/opus.dll
       - name: Zip
         shell: pwsh
         run: |
