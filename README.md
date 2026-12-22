@@ -4,7 +4,9 @@ Notium est une application de prise de notes simple, sans distraction et respect
 
 Plateformes, par ordre de priorité : **Android**, puis **Linux** (Ubuntu 26.04 LTS), puis **Windows 11**. Langues : **français** (par défaut) et **anglais (US)**. Thème : **sombre uniquement**.
 
-> État : prototype. On peut écrire, retrouver, chercher et supprimer des notes, et les synchroniser par SSH (essai S1 : vérifié sur Ubuntu, à essayer sur Android et Windows). Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
+> État : versions publiées pour Android et Linux ([releases](https://github.com/notium/notium/releases)). La synchronisation par SSH est vérifiée sur ces deux plateformes ; Windows n'a pas encore été essayé. Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
+>
+> Pour développer, avec ou sans assistant IA : lire [`AGENTS.md`](AGENTS.md).
 
 ## Prérequis
 
@@ -23,11 +25,61 @@ tool/run_prototype_test.sh   # scénario complet dans la vraie application (Linu
 flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Android)
 
 # Construction avec la version affichée dans les réglages
-flutter build apk --dart-define=NOTIUM_VERSION=1.0.0
-flutter build linux --dart-define=NOTIUM_VERSION=1.0.0
+flutter build apk --dart-define=NOTIUM_VERSION=1.5.1
+cp build/app/outputs/flutter-apk/app-release.apk notium-1.5.1.apk  # APK publié : notium-<version>.apk
+flutter build linux --dart-define=NOTIUM_VERSION=1.5.1
 build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le dock (Linux)
-flutter build windows --dart-define=NOTIUM_VERSION=1.0.0
+flutter build windows --dart-define=NOTIUM_VERSION=1.5.1
 ```
+
+### Notium dev
+
+Ajouter `--dart-define=NOTIUM_CHANNEL=dev` construit « Notium dev » :
+identifiant Android `org.notium.notium.dev`, logo à vague `#303030` sur fond `#D9A33A` (Android,
+et sous Linux icônes de `logos/linux-dev/`, générés par
+`tool/make_dev_icons.py`) et nom « Notium dev » dans l'application. Elle
+s'installe à côté de Notium, avec ses propres données (notes, réglages,
+synchronisation, clé SSH), sur Android comme sous Linux (identifiant
+`org.notium.notium.dev`, dossier `~/.local/share/org.notium.notium.dev`,
+entrée de menu « Notium dev » posée par `install-desktop-entry.sh`). Le
+chemin de l'APK ne change pas :
+
+```sh
+flutter build apk --release --dart-define=NOTIUM_CHANNEL=dev
+```
+
+## Éditeur de note : rendu en direct
+
+Le Markdown d'une note est rendu pendant la saisie, façon Typora : titres,
+gras, italique, barré, code, liens, listes, cases de tâche, citations,
+filets, images et enregistrements vocaux s'affichent mis en forme. Sur la
+ligne du curseur (ou de la sélection), les marques (`**`, `# `,
+`![…](…)`…) réapparaissent, estompées, pour être modifiées. Il n'y a plus de
+mode lecture séparé ni de raccourci Ctrl+Tab. Le fichier enregistré reste le
+Markdown saisi, caractère pour caractère : le champ garde le texte source,
+seul son affichage change (`lib/core/notes/live_markdown.dart` pour
+l'analyse, `lib/ui/widgets/live_markdown_controller.dart` pour l'affichage).
+Dans une liste à puces ou numérotée, Tab indente l'élément (Maj+Tab le
+désindente) et un retour à la ligne ouvre l'élément suivant (« 1. » pour une
+liste numérotée : les numéros sont calculés à l'affichage) ; un second
+retour à la ligne, sur l'élément vide, termine la liste. Un tap sur une image
+ou un lecteur d'enregistrement place le curseur en fin de sa ligne. Les
+écrans de liste de tâches (S04) ne sont pas concernés.
+
+## Partage d'une note
+
+Menu ⋮ › Partager, dans l'éditeur ou une liste de tâches : la note devient un
+PDF A4 en texte (sélectionnable, polices de l'application embarquées), écrit
+par `lib/core/pdf/note_pdf.dart` avec le paquet `pdf`. Les images de la note
+y sont, et chaque enregistrement vocal y est joint (trombone à sa place dans
+la note, à ouvrir depuis un lecteur PDF qui gère les pièces jointes).
+
+- **Android** : le PDF part au partage natif (FileProvider déclaré dans le
+  manifeste, canal `org.notium.notium/share` dans `MainActivity.kt`).
+- **PC** : le PDF est enregistré dans `~/notium` (`%USERPROFILE%\notium` sous
+  Windows), sans écraser un export précédent. Un message de l'application
+  propose d'ouvrir le dossier ; sous Linux, une notification du bureau
+  (`notify-send`) le propose aussi.
 
 ## Signature Android
 
@@ -56,7 +108,7 @@ machine : sans elles, une version installée ne peut plus être mise à jour.
 | `fonts/` | Polices, nommées par rôle (voir `fonts/README.md`) |
 | `licenses/` | Texte de chaque licence tierce, suivi des droits d'auteur des dépendances concernées |
 | `SBOM.csv` | Liste des dépendances embarquées : nom, version, licence (SPDX) |
-| `tool/` | Outils de développement (génération du SBOM) |
+| `tool/` | Outils de développement (SBOM, synchronisation des forks) |
 | `test/` | Tests unitaires et de widgets ; chaque critère d'acceptation de la spécification a son test |
 
 Les identifiants entre parenthèses dans le code et les tests (`S03`, `B-04`, `CA-S03-1`, `D-21`…) renvoient à la spécification des écrans.
@@ -67,7 +119,9 @@ Toute chaîne d'interface est dans `lib/l10n/`. Pour ajouter un texte : ajoutez 
 
 ## Dépendances, SBOM et licences
 
-Les dépendances sont limitées à la liste validée de la spécification (Annexe C.4). Après tout ajout ou mise à jour de dépendance :
+Les dépendances sont limitées à la liste validée de la spécification (Annexe C.4). Chaque dépendance directe est prise dans son fork sous l'organisation `notium`, figé sur un commit : la version publiée est écrite dans `dependencies`, la source (dépôt et commit) dans `dependency_overrides`, qui s'impose aussi aux paquets du SDK Flutter. Le test `test/repo/forks_test.dart` le vérifie ; pour monter de version, voir « Synchroniser les forks ». Dans `SBOM.csv`, la version d'un paquet pris dans un fork s'écrit `version@commit`.
+
+Après tout ajout ou mise à jour de dépendance :
 
 ```sh
 flutter pub get
@@ -76,11 +130,37 @@ dart run tool/generate_sbom.dart
 
 Le script met à jour `SBOM.csv` et les sections de droits d'auteur de `licenses/`. Il s'arrête si une licence n'est pas reconnue : elle doit alors être revue à la main avant l'ajout. Le test `test/repo/sbom_test.dart` échoue si le SBOM ou les licences ne correspondent plus aux dépendances résolues. Les ressources qui ne sont pas des paquets Dart (polices) sont déclarées dans `tool/sbom/extra_resources.csv`.
 
+### Synchroniser les forks
+
+Une fois par semaine, les forks sont mis à jour depuis leur source. **Règle : n'utiliser qu'une version stable publiée depuis au moins 10 jours**, pour laisser le temps de repérer une version publiée par un acteur malveillant.
+
+```sh
+dart run tool/sync_forks.dart            # rapport seul, ne change rien
+dart run tool/sync_forks.dart --apply    # avance les forks et pubspec.yaml
+```
+
+- L'âge d'une version est celui de sa publication sur pub.dev : les dates de Git peuvent être falsifiées.
+- Le commit retenu est celui dont le contenu est identique à l'archive publiée sur pub.dev (exemples, tests et documents mis à part). Un tag déplacé après coup est donc sans effet.
+- Le fork avance jusqu'à ce commit, pas plus loin, et n'est jamais réécrit. Ne pas utiliser le bouton « Sync fork » de GitHub, qui prend aussi le code non publié.
+- Une anomalie (contenu introuvable, historique de la source réécrit, version retirée) laisse la dépendance en l'état et demande un avis humain.
+
+`--apply` demande le droit d'écriture sur les forks. Ensuite :
+
+```sh
+flutter pub get
+dart run tool/check_dependency_age.dart
+dart run tool/generate_sbom.dart
+```
+
+`check_dependency_age.dart` applique la règle à toutes les dépendances changées, transitives comprises ; la CI le lance sur chaque pull request. S'il refuse une dépendance transitive, écrire une version plus ancienne dans `dependency_overrides`, lancer `flutter pub get`, retirer cette ligne et relancer `flutter pub get` : `pubspec.lock` garde la version choisie. Si ce n'est pas possible, reporter la mise à jour d'une semaine.
+
+La source de chaque fork est écrite dans `tool/forks/sources.yaml`, à compléter à chaque nouveau fork.
+
 ## Polices et logos
 
 Les polices de `fonts/` sont provisoires pour le texte (IBM Plex Sans ExtraLight, cible : Light). Pour les remplacer, suivez `fonts/README.md`. Un test affiche un avertissement tant qu'une police est provisoire, sans jamais faire échouer la construction.
 
-Le répertoire `logos/` sera ajouté quand ses fichiers seront fournis.
+Les logos et icônes sont dans `logos/` (voir `logos/README.md`). Après un remplacement, lancer `tool/update_icons.sh`, et `tool/make_dev_icons.py` pour les icônes de Notium dev.
 
 ## Licence
 

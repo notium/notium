@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _desktop = 'linux/packaging/org.notium.notium.desktop';
 const _script = 'linux/packaging/install-desktop-entry.sh';
+const _devId = 'org.notium.notium.dev';
+const _devDesktop = 'linux/packaging/$_devId.desktop';
 const _sizes = [16, 24, 32, 48, 64, 128, 256, 512];
 
 /// Valeur de `set(<name> "...")` dans linux/CMakeLists.txt.
@@ -76,21 +78,51 @@ void main() {
     );
   });
 
+  test('demande du 19/12/2026 : Notium dev a son propre identifiant sous '
+      'Linux, son titre et ses icônes', () {
+    final cmake = File('linux/CMakeLists.txt').readAsStringSync();
+    final dev = cmake.substring(
+      cmake.indexOf('if(NOT NOTIUM_DEV_AT EQUAL -1)'),
+    );
+    expect(dev, contains('set(APPLICATION_ID "$_devId")'));
+    expect(dev, contains('set(NOTIUM_WINDOW_TITLE "Notium dev")'));
+    expect(dev, contains('../logos/linux-dev/'));
+    // Le choix se fait avant l'ajout du programme, qui reçoit l'identifiant.
+    expect(
+      cmake.indexOf('if(NOT NOTIUM_DEV_AT EQUAL -1)'),
+      lessThan(cmake.indexOf('add_subdirectory("runner")')),
+    );
+    expect(
+      File('linux/runner/my_application.cc').readAsStringSync(),
+      contains('gtk_window_set_title(window, NOTIUM_WINDOW_TITLE)'),
+    );
+    final entries = _entries(File(_devDesktop).readAsStringSync());
+    expect(entries['Name'], 'Notium dev');
+    expect(entries['Icon'], _devId);
+    expect(entries['StartupWMClass'], _devId);
+    _expectValid(_devDesktop);
+  });
+
   group('script d\'installation', () {
     late Directory temp;
     late Directory data;
 
-    /// Un bundle minimal dans [name] : exécutable, .desktop et icônes.
-    Directory fakeBundle(String name) {
+    /// Un bundle minimal dans [name] : exécutable, .desktop et icônes ; ceux
+    /// de Notium dev avec [dev].
+    Directory fakeBundle(String name, {bool dev = false}) {
       final bundle = Directory('${temp.path}/$name')
         ..createSync(recursive: true);
       File('${bundle.path}/notium').writeAsStringSync('#!/bin/sh\n');
       Process.runSync('chmod', ['+x', '${bundle.path}/notium']);
       File(_script).copySync('${bundle.path}/install-desktop-entry.sh');
       Directory('${bundle.path}/data/icons').createSync(recursive: true);
-      File(_desktop).copySync('${bundle.path}/data/$appId.desktop');
+      if (dev) {
+        File(_devDesktop).copySync('${bundle.path}/data/$_devId.desktop');
+      } else {
+        File(_desktop).copySync('${bundle.path}/data/$appId.desktop');
+      }
       for (final file in Directory(
-        'logos/linux',
+        dev ? 'logos/linux-dev' : 'logos/linux',
       ).listSync().whereType<File>()) {
         file.copySync(
           '${bundle.path}/data/icons/${file.uri.pathSegments.last}',
@@ -99,17 +131,23 @@ void main() {
       return bundle;
     }
 
-    ProcessResult run(Directory bundle, [List<String> args = const []]) =>
-        Process.runSync(
-          'sh',
-          ['${bundle.path}/install-desktop-entry.sh', ...args],
-          environment: {
-            'HOME': '${temp.path}/home',
-            'XDG_DATA_HOME': data.path,
-            'PATH': Platform.environment['PATH'] ?? '/usr/bin:/bin',
-          },
-          includeParentEnvironment: false,
-        );
+    ProcessResult run(
+      Directory bundle, [
+      List<String> args = const [],
+      String? pathPrefix,
+    ]) => Process.runSync(
+      'sh',
+      ['${bundle.path}/install-desktop-entry.sh', ...args],
+      environment: {
+        'HOME': '${temp.path}/home',
+        'XDG_DATA_HOME': data.path,
+        'PATH': [
+          ?pathPrefix,
+          Platform.environment['PATH'] ?? '/usr/bin:/bin',
+        ].join(':'),
+      },
+      includeParentEnvironment: false,
+    );
 
     setUp(() {
       temp = Directory.systemTemp.createTempSync('notium_desktop');
@@ -161,6 +199,65 @@ void main() {
         File('${data.path}/icons/hicolor/256x256/apps/$appId.png').existsSync(),
         isFalse,
       );
+    });
+
+    test('demande du 19/12/2026 : Notium dev s\'installe à côté de Notium, '
+        'avec son entrée, ses icônes #D9A33A, et se retire seul', () {
+      expect(run(fakeBundle('stable')).exitCode, 0);
+      final dev = fakeBundle('dev', dev: true);
+      final result = run(dev);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      expect('${result.stdout}', contains('Notium dev'));
+
+      final stable = File('${data.path}/applications/$appId.desktop');
+      final installed = File('${data.path}/applications/$_devId.desktop');
+      expect(stable.existsSync(), isTrue);
+      final entries = _entries(installed.readAsStringSync());
+      expect(entries['Name'], 'Notium dev');
+      expect(entries['Icon'], _devId);
+      expect(entries['Exec'], '"${dev.resolveSymbolicLinksSync()}/notium"');
+      _expectValid(installed.path);
+      for (final size in _sizes) {
+        final apps = '${data.path}/icons/hicolor/${size}x$size/apps';
+        expect(
+          File('$apps/$_devId.png').readAsBytesSync(),
+          File('logos/linux-dev/linux-app-icon_${size}x$size.png')
+              .readAsBytesSync(),
+        );
+        expect(
+          File('$apps/$appId.png').readAsBytesSync(),
+          File('logos/linux/linux-app-icon_${size}x$size.png')
+              .readAsBytesSync(),
+        );
+      }
+
+      expect(run(dev, ['--uninstall']).exitCode, 0);
+      expect(installed.existsSync(), isFalse);
+      expect(stable.existsSync(), isTrue);
+    });
+
+    test('bug du 19/12/2026 : Notium dev sans logo, le script refait un '
+        'icon-theme.cache périmé même sans index.theme', () {
+      // Un faux gtk-update-icon-cache note ses arguments.
+      final bin = Directory('${temp.path}/bin')..createSync();
+      final log = File('${temp.path}/gtk.log');
+      File('${bin.path}/gtk-update-icon-cache')
+          .writeAsStringSync('#!/bin/sh\necho "\$@" >>"${log.path}"\n');
+      Process.runSync('chmod', ['+x', '${bin.path}/gtk-update-icon-cache']);
+
+      // Sans cache ni index.theme, GTK lit les dossiers : rien à refaire.
+      expect(run(fakeBundle('stable'), const [], bin.path).exitCode, 0);
+      expect(log.existsSync(), isFalse);
+
+      // Le cache d'hier ignore org.notium.notium.dev : il faut le refaire.
+      final hicolor = '${data.path}/icons/hicolor';
+      File('$hicolor/icon-theme.cache').writeAsStringSync('ancien');
+      expect(File('$hicolor/index.theme').existsSync(), isFalse);
+      final result = run(fakeBundle('dev', dev: true), const [], bin.path);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      final args = log.readAsStringSync().trim().split(' ');
+      expect(args, containsAll(['-f', '-t']));
+      expect(args.last, hicolor);
     });
 
     test('refuse un chemin qu\'il faudrait échapper, sans rien écrire', () {

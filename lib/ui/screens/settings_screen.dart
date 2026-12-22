@@ -123,7 +123,7 @@ class SettingsScreen extends StatelessWidget {
               title: Text(l10n.settingsLicenses),
               onTap: () => showLicensePage(
                 context: context,
-                applicationName: l10n.appTitle,
+                applicationName: appDisplayName(l10n.appTitle),
                 applicationVersion: appVersion,
               ),
             ),

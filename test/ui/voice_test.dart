@@ -1,6 +1,7 @@
 // Enregistrement vocal dans une note, demandé par Bertrand le 18/12/2026 :
-// bouton à droite de l'image, enregistrement sans rester appuyé, pause,
-// suppression ou arrêt qui l'ajoute à la note ; lecture et pause dans la vue.
+// bouton à gauche de l'image (depuis le 19/12/2026), enregistrement sans rester
+// appuyé, pause, suppression ou arrêt qui l'ajoute à la note ; lecture et pause
+// dans la vue.
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -145,10 +146,6 @@ void main() {
     );
     notes.voiceRoot = root;
     await tapBelowEditorText(tester);
-    // À droite du bouton d'image.
-    final image = tester.getCenter(find.byTooltip(fr.editorAddImage));
-    final voice = tester.getCenter(find.byKey(const Key('editor-add-voice')));
-    expect(voice.dx, greaterThan(image.dx));
     await tester.tap(find.byKey(const Key('editor-add-voice')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -178,6 +175,27 @@ void main() {
     expect(notes.savedImages, [
       '.notium_voice/2026/12/18/20261218_204517_123456.ogg',
     ]);
+  });
+
+  testWidgets('barre du bas réorganisée (demandes du 19/12/2026) : '
+      'déplacement à gauche ; vocal, image puis menu tout à droite', (
+    tester,
+  ) async {
+    await pumpScreen(tester, EditorScreen(voice: services()));
+    await tapBelowEditorText(tester);
+    final bar = tester.getRect(find.byKey(const Key('editor-bottom-bar')));
+    Rect rect(String key) => tester.getRect(find.byKey(Key(key)));
+    final order = [
+      'editor-move',
+      'editor-add-voice',
+      'editor-add-image',
+      'editor-menu',
+    ].map((key) => rect(key).center.dx).toList();
+    expect(order, orderedEquals([...order]..sort()));
+    // Déplacement tout à gauche, vocal, image et menu côté droit.
+    expect(rect('editor-move').left, lessThanOrEqualTo(bar.left + 8));
+    expect(order[1], greaterThan(bar.center.dx));
+    expect(rect('editor-menu').right, greaterThanOrEqualTo(bar.right - 8));
   });
 
   testWidgets('supprimer avant d\'arrêter : rien n\'est ajouté', (
@@ -211,7 +229,7 @@ void main() {
   });
 
   /// Écrit un enregistrement Ogg Opus de 30 s (paquets factices : seule la
-  /// durée compte ici) et ouvre la note en vue lecture.
+  /// durée compte ici) et ouvre la note, rendue en direct.
   Future<void> openReading(WidgetTester tester) async {
     final file = File(
       '${root.path}/.notium_voice/2026/12/18/20261218_204517_123456.ogg',
@@ -233,22 +251,21 @@ void main() {
       notes: [('n.md', '# Titre\n\n$_line\nFin')],
     );
     notes.voiceRoot = root;
+    // Le curseur part en fin de note, hors de la ligne de l'enregistrement.
     await tapBelowEditorText(tester);
-    await tester.tap(find.byKey(const Key('editor-toggle-mode')));
-    await tester.pumpAndSettle();
   }
 
   String key(String what) =>
       'voice-$what-${root.path}/.notium_voice/2026/12/18/'
       '20261218_204517_123456.ogg';
 
-  testWidgets('en lecture : le lecteur remplace la ligne, lecture et pause', (
-    tester,
-  ) async {
+  testWidgets('CA-S03-H-5 : rendu en direct, le lecteur remplace la ligne, '
+      'lecture et pause', (tester) async {
     await openReading(tester);
-    expect(find.text('Titre'), findsOneWidget);
-    expect(find.text('Fin'), findsOneWidget);
-    expect(find.textContaining('{{Voice}}'), findsNothing);
+    final shown = editorShownText(tester);
+    expect(shown, contains('Titre'));
+    expect(shown, contains('Fin'));
+    expect(shown, isNot(contains('{{Voice}}')));
     // Durée connue avant la lecture.
     expect(find.text('0:00 / 0:30'), findsOneWidget);
 
@@ -271,6 +288,20 @@ void main() {
       'pause',
       'resume',
     ]);
+  });
+
+  testWidgets('bug signalé le 19/12/2026 : un tap sur le lecteur, hors de '
+      'ses boutons, place le curseur en fin de sa ligne', (tester) async {
+    await openReading(tester);
+    await tester.tap(find.text('0:00 / 0:30'));
+    await tester.pumpAndSettle();
+    const lineEnd = '# Titre\n\n'.length + _line.length - 1;
+    final controller = tester.widget<TextField>(_text).controller!;
+    expect(
+      controller.selection,
+      const TextSelection.collapsed(offset: lineEnd),
+    );
+    expect(player.calls, isEmpty);
   });
 
   testWidgets(

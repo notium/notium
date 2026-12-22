@@ -228,12 +228,30 @@ void main() {
       const NotesListScreen(),
       notes: [('l.md', _list), ('n.md', '---\ntags: [a]\n---\nTexte')],
     );
-    expect(find.text('Courses\n☐ Pain\n☑ Lait\n☐ Œufs'), findsOneWidget);
+    for (final text in ['Courses', 'Pain', 'Lait', 'Œufs']) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(find.byIcon(Icons.check_box_outline_blank), findsNWidgets(2));
+    expect(find.byIcon(Icons.check_box_outlined), findsOneWidget);
     // L'en-tête YAML n'apparaît sur aucune carte.
     expect(find.text('Texte'), findsOneWidget);
-    await tester.tap(find.text('Courses\n☐ Pain\n☑ Lait\n☐ Œufs'));
+    await tester.tap(find.text('Pain'));
     await tester.pumpAndSettle();
     expect(find.byType(ChecklistEditorScreen), findsOneWidget);
     expect(find.text('Courses'), findsOneWidget);
+  });
+
+  testWidgets('barre du bas réorganisée comme l\'éditeur de note (demandes '
+      'du 19/12/2026) : déplacement à gauche, menu tout à droite, sans bouton '
+      'd\'image', (tester) async {
+    await pumpScreen(tester, const ChecklistEditorScreen());
+    final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    Rect rect(String key) => tester.getRect(find.byKey(Key(key)));
+    final move = rect('checklist-move');
+    final menu = rect('checklist-menu');
+    expect(move.center.dy, menu.center.dy, reason: 'même barre');
+    expect(move.left, lessThan(16));
+    expect(menu.right, greaterThan(width - 16));
+    expect(find.byTooltip(fr.editorAddImage), findsNothing);
   });
 }

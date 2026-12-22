@@ -4,8 +4,9 @@ import 'package:path/path.dart' as p;
 
 /// Images des notes (spec §8.3, D-08, D-15), au format de notium-v1 :
 ///
-/// - fichiers copiés tels quels dans `.notium_img/AAAA/MM/JJ/` à la racine
-///   du dépôt, sous leur nom d'origine ;
+/// - fichiers copiés dans `.notium_img/AAAA/MM/JJ/` à la racine du dépôt,
+///   sous leur nom d'origine, les grandes images étant compressées au
+///   passage (D-48, D-50 ; voir `image_compression.dart`) ;
 /// - ligne `![Image]({{notium_img}}/AAAA/MM/JJ/<nom>)` ajoutée en fin de
 ///   note : le mot-clé est remplacé par le dossier des images à l'affichage,
 ///   si bien que l'image se retrouve quel que soit le dossier de la note.

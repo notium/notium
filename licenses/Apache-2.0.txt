@@ -77,14 +77,16 @@ limitations under the License.
 Droits d'auteur des dépendances sous cette licence
 =============================================================
 
+barcode, version 2.2.9 : voir les mentions du fichier de licence du paquet
 clock, version 1.1.3 : Copyright 2013 Google Inc. All Rights Reserved.
-cryptography, version 2.9.0 : Copyright 2019-2020 Gohilla.
-image_picker, version 1.2.4 : Copyright 2011 - 2013 Paul Burke
-image_picker, version 1.2.4 : Copyright 2013 The Flutter Authors
+cryptography, version 2.9.0@87f42fad6f7f120feb8e47854164016ceac3dfd0 : Copyright 2019-2020 Gohilla.
+image_picker, version 1.2.4@7660d464ef3cc38ad5e765a7504966713def3b4f : Copyright 2011 - 2013 Paul Burke
+image_picker, version 1.2.4@7660d464ef3cc38ad5e765a7504966713def3b4f : Copyright 2013 The Flutter Authors
 image_picker_android, version 0.8.13+25 : Copyright 2011 - 2013 Paul Burke
 image_picker_android, version 0.8.13+25 : Copyright 2013 The Flutter Authors
 image_picker_ios, version 0.8.13+16 : Copyright 2011 - 2013 Paul Burke
 image_picker_ios, version 0.8.13+16 : Copyright 2013 The Flutter Authors
-just_audio, version 0.10.6 : Copyright (c) 2019-2020 Ryan Heise and the project contributors.
+just_audio, version 0.10.6@454a24cac1c39442009f9e18ceccceac8e53d4a8 : Copyright (c) 2019-2020 Ryan Heise and the project contributors.
 material_color_utilities, version 0.13.0 : Copyright 2021 Google LLC
+pdf, version 3.14.0@d342a46c4aa88632b7a34ed85d6f8c074232c890 : voir les mentions du fichier de licence du paquet
 rxdart, version 0.28.0 : voir les mentions du fichier de licence du paquet

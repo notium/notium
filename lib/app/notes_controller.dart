@@ -254,7 +254,7 @@ class NotesController extends ChangeNotifier {
     return saved;
   }
 
-  /// Copie l'image [source] dans `.notium_img/<année>/<mois>/` et rend son
+  /// Copie l'image [source] dans `.notium_img/AAAA/MM/JJ/` et rend son
   /// chemin dans le dépôt. Elle est commitée avec la note à son
   /// enregistrement (voir [save]) ; sinon, [discardImages] la retire.
   Future<String> addImage(File source) async {
@@ -286,7 +286,8 @@ class NotesController extends ChangeNotifier {
   File? imageFile(String src, {String? notePath}) =>
       NoteImages.resolve(src, root: _store.root.path, notePath: notePath);
 
-  /// Déplace une note vers la corbeille (§8.1). La purge reste à faire.
+  /// Déplace une note vers la corbeille (§8.1) ; [purgeTrash] l'y supprime
+  /// après 30 jours.
   Future<void> moveToTrash(String path) async {
     await _ready;
     final trashed = await _store.moveToTrash(path);
@@ -331,8 +332,10 @@ class NotesController extends ChangeNotifier {
     );
   }
 
-  /// Supprime les images de [texts] qu'aucune note restante, listée ou dans
-  /// la corbeille, ne référence. Rend leurs chemins, pour le commit.
+  /// Supprime les images et enregistrements de [texts] qu'aucune note
+  /// restante, listée ou dans la corbeille, ne référence, avec la
+  /// transcription de chaque enregistrement supprimé. Rend leurs chemins, pour
+  /// le commit.
   Future<List<String>> _deleteUnusedImages(List<String> texts) async {
     // Images et enregistrements vocaux suivent la même règle.
     Set<String> used(String text) => {
@@ -344,11 +347,23 @@ class NotesController extends ChangeNotifier {
     for (final note in [...await _store.list(), ...await _store.listTrash()]) {
       candidates.removeAll(used(note.text));
     }
+    final deleted = candidates.toList();
     for (final image in candidates) {
       await _store.discardImage(image);
     }
-    return candidates.toList();
+    // La transcription posée par Notium BG à côté d'un enregistrement part
+    // avec lui, dans le même commit (demandé par Bertrand le 19/12/2026).
+    for (final voice in candidates.where(_isVoice)) {
+      final transcript = NoteVoices.transcriptPath(voice);
+      if (await File(_store.absolute(transcript)).exists()) {
+        await _store.discardImage(transcript);
+        deleted.add(transcript);
+      }
+    }
+    return deleted;
   }
+
+  static bool _isVoice(String path) => path.startsWith('${NoteVoices.folder}/');
 
   Future<void> _trashAction(
     List<String> paths,
@@ -516,6 +531,13 @@ class NotesController extends ChangeNotifier {
           ),
         );
         unawaited(log.info('synchronisation', result.outcome.name));
+        // Autre clé du même serveur, reconnue par ~/.ssh/known_hosts : elle
+        // devient la clé attendue (bug du 19/12/2026).
+        if (result.hostKey case final hostKey?
+            when hostKey != _settings.syncHostKey) {
+          await _settings.setSyncRemote(address.url, hostKey: hostKey);
+          unawaited(log.info('clé du serveur mise à jour'));
+        }
         await _finish(result);
       } catch (error) {
         if (await _reachability.canReach(address)) {

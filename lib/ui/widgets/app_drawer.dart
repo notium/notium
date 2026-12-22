@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_version.dart';
 import '../../app/notes_controller.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
@@ -7,6 +8,14 @@ import '../../l10n/app_localizations.dart';
 
 /// Logo affiché à gauche du nom de l'application dans le menu.
 const drawerLogoAsset = 'logos/linux/linux-app-icon_128x128.png';
+
+/// Logo de Notium dev, vague #303030 sur fond #D9A33A (demandes de Bertrand
+/// du 19/12/2026 et du 21/12/2026).
+const drawerDevLogoAsset = 'logos/linux-dev/linux-app-icon_128x128.png';
+
+/// Logo du menu pour le canal [channel] de la construction.
+String drawerLogoFor({String channel = appChannel}) =>
+    channel == 'dev' ? drawerDevLogoAsset : drawerLogoAsset;
 
 /// Menu latéral (S10).
 class AppDrawer extends StatelessWidget {
@@ -23,7 +32,14 @@ class AppDrawer extends StatelessWidget {
 
     Widget entry(IconData icon, String label, String route) => ListTile(
       leading: Icon(icon),
-      title: Text(label),
+      // L'entrée de l'écran affiché est en gras (demande de Bertrand du
+      // 19/12/2026).
+      title: Text(
+        label,
+        style: current == route
+            ? const TextStyle(fontWeight: FontWeight.bold)
+            : null,
+      ),
       selected: current == route,
       onTap: () {
         Navigator.of(context).pop();
@@ -43,7 +59,7 @@ class AppDrawer extends StatelessWidget {
               child: Row(
                 children: [
                   Image.asset(
-                    drawerLogoAsset,
+                    drawerLogoFor(),
                     key: const Key('drawer-logo'),
                     width: 40,
                     height: 40,
@@ -51,7 +67,7 @@ class AppDrawer extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    l10n.appTitle,
+                    appDisplayName(l10n.appTitle),
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ],

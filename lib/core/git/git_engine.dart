@@ -110,6 +110,20 @@ class HostKeyChanged extends GitFailure {
   const HostKeyChanged() : super('the server key has changed');
 }
 
+/// Whether to trust the server key whose SHA-256 fingerprint is [seen].
+///
+/// A server has several keys (ed25519, ECDSA, RSA), and libgit2 asks for
+/// the type it finds first in `~/.ssh/known_hosts`: once OpenSSH adds the
+/// server there, another key of the same server can show up (bug reported
+/// by Bertrand on 19/12/2026). So a key different from [known] is still
+/// trusted when [inKnownHosts] (libgit2 found it in `~/.ssh/known_hosts`);
+/// its fingerprint then replaces [known]. Any other key is refused.
+bool trustHostKey({
+  required String? known,
+  required String seen,
+  required bool inKnownHosts,
+}) => known == null || known == seen || inKnownHosts;
+
 /// The remote repository uses SHA-256, which git2dart cannot synchronize yet
 /// (found in trial S1). It must be created again in the SHA-1 format.
 class UnsupportedRemoteFormat extends GitFailure {

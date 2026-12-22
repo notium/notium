@@ -8,6 +8,26 @@ set(BINARY_NAME "notium")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
 set(APPLICATION_ID "org.notium.notium")
+set(NOTIUM_WINDOW_TITLE "Notium")
+set(NOTIUM_ICONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../logos/linux/")
+
+# Notium dev (--dart-define=NOTIUM_CHANNEL=dev), à côté de Notium sur PC comme
+# sur Android (demandes de Bertrand du 19/12/2026) : identifiant à part
+# (dossier des données, trousseau, entrée de menu, dock), titre « Notium dev »
+# et icônes de logos/linux-dev/ (vague #303030 sur fond #D9A33A). Flutter
+# écrit les --dart-define dans generated_config.cmake, chacun encodé en base64 :
+# « Tk9USVVNX0NIQU5ORUw9ZGV2 » est « NOTIUM_CHANNEL=dev ».
+set(NOTIUM_GENERATED_CONFIG
+  "${CMAKE_CURRENT_SOURCE_DIR}/flutter/ephemeral/generated_config.cmake")
+if(EXISTS "${NOTIUM_GENERATED_CONFIG}")
+  file(READ "${NOTIUM_GENERATED_CONFIG}" NOTIUM_CONFIG_TEXT)
+  string(FIND "${NOTIUM_CONFIG_TEXT}" "Tk9USVVNX0NIQU5ORUw9ZGV2" NOTIUM_DEV_AT)
+  if(NOT NOTIUM_DEV_AT EQUAL -1)
+    set(APPLICATION_ID "org.notium.notium.dev")
+    set(NOTIUM_WINDOW_TITLE "Notium dev")
+    set(NOTIUM_ICONS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../logos/linux-dev/")
+  endif()
+endif()
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -98,8 +118,9 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
   COMPONENT Runtime)
 
 # Icônes de l'application, lues directement dans logos/linux/ (spec §5.3,
-# CA-5.3-2) ; la fenêtre utilise data/icons/linux-app-icon_256x256.png.
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../logos/linux/"
+# CA-5.3-2), ou logos/linux-dev/ pour Notium dev (voir plus haut) ; la
+# fenêtre utilise data/icons/linux-app-icon_256x256.png.
+install(DIRECTORY "${NOTIUM_ICONS_DIR}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/icons"
   COMPONENT Runtime)
 

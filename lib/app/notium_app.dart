@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
+import 'app_version.dart';
 import 'locale.dart';
 import 'notes_controller.dart';
 import 'routes.dart';
@@ -22,7 +23,8 @@ class NotiumApp extends StatelessWidget {
       child: NotesScope(
         notes: notes,
         child: MaterialApp(
-          onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+          onGenerateTitle: (context) =>
+              appDisplayName(AppLocalizations.of(context).appTitle),
           debugShowCheckedModeBanner: false,
           // Thème sombre uniquement, sans interrupteur (D-21).
           theme: theme,

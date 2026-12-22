@@ -2,6 +2,7 @@
 // l'autre version avant de choisir de garder l'une, l'autre ou les deux.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:notium/app/theme.dart';
 import 'package:notium/core/git/git_engine.dart';
 import 'package:notium/ui/screens/conflict_screen.dart';
 import 'package:notium/ui/screens/notes_list_screen.dart';
@@ -63,6 +64,24 @@ void main() {
     expect(find.text('oeufs'), findsNothing);
     expect(find.byKey(const Key('conflict-changed-2')), findsOneWidget);
     expect(find.byKey(const Key('conflict-changed-1')), findsNothing);
+    // Accent doré (demande du 21/12/2026) : le texte surligné prend le gris
+    // du fond pour rester lisible.
+    final changed = tester.widget<Container>(
+      find.byKey(const Key('conflict-changed-2')),
+    );
+    expect(changed.color, NotiumColors.accent80);
+    expect(
+      tester
+          .widget<SelectableText>(
+            find.descendant(
+              of: find.byKey(const Key('conflict-changed-2')),
+              matching: find.byType(SelectableText),
+            ),
+          )
+          .style
+          ?.color,
+      NotiumColors.onAccent,
+    );
 
     await tester.tap(find.byKey(const Key('conflict-show-remote')));
     await tester.pumpAndSettle();

@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -14,6 +15,22 @@ val releaseKey = rootProject.file("key.properties").takeIf { it.exists() }?.let 
     Properties().apply { file.inputStream().use { load(it) } }
 }
 
+// Variante « Notium dev » (demande de Bertrand du 19/12/2026) : construite
+// avec --dart-define=NOTIUM_CHANNEL=dev, elle prend un autre identifiant, un
+// autre nom et un autre logo, et s'installe donc à côté de la version stable
+// avec ses propres données. Flutter transmet les --dart-define à Gradle dans
+// la propriété dart-defines, en base64 séparés par des virgules.
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String?).orEmpty()
+        .split(",")
+        .filter { it.isNotBlank() }
+        .map { String(Base64.getDecoder().decode(it)) }
+        .mapNotNull { define ->
+            define.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        }
+        .toMap()
+val devChannel = dartDefines["NOTIUM_CHANNEL"] == "dev"
+
 android {
     namespace = "org.notium.notium"
     compileSdk = flutter.compileSdkVersion
@@ -25,8 +42,10 @@ android {
     }
 
     defaultConfig {
-        // Identifiant provisoire, à confirmer avant la première publication.
-        applicationId = "org.notium.notium"
+        applicationId = if (devChannel) "org.notium.notium.dev" else "org.notium.notium"
+        manifestPlaceholders["appLabel"] = if (devChannel) "Notium dev" else "Notium"
+        manifestPlaceholders["appIcon"] =
+            if (devChannel) "@mipmap/ic_launcher_dev" else "@mipmap/ic_launcher"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

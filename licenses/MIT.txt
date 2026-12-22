@@ -21,14 +21,21 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 Droits d'auteur des dépendances sous cette licence
 =============================================================
 
+archive, version 4.7.1 : Copyright (c) 2013-2021 Brendan Duncan.
 audio_session, version 0.2.4 : Copyright (c) 2020 Ryan Heise and the project contributors.
+bidi, version 2.0.13 : Copyright (c) 2020 Mahdi K. Fard
 equatable, version 2.1.0 : Copyright (c) 2026 Felix Angelov
-git2dart, version 0.5.6 : Copyright (c) 2021-2023 Aleksey Kulikov, Viktor Borisov
+git2dart, version 0.5.6@936f4e3b8d498b890100f4446bd4ec860cccb1b7 : Copyright (c) 2021-2023 Aleksey Kulikov, Viktor Borisov
 git2dart_binaries, version 1.14.1 : Copyright (c) 2021-2023 Aleksey Kulikov, Viktor Borisov
+image, version 4.13.1@bfac224913cf4c88c838a527bd1767f02c4d005f : Copyright (c) 2013-2022 Brendan Duncan.
 just_audio_platform_interface, version 4.6.0 : Copyright (c) 2020 Ryan Heise and the project contributors.
 just_audio_web, version 0.4.16 : Copyright (c) 2020 Ryan Heise and the project contributors.
-sqlite3, version 3.9.3 : Copyright (c) 2020 Simon Binder
+path_parsing, version 1.1.0 : Copyright (c) 2018 Dan Field
+petitparser, version 7.3.0 : Copyright (c) 2006-2026 Lukas Renggli.
+posix, version 6.5.4 : Copyright (c) 2020 Brett Sutton
+sqlite3, version 3.9.3@20b76c45d8f256714de483cde3d6c10d9cd530df : Copyright (c) 2020 Simon Binder
 synchronized, version 3.6.1+3 : Copyright (c) 2016, Alexandre Roux Tekartik.
 uuid, version 4.7.0 : Copyright (c) 2021 Yulian Kuncheff
-yaml, version 3.1.4 : Copyright (c) 2006, Kirill Simonov.
-yaml, version 3.1.4 : Copyright (c) 2014, the Dart project authors.
+xml, version 7.2.0 : Copyright (c) 2006-2026 Lukas Renggli.
+yaml, version 3.1.4@c7f7a63f656f268f8a88dde5bbceeb9367b90aaa : Copyright (c) 2006, Kirill Simonov.
+yaml, version 3.1.4@c7f7a63f656f268f8a88dde5bbceeb9367b90aaa : Copyright (c) 2014, the Dart project authors.

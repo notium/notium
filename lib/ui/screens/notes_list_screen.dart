@@ -17,6 +17,7 @@ import '../shortcuts.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/folder_dialogs.dart';
+import '../widgets/note_preview_list.dart';
 import '../widgets/voice_widgets.dart';
 import 'checklist_editor_screen.dart';
 import 'conflict_screen.dart';
@@ -543,7 +544,8 @@ class _SyncButtonState extends State<_SyncButton>
 }
 
 /// Carte de hauteur fixe : le début du texte, sans l'en-tête YAML ni les
-/// marques Markdown. Une liste montre son titre et ses cases (S04).
+/// marques Markdown, avec les puces, les numéros et les cases des listes. Une
+/// note de type liste montre son titre et ses tâches (S04).
 class _NoteCard extends StatelessWidget {
   const _NoteCard(
     this.note, {
@@ -604,7 +606,7 @@ class _NoteCard extends StatelessWidget {
     );
   }
 
-  /// Textes, images et lecteurs dans l'ordre de la note, chacun dans son
+  /// Textes, listes, images et lecteurs dans l'ordre de la note, chacun dans son
   /// bloc (demande de Bertrand du 18/12/2026). Ce qui dépasse de la carte
   /// est coupé.
   List<Widget> _parts(BuildContext context) {
@@ -612,11 +614,22 @@ class _NoteCard extends StatelessWidget {
     var voices = 0;
     String suffix(int n) => n == 0 ? '' : '-$n';
     final widgets = <Widget>[];
+    PreviewPart? previous;
     for (final part in notePreviewParts(note.text)) {
       final widget = switch (part) {
         PreviewText(:final text) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Text(text),
+        ),
+        // Une liste suit de près le texte qui l'annonce.
+        PreviewList(:final items) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            12,
+            previous is PreviewText ? 0 : 6,
+            12,
+            6,
+          ),
+          child: NotePreviewList(items),
         ),
         PreviewImage(:final src) => _image(
           context,
@@ -629,7 +642,9 @@ class _NoteCard extends StatelessWidget {
           ValueKey('note-card-voice-${note.path}${suffix(voices++)}'),
         ),
       };
-      if (widget != null) widgets.add(widget);
+      if (widget == null) continue;
+      widgets.add(widget);
+      previous = part;
     }
     return widgets;
   }

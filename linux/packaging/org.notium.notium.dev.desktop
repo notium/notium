@@ -1,0 +1,19 @@
+# Entrée de menu de Notium dev (--dart-define=NOTIUM_CHANNEL=dev), à côté de
+# Notium (demande de Bertrand du 19/12/2026).
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Notium dev
+GenericName=Notes
+GenericName[fr]=Notes
+Comment=Take notes and sync them with your own Git repository
+Comment[fr]=Prenez des notes et synchronisez-les avec votre propre dépôt Git
+# Remplacé par le chemin absolu du bundle à l'installation
+# (install-desktop-entry.sh).
+Exec=notium
+Icon=org.notium.notium.dev
+Terminal=false
+Categories=Office;
+Keywords=notes;markdown;git;
+StartupNotify=true
+StartupWMClass=org.notium.notium.dev
