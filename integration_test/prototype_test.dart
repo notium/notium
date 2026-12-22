@@ -104,6 +104,10 @@ void main() {
     await tester.tap(find.byKey(const Key('checklist-check-0')));
     await tester.pump(const Duration(milliseconds: 500));
     await shoot('5-checklist');
+    // The bars are hidden while typing; a tap below the tasks shows them.
+    final tasks = tester.getRect(find.byKey(const Key('checklist-tasks')));
+    await tester.tapAt(Offset(tasks.center.dx, tasks.bottom - 20));
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byKey(const Key('checklist-save')));
     await waitFor(find.byKey(const Key('notes-new')));
     await shoot('6-notes-with-list');
@@ -127,6 +131,8 @@ void main() {
     // The trash (S16): delete the list, select it, restore it.
     await tester.tap(find.textContaining('Marché'));
     await waitFor(find.byKey(const Key('checklist-delete')));
+    await tester.tap(find.byKey(const Key('checklist-title')));
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byKey(const Key('checklist-delete')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byType(FilledButton));

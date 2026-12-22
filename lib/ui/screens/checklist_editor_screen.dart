@@ -11,16 +11,19 @@ import '../../core/notes/checklist.dart';
 import '../../core/notes/front_matter.dart';
 import '../../l10n/app_localizations.dart';
 import '../shortcuts.dart';
+import '../widgets/fading_bar.dart';
 import '../widgets/folder_dialogs.dart';
 import '../widgets/share_note.dart';
-import 'editor_screen.dart' show editorMaxTextWidth;
+import 'editor_bars_controller.dart';
+import 'editor_screen.dart' show editorMaxTextWidth, editorToggleBarsShortcut;
 
 /// Éditeur de liste de tâches (S04), sur les principes de l'existant (D-23) :
 /// un champ titre (D-35), puis une ligne par tâche avec poignée, case à cocher,
 /// texte et bouton ✕ sur la tâche active.
 ///
 /// Comme l'éditeur de texte, il enregistre à la fermeture et au passage en
-/// arrière-plan. Prototype : les barres restent visibles.
+/// arrière-plan, et ses barres sont masquées à l'ouverture et pendant la
+/// saisie (demande de Bertrand du 22/12/2026).
 class ChecklistEditorScreen extends StatefulWidget {
   const ChecklistEditorScreen({
     super.key,
@@ -52,7 +55,10 @@ class _TaskRow {
   final ChecklistTask task;
   final TextEditingController text;
   final focus = FocusNode();
-  final key = UniqueKey();
+
+  /// Global : la ligne garde son état quand elle passe dans l'aperçu de
+  /// glissement.
+  final key = GlobalKey();
 
   void dispose() {
     text.dispose();
@@ -64,6 +70,10 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   late ChecklistNote _note;
   late final TextEditingController _title;
   final _rows = <_TaskRow>[];
+  final _bars = EditorBarsController();
+
+  /// Garde les raccourcis actifs quand aucun champ n'a le focus.
+  final _shortcutsFocus = FocusNode(debugLabel: 'checklist-shortcuts');
 
   late String? _path = widget.path;
   late String? _folder = widget.folder;
@@ -99,6 +109,8 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   void dispose() {
     _lifecycle.dispose();
     _title.dispose();
+    _bars.dispose();
+    _shortcutsFocus.dispose();
     for (final row in _rows) {
       row.dispose();
     }
@@ -244,6 +256,7 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   /// Valider dans une tâche en crée une nouvelle juste après, avec le focus
   /// (CA-S04-4).
   void _insertAfter(int index) {
+    _bars.onTextInput();
     final row = _TaskRow(_note.checklist.insertAfter(index));
     setState(() => _rows.insert(index + 1, row));
     _focusLater(row);
@@ -273,6 +286,43 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
     setState(() => _rows.insert(to, _rows.removeAt(from)));
   }
 
+  /// Tap hors des champs : affiche les barres. À la différence d'une note, le
+  /// clavier ne s'ouvre pas : une liste sert aussi à cocher sans écrire.
+  void _onTapOutsideText() {
+    _bars.onTap();
+    _keepShortcutsActive();
+  }
+
+  void _onDoubleTapOutsideText() {
+    _bars.toggle();
+    _keepShortcutsActive();
+  }
+
+  /// Un clic hors d'un champ lui retire le focus sur PC : sans cela, Échap et
+  /// Ctrl + . ne répondraient plus.
+  void _keepShortcutsActive() {
+    if (!_shortcutsFocus.hasFocus) _shortcutsFocus.requestFocus();
+  }
+
+  /// Place [child] devant une zone qui affiche ou alterne les barres (B-02,
+  /// B-03). Comme dans l'éditeur de note, un tap sur un champ, une case ou un
+  /// bouton n'atteint que lui.
+  Widget _withTapArea({required Widget child}) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _onTapOutsideText,
+            onDoubleTap: _onDoubleTapOutsideText,
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -280,10 +330,12 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
       // Demande de Bertrand du 18/12/2026 : Échap ou Ctrl+Échap ferme la
       // liste, en l'enregistrant.
       bindings: {
+        editorToggleBarsShortcut: _bars.toggle,
         for (final shortcut in closeNoteShortcuts)
           shortcut: () => unawaited(_saveAndClose()),
       },
       child: Focus(
+        focusNode: _shortcutsFocus,
         autofocus: true,
         child: PopScope(
           canPop: false,
@@ -292,22 +344,23 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
           },
           child: Scaffold(
             body: SafeArea(
-              child: Column(
-                children: [
-                  _buildTopBar(l10n),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: editorMaxTextWidth,
-                        ),
-                        child: _buildList(l10n),
-                      ),
+              child: ListenableBuilder(
+                listenable: _bars,
+                builder: (context, _) => Column(
+                  children: [
+                    FadingBar(
+                      key: const Key('checklist-top-bar'),
+                      visible: _bars.barsVisible,
+                      child: _buildTopBar(l10n),
                     ),
-                  ),
-                  _buildBottomBar(l10n),
-                ],
+                    Expanded(child: _buildBody(l10n)),
+                    FadingBar(
+                      key: const Key('checklist-bottom-bar'),
+                      visible: _bars.barsVisible,
+                      child: _buildBottomBar(l10n),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -317,32 +370,29 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   }
 
   Widget _buildTopBar(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          _modified
-              ? IconButton(
-                  key: const Key('checklist-save'),
-                  tooltip: l10n.editorSave,
-                  icon: const Icon(Icons.check),
-                  onPressed: _saveAndClose,
-                )
-              : IconButton(
-                  key: const Key('checklist-close'),
-                  tooltip: l10n.editorClose,
-                  icon: const Icon(Icons.close),
-                  onPressed: _saveAndClose,
-                ),
-          const Spacer(),
-          IconButton(
-            key: const Key('checklist-delete'),
-            tooltip: l10n.editorDelete,
-            icon: const Icon(Icons.delete_outline),
-            onPressed: _confirmDelete,
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        _modified
+            ? IconButton(
+                key: const Key('checklist-save'),
+                tooltip: l10n.editorSave,
+                icon: const Icon(Icons.check),
+                onPressed: _saveAndClose,
+              )
+            : IconButton(
+                key: const Key('checklist-close'),
+                tooltip: l10n.editorClose,
+                icon: const Icon(Icons.close),
+                onPressed: _saveAndClose,
+              ),
+        const Spacer(),
+        IconButton(
+          key: const Key('checklist-delete'),
+          tooltip: l10n.editorDelete,
+          icon: const Icon(Icons.delete_outline),
+          onPressed: _confirmDelete,
+        ),
+      ],
     );
   }
 
@@ -350,91 +400,146 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   /// 19/12/2026) : déplacement à gauche, menu tout à droite, et pas de
   /// bouton d'image dans une liste.
   Widget _buildBottomBar(AppLocalizations l10n) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          IconButton(
-            key: const Key('checklist-move'),
-            tooltip: l10n.editorMoveNote,
-            icon: const Icon(Icons.drive_file_move_outlined),
-            onPressed: _moveNote,
+    return Row(
+      children: [
+        IconButton(
+          key: const Key('checklist-move'),
+          tooltip: l10n.editorMoveNote,
+          icon: const Icon(Icons.drive_file_move_outlined),
+          onPressed: _moveNote,
+        ),
+        const Spacer(),
+        PopupMenuButton<void>(
+          key: const Key('checklist-menu'),
+          tooltip: l10n.editorMoreActions,
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              enabled: _modified,
+              onTap: _undoChanges,
+              child: Text(l10n.editorUndoChanges),
+            ),
+            PopupMenuItem(
+              key: const Key('checklist-share'),
+              onTap: _share,
+              child: Text(l10n.editorShare),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBody(AppLocalizations l10n) {
+    // Pour les lecteurs d'écran, où le double tap est un geste réservé
+    // (§7.2).
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: l10n.editorToggleBars,
+      onTap: _bars.toggle,
+      child: _withTapArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: editorMaxTextWidth),
+            child: _buildList(l10n),
           ),
-          const Spacer(),
-          PopupMenuButton<void>(
-            key: const Key('checklist-menu'),
-            tooltip: l10n.editorMoreActions,
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                enabled: _modified,
-                onTap: _undoChanges,
-                child: Text(l10n.editorUndoChanges),
-              ),
-              PopupMenuItem(
-                key: const Key('checklist-share'),
-                onTap: _share,
-                child: Text(l10n.editorShare),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 
+  /// Le titre, les tâches, le bouton d'ajout, puis le reste de l'écran. Chaque
+  /// partie a sa zone de tap : la liste qui défile intercepte les touchers
+  /// destinés à ce qui est derrière elle.
   Widget _buildList(AppLocalizations l10n) {
-    return ReorderableListView.builder(
+    return CustomScrollView(
       key: const Key('checklist-tasks'),
-      buildDefaultDragHandles: false,
-      padding: const EdgeInsets.only(bottom: 16),
-      header: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: TextField(
-          key: const Key('checklist-title'),
-          controller: _title,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-          style: Theme.of(context).textTheme.titleLarge,
-          decoration: InputDecoration.collapsed(
-            hintText: l10n.checklistTitleHint,
-          ),
-          onSubmitted: (_) {
-            if (_rows.isNotEmpty) _rows.first.focus.requestFocus();
-          },
-        ),
-      ),
-      footer: Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: TextButton.icon(
-            key: const Key('checklist-add'),
-            icon: const Icon(Icons.add),
-            label: Text(l10n.checklistAddTask),
-            onPressed: _addAtEnd,
+      slivers: [
+        SliverToBoxAdapter(
+          child: _withTapArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: TextField(
+                key: const Key('checklist-title'),
+                controller: _title,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                style: Theme.of(context).textTheme.titleLarge,
+                decoration: InputDecoration.collapsed(
+                  hintText: l10n.checklistTitleHint,
+                ),
+                onTap: _bars.onTap,
+                onChanged: (_) => _bars.onTextInput(),
+                onSubmitted: (_) {
+                  if (_rows.isNotEmpty) _rows.first.focus.requestFocus();
+                },
+              ),
+            ),
           ),
         ),
+        SliverReorderableList(
+          itemCount: _rows.length,
+          onReorderItem: _reorder,
+          proxyDecorator: _liftTask,
+          itemBuilder: (context, i) => KeyedSubtree(
+            key: _rows[i].key,
+            child: _withTapArea(
+              child: _TaskTile(
+                row: _rows[i],
+                index: i,
+                onTap: _bars.onTap,
+                onChecked: (value) =>
+                    setState(() => _rows[i].task.checked = value),
+                onChanged: (value) {
+                  _bars.onTextInput();
+                  setState(() => _rows[i].task.text = value);
+                },
+                onSubmitted: () => _insertAfter(i),
+                onRemove: () => _remove(i),
+              ),
+            ),
+          ),
+        ),
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _withTapArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+                child: TextButton.icon(
+                  key: const Key('checklist-add'),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.checklistAddTask),
+                  onPressed: _addAtEnd,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// La tâche que l'on glisse se soulève au-dessus des autres.
+  Widget _liftTask(Widget child, int index, Animation<double> animation) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) => Material(
+        elevation: 6 * Curves.easeInOut.transform(animation.value),
+        child: child,
       ),
-      itemCount: _rows.length,
-      onReorderItem: _reorder,
-      itemBuilder: (context, i) => _TaskTile(
-        key: _rows[i].key,
-        row: _rows[i],
-        index: i,
-        onChecked: (value) => setState(() => _rows[i].task.checked = value),
-        onChanged: (value) => setState(() => _rows[i].task.text = value),
-        onSubmitted: () => _insertAfter(i),
-        onRemove: () => _remove(i),
-      ),
+      child: child,
     );
   }
 }
 
 class _TaskTile extends StatelessWidget {
   const _TaskTile({
-    super.key,
     required this.row,
     required this.index,
+    required this.onTap,
     required this.onChecked,
     required this.onChanged,
     required this.onSubmitted,
@@ -443,6 +548,9 @@ class _TaskTile extends StatelessWidget {
 
   final _TaskRow row;
   final int index;
+
+  /// Tap sur le texte de la tâche.
+  final VoidCallback onTap;
   final ValueChanged<bool> onChecked;
   final ValueChanged<String> onChanged;
   final VoidCallback onSubmitted;
@@ -497,6 +605,7 @@ class _TaskTile extends StatelessWidget {
                 decoration: InputDecoration.collapsed(
                   hintText: l10n.checklistTaskHint,
                 ),
+                onTap: onTap,
                 onChanged: onChanged,
                 onSubmitted: (_) => onSubmitted(),
                 // Garde le clavier ouvert : le focus passe à la tâche créée.
