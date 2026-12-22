@@ -1,0 +1,97 @@
+# Binaire Windows de Notium : un zip prêt à décompresser, joint à la release
+# GitHub. Demandé par Bertrand le 18/12/2026 (binaires de la version 1.0).
+#
+# - À la publication d'une release : construit le zip et le joint à la
+#   release.
+# - À la main (onglet Actions) : construit le zip, et le joint à la release
+#   indiquée si un tag est donné.
+# - Sur une pull request qui modifie ce fichier : construit le zip, sans rien
+#   publier, pour vérifier le workflow.
+#
+# L'APK et l'archive Linux sont construits sur le PC de Bertrand.
+name: Windows
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de la release à laquelle joindre le zip (vide : aucune)'
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - .github/workflows/windows-release.yml
+
+permissions:
+  contents: read
+
+jobs:
+  # Les tests passent avant chaque construction (brief).
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Cache pub au chemin le plus court : les forks Git des dépendances
+      # (flutter/packages) ont des chemins qui, sous le cache par défaut
+      # (C:\Users\runneradmin\AppData\Local\Pub\Cache), dépassent les
+      # 260 caractères que pub sait lire sous Windows.
+      PUB_CACHE: 'C:\p'
+    steps:
+      # Le dépôt utilise des empreintes SHA-256 : clone direct, comme ci.yml.
+      - name: Checkout
+        run: |
+          git clone --no-checkout --filter=blob:none \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          git fetch --no-tags origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          git log -1 --format='%H %s'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "zip=notium-$version-windows-x64.zip" >> "$GITHUB_OUTPUT"
+      # Les dépendances viennent de forks Git (dépôt flutter/packages
+      # compris), dont certains chemins dépassent 260 caractères : sans
+      # cette option, git ne peut pas les extraire sous Windows.
+      - name: Chemins longs pour git
+        run: git config --global core.longpaths true
+      - run: flutter pub get --enforce-lockfile
+      - run: >
+          flutter build windows --release
+          --dart-define=NOTIUM_VERSION=${{ steps.version.outputs.version }}
+      - name: Zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath "${{ steps.version.outputs.zip }}"
+          Get-Item "${{ steps.version.outputs.zip }}" | Format-List Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.zip }}
+          path: ${{ steps.version.outputs.zip }}
+          if-no-files-found: error
+      - name: Joindre à la release
+        if: github.event_name == 'release' || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: >
+          gh release upload "$TAG" "${{ steps.version.outputs.zip }}"
+          --clobber --repo "$GITHUB_REPOSITORY"
