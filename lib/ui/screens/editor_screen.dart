@@ -14,6 +14,7 @@ import '../../app/voice_device.dart';
 import '../../core/notes/front_matter.dart';
 import '../../core/notes/list_editing.dart';
 import '../../core/notes/live_markdown.dart';
+import '../../core/notes/note_files.dart';
 import '../../core/notes/note_images.dart';
 import '../../core/notes/note_voices.dart';
 import '../../l10n/app_localizations.dart';
@@ -96,6 +97,11 @@ class _EditorScreenState extends State<EditorScreen> {
   /// Images copiées dans `.notium_img` depuis le dernier enregistrement :
   /// commitées avec la note, ou retirées si la note ne les garde pas.
   final _pendingImages = <String>[];
+
+  /// Images et enregistrements commités que la note utilise ou a utilisés
+  /// depuis son ouverture. Ceux retirés du texte sont supprimés à la fermeture
+  /// seulement : jusque-là, l'utilisateur peut annuler et les retrouver.
+  late final _savedFiles = NoteFiles.referencedIn(widget.initialText);
   Future<void> _saving = Future.value();
   late final AppLifecycleListener _lifecycle;
 
@@ -144,9 +150,10 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   /// Enregistre la note si elle est modifiée. Les appels se suivent : le
-  /// second voit le chemin que le premier a créé.
-  Future<bool> _save() {
-    final result = _saving.then((_) => _saveNow());
+  /// second voit le chemin que le premier a créé. Avec [closing], les fichiers
+  /// retirés du texte sont supprimés dans le même commit.
+  Future<bool> _save({bool closing = false}) {
+    final result = _saving.then((_) => _saveNow(closing: closing));
     _saving = result;
     return result;
   }
@@ -184,21 +191,33 @@ class _EditorScreenState extends State<EditorScreen> {
     }
   }
 
-  Future<bool> _saveNow() async {
+  Future<bool> _saveNow({required bool closing}) async {
     if (!mounted || !_modified) return true;
     final text = _text.text;
     final messenger = ScaffoldMessenger.of(context);
     final failed = AppLocalizations.of(context).editorSaveFailed;
     try {
-      final images = List.of(_pendingImages);
+      // Une image retirée du texte ne part pas dans Git (bug du 22/12/2026).
+      final images = [
+        for (final image in _pendingImages)
+          if (NoteFiles.isReferenced(text, image)) image,
+      ];
+      final removed = closing ? _removedFiles(text) : const <String>[];
       _path = await NotesScope.read(context).save(
         _front.header + text,
         path: _path,
         images: images,
+        removed: removed,
         folder: _folder,
       );
       _savedText = _path == null ? '' : text;
-      if (_path != null) _pendingImages.removeWhere(images.contains);
+      if (_path != null) {
+        _pendingImages.removeWhere(images.contains);
+        _savedFiles
+          ..removeAll(removed)
+          ..addAll(images)
+          ..addAll(NoteFiles.referencedIn(text));
+      }
       if (mounted) setState(() {});
       return true;
     } catch (_) {
@@ -210,10 +229,27 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _saveAndClose() async {
-    if (await _save() && mounted) {
+    if (await _save(closing: true) && mounted) {
       await _discardPendingImages();
+      await _deleteRemovedFiles();
       if (mounted) _close();
     }
+  }
+
+  /// Fichiers de [_savedFiles] que [text] n'utilise plus.
+  List<String> _removedFiles(String text) => [
+    for (final file in _savedFiles)
+      if (!NoteFiles.isReferenced(text, file)) file,
+  ];
+
+  /// Supprime les fichiers retirés du texte par un enregistrement antérieur à
+  /// la fermeture (passage en arrière-plan).
+  Future<void> _deleteRemovedFiles() async {
+    if (!mounted) return;
+    final removed = _removedFiles(_text.text);
+    if (removed.isEmpty) return;
+    _savedFiles.removeAll(removed);
+    await NotesScope.read(context).deleteUnusedFiles(removed);
   }
 
   /// Retire les images ajoutées puis abandonnées (annulation, suppression).
@@ -380,6 +416,7 @@ class _EditorScreenState extends State<EditorScreen> {
     _text.text = _savedText; // La fermeture n'a plus rien à enregistrer.
     final path = _path;
     if (path != null) await notes.moveToTrash(path);
+    await _deleteRemovedFiles();
     if (mounted) _close();
   }
 

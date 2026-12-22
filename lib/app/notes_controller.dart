@@ -8,6 +8,7 @@ import '../core/git/git_engine.dart';
 import '../core/index/note_index.dart';
 import '../core/index/note_search.dart';
 import '../core/log/app_log.dart';
+import '../core/notes/note_files.dart';
 import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
 import '../core/notes/note_voices.dart';
@@ -231,11 +232,14 @@ class NotesController extends ChangeNotifier {
   /// vide (CA-S03-7).
   ///
   /// Les [images] ajoutées depuis le dernier enregistrement (chemins rendus
-  /// par [addImage]) entrent dans le même commit que la note (§8.3).
+  /// par [addImage]) entrent dans le même commit que la note (§8.3). Les
+  /// fichiers [removed], retirés du texte, sont supprimés dans ce commit, sauf
+  /// ceux qu'une note utilise encore (demande de Bertrand du 22/12/2026).
   Future<String?> save(
     String text, {
     String? path,
     List<String> images = const [],
+    List<String> removed = const [],
     String? folder,
   }) async {
     final saved =
@@ -247,6 +251,7 @@ class NotesController extends ChangeNotifier {
     await _git.commit([
       saved,
       ...images,
+      ...await _deleteUnusedFiles(removed),
     ], message: path == null ? 'Ajout : $saved' : 'Mise à jour : $saved');
     unawaited(log.info(path == null ? 'note créée' : 'note modifiée'));
     await _reload();
@@ -277,9 +282,24 @@ class NotesController extends ChangeNotifier {
 
   /// Retire des images copiées mais jamais enregistrées avec leur note.
   Future<void> discardImages(List<String> images) async {
-    for (final image in images) {
-      await _store.discardImage(image);
+    await _deleteUnusedFiles(images);
+  }
+
+  /// Supprime, en un commit, ceux des fichiers [files] (images et
+  /// enregistrements déjà enregistrés, retirés d'une note) qu'aucune note
+  /// n'utilise plus. Un échec est journalisé, sans gêner l'utilisateur : la
+  /// note, elle, est déjà enregistrée.
+  Future<void> deleteUnusedFiles(List<String> files) async {
+    await _ready;
+    final deleted = await _deleteUnusedFiles(files);
+    if (deleted.isEmpty) return;
+    try {
+      final names = deleted.map(p.posix.basename).join(', ');
+      await _git.commit(deleted, message: 'Suppression de fichiers : $names');
+    } catch (error) {
+      unawaited(log.info('fichiers retirés : échec', '${error.runtimeType}'));
     }
+    unawaited(sync());
   }
 
   /// Fichier local d'une image de la note [notePath], ou null (§8.3).
@@ -333,32 +353,49 @@ class NotesController extends ChangeNotifier {
   }
 
   /// Supprime les images et enregistrements de [texts] qu'aucune note
-  /// restante, listée ou dans la corbeille, ne référence, avec la
-  /// transcription de chaque enregistrement supprimé. Rend leurs chemins, pour
-  /// le commit.
-  Future<List<String>> _deleteUnusedImages(List<String> texts) async {
-    // Images et enregistrements vocaux suivent la même règle.
-    Set<String> used(String text) => {
-      ...NoteImages.referencedIn(text),
-      ...NoteVoices.referencedIn(text),
-    };
-    final candidates = {for (final text in texts) ...used(text)};
-    if (candidates.isEmpty) return const [];
-    for (final note in [...await _store.list(), ...await _store.listTrash()]) {
-      candidates.removeAll(used(note.text));
-    }
-    final deleted = candidates.toList();
-    for (final image in candidates) {
-      await _store.discardImage(image);
-    }
-    // La transcription posée par Notium BG à côté d'un enregistrement part
-    // avec lui, dans le même commit (demandé par Bertrand le 19/12/2026).
-    for (final voice in candidates.where(_isVoice)) {
-      final transcript = NoteVoices.transcriptPath(voice);
-      if (await File(_store.absolute(transcript)).exists()) {
-        await _store.discardImage(transcript);
-        deleted.add(transcript);
+  /// restante n'utilise. Rend les chemins supprimés, pour le commit.
+  Future<List<String>> _deleteUnusedImages(List<String> texts) =>
+      _deleteUnusedFiles({
+        for (final text in texts) ...NoteFiles.referencedIn(text),
+      });
+
+  /// Supprime ceux des images et enregistrements [files] qu'aucune note,
+  /// listée, dans la corbeille ou en conflit, n'utilise, avec la transcription
+  /// de chaque enregistrement supprimé. Rend les chemins supprimés, pour le
+  /// commit. En cas d'erreur, le reste est gardé et l'opération en cours
+  /// continue.
+  Future<List<String>> _deleteUnusedFiles(Iterable<String> files) async {
+    final candidates = files.toSet();
+    final deleted = <String>[];
+    if (candidates.isEmpty) return deleted;
+    try {
+      final texts = [
+        for (final note in [
+          ...await _store.list(),
+          ...await _store.listTrash(),
+        ])
+          note.text,
+        for (final conflict in conflicts) ...[
+          ?conflict.local,
+          ?conflict.remote,
+        ],
+      ];
+      for (final file in candidates) {
+        if (texts.any((text) => NoteFiles.isReferenced(text, file))) continue;
+        await _store.discardImage(file);
+        deleted.add(file);
+        // La transcription posée par Notium BG à côté d'un enregistrement part
+        // avec lui, dans le même commit (demandé par Bertrand le 19/12/2026).
+        if (!_isVoice(file)) continue;
+        final transcript = NoteVoices.transcriptPath(file);
+        if (await File(_store.absolute(transcript)).exists()) {
+          await _store.discardImage(transcript);
+          deleted.add(transcript);
+        }
       }
+    } catch (error) {
+      // Le type seul : le texte de l'erreur peut nommer un fichier.
+      unawaited(log.info('fichiers retirés : échec', '${error.runtimeType}'));
     }
     return deleted;
   }

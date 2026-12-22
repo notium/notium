@@ -6,6 +6,8 @@ import 'dart:isolate';
 import 'package:git2dart/git2dart.dart';
 import 'package:path/path.dart' as p;
 
+import '../notes/note_files.dart';
+import '../notes/note_voices.dart';
 import 'git_engine.dart';
 
 /// [GitEngine] on top of libgit2 (D-40, subject to trial S1).
@@ -369,6 +371,7 @@ void _resolve(
         if (i == 1 && local != null) version.path = _freeName(index, file);
         _stageZero(version);
         index.add(version);
+        _keepFiles(repo, index, version, [ours, theirs]);
       }
     }
     if (index.hasConflicts) throw const GitFailure('conflicts left');
@@ -376,6 +379,34 @@ void _resolve(
     _moveTo(repo, _mergeCommit(repo, author, index, ours, theirs, message));
   } finally {
     repo.free();
+  }
+}
+
+/// Puts back in [index] the images and voice notes that the kept [note] uses
+/// and that one device had deleted: they are still in one of the [sides].
+void _keepFiles(
+  Repository repo,
+  Index index,
+  IndexEntry note,
+  List<Commit> sides,
+) {
+  final text = utf8.decode(
+    Blob.lookup(repo: repo, oid: note.oid).contentBytes,
+    allowMalformed: true,
+  );
+  final files = {
+    for (final file in NoteFiles.referencedIn(text)) ...[
+      file,
+      if (file.startsWith('${NoteVoices.folder}/'))
+        NoteVoices.transcriptPath(file),
+    ],
+  };
+  if (files.every(index.find)) return;
+  for (final side in sides) {
+    final tree = Index.newInMemory()..readTree(side.tree);
+    for (final file in files) {
+      if (!index.find(file) && tree.find(file)) index.add(tree[file]);
+    }
   }
 }
 

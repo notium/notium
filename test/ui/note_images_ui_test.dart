@@ -8,6 +8,7 @@ import 'package:notium/app/image_picking.dart';
 import 'package:notium/ui/screens/editor_screen.dart';
 import 'package:notium/ui/screens/notes_list_screen.dart';
 
+import '../fakes.dart';
 import 'helpers.dart';
 
 class _FakePicking implements ImagePicking {
@@ -23,6 +24,33 @@ class _FakePicking implements ImagePicking {
     calls.add(camera);
     return file;
   }
+}
+
+/// Choix d'image qui change au cours du test.
+class _SwitchPicking implements ImagePicking {
+  _SwitchPicking(this.current);
+
+  final ImagePicking Function() current;
+
+  @override
+  bool get hasCamera => current().hasCamera;
+
+  @override
+  Future<File?> pick({required bool camera}) => current().pick(camera: camera);
+}
+
+/// Passe l'application en arrière-plan, ce qui enregistre la note, puis la
+/// remet au premier plan.
+Future<void> _hideAndShow(WidgetTester tester) async {
+  for (final state in const [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pumpAndSettle();
 }
 
 final _text = find.byKey(const Key('editor-text'));
@@ -112,6 +140,138 @@ void main() {
     await tester.pumpAndSettle();
     expect(_fieldText(tester), 'Texte');
     expect(notes.discardedImages, ['.notium_img/2026/12/18/a.png']);
+  });
+
+  testWidgets('CA-8.3-15, bug du 22/12/2026 : une image retirée du texte avant '
+      'd\'enregistrer d\'autres changements n\'est pas gardée', (tester) async {
+    final picking = _FakePicking(file: File('/tmp/a.png'));
+    final notes = await pumpScreen(
+      tester,
+      EditorScreen(initialText: 'Texte', imagePicking: picking),
+    );
+    await _tapAddImage(tester);
+    await tester.enterText(_text, 'Texte changé');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(notes.notes.single.text, 'Texte changé');
+    expect(notes.savedImages, isEmpty, reason: 'pas dans le commit');
+    expect(notes.discardedImages, ['.notium_img/2026/12/18/a.png']);
+  });
+
+  testWidgets(
+    'CA-8.3-15, bug du 22/12/2026 : de deux images ajoutées, seule celle '
+    'retirée du texte est supprimée, même avec une espace dans le nom',
+    (tester) async {
+      const kept = '![Image]({{notium_img}}/2026/12/18/ma photo.png)\n';
+      var picking = _FakePicking(file: File('/tmp/ma photo.png'));
+      final notes = await pumpScreen(
+        tester,
+        EditorScreen(
+          initialText: 'Texte',
+          imagePicking: _SwitchPicking(() => picking),
+        ),
+      );
+      await _tapAddImage(tester);
+      picking = _FakePicking(file: File('/tmp/b.png'));
+      await _tapAddImage(tester);
+      expect(notes.addedImages, hasLength(2));
+      await tester.enterText(_text, 'Texte\n$kept');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.savedImages, ['.notium_img/2026/12/18/ma photo.png']);
+      expect(notes.discardedImages, ['.notium_img/2026/12/18/b.png']);
+    },
+  );
+
+  testWidgets(
+    'CA-8.3-15, bug du 22/12/2026 : une image retirée, puis remise après un '
+    'passage en arrière-plan, est gardée',
+    (tester) async {
+      final picking = _FakePicking(file: File('/tmp/a.png'));
+      final notes = await pumpScreen(
+        tester,
+        EditorScreen(initialText: 'Texte', imagePicking: picking),
+      );
+      await _tapAddImage(tester);
+      final withImage = _fieldText(tester);
+      await tester.enterText(_text, 'Texte changé');
+      await _hideAndShow(tester);
+      expect(notes.notes.single.text, 'Texte changé');
+      expect(notes.savedImages, isEmpty);
+      expect(notes.discardedImages, isEmpty, reason: 'la note est ouverte');
+
+      await tester.enterText(_text, withImage);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.savedImages, ['.notium_img/2026/12/18/a.png']);
+      expect(notes.discardedImages, isEmpty);
+    },
+  );
+
+  group('CA-8.3-16 (demande du 22/12/2026) : fichier retiré d\'une note déjà '
+      'enregistrée', () {
+    const image = '.notium_img/2026/12/18/a.png';
+    const voice = '.notium_voice/2026/12/18/v.ogg';
+    const text =
+        'Texte\n![Image]({{notium_img}}/2026/12/18/a.png)\n'
+        '{{Voice}}({{notium_voice}}/2026/12/18/v.ogg)\n';
+
+    Future<FakeNotesController> open(WidgetTester tester) => pumpScreen(
+      tester,
+      const EditorScreen(path: 'n.md', initialText: text),
+      notes: [('n.md', text)],
+    );
+
+    testWidgets('supprimé avec l\'enregistrement, à la fermeture', (
+      tester,
+    ) async {
+      final notes = await open(tester);
+      await tester.enterText(_text, 'Texte');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.removedFiles, [image, voice]);
+      expect(notes.deletedFiles, isEmpty, reason: 'un seul commit');
+    });
+
+    testWidgets('gardé tant que la note est ouverte, puis supprimé à la '
+        'fermeture', (tester) async {
+      final notes = await open(tester);
+      await tester.enterText(_text, 'Texte');
+      await _hideAndShow(tester);
+      expect(notes.notes.single.text, 'Texte');
+      expect(notes.removedFiles, isEmpty);
+      expect(notes.deletedFiles, isEmpty);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.deletedFiles, [image, voice]);
+    });
+
+    testWidgets('remis dans le texte avant la fermeture : gardé', (
+      tester,
+    ) async {
+      final notes = await open(tester);
+      await tester.enterText(_text, 'Texte');
+      await _hideAndShow(tester);
+      await tester.enterText(_text, text);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.removedFiles, isEmpty);
+      expect(notes.deletedFiles, isEmpty);
+    });
+
+    testWidgets('modifications annulées : gardé', (tester) async {
+      final notes = await open(tester);
+      await tester.enterText(_text, 'Texte');
+      await tapBelowEditorText(tester);
+      await tester.tap(find.byKey(const Key('editor-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(fr.editorUndoChanges));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.removedFiles, isEmpty);
+      expect(notes.deletedFiles, isEmpty);
+    });
   });
 
   group('rendu en direct (demande du 19/12/2026)', () {

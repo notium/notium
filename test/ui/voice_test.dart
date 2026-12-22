@@ -209,6 +209,21 @@ void main() {
     expect(recorder.file!.existsSync(), isFalse);
   });
 
+  testWidgets('CA-8.3-15, bug du 22/12/2026 : un vocal retiré du texte avant '
+      'd\'enregistrer d\'autres changements n\'est pas gardé', (tester) async {
+    final notes = await record(tester);
+    await tester.tap(find.byKey(const Key('voice-stop')));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester), 'Idée\n$_line');
+    await tester.enterText(_text, 'Idée changée');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(notes.savedImages, isEmpty, reason: 'pas dans le commit');
+    expect(notes.discardedImages, [
+      '.notium_voice/2026/12/18/20261218_204517_123456.ogg',
+    ]);
+  });
+
   testWidgets('plateforme sans enregistrement : pas de bouton micro', (
     tester,
   ) async {
