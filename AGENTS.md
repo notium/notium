@@ -69,6 +69,7 @@ flutter run -d linux --dart-define=NOTIUM_CHANNEL=dev
 | Listes à puces et numérotées | `lib/core/notes/list_editing.dart` | `test/core/list_editing_test.dart` |
 | Liste de tâches (S04) | `lib/ui/screens/checklist_editor_screen.dart`, `lib/core/notes/checklist.dart` | `test/ui/checklist_editor_test.dart`, `test/core/checklist_test.dart` |
 | Liste des notes, recherche (S05, S06, S17) | `lib/ui/screens/notes_list_screen.dart`, `lib/core/notes/note_preview.dart`, `lib/core/index/` | `test/ui/notes_flow_test.dart`, `notes_selection_test.dart`, `search_test.dart`, `test/core/search_index_test.dart` |
+| Recherche dans la barre du haut (notes, dossiers, tags) : champ, raccourcis, bouton retour | `lib/ui/widgets/list_search.dart`, `lib/core/notes/names.dart` | `test/ui/list_search_test.dart`, `test/core/names_test.dart` |
 | Dossiers, tags, corbeille (S07, S09, S16) | `lib/ui/screens/{folders,tags,trash}_screen.dart`, `lib/core/notes/{tags,trash_purge}.dart` | `test/ui/folders_screen_test.dart`, `trash_actions_test.dart`, `test/core/trash_purge_test.dart` |
 | Menu latéral (S10), réglages (S11) | `lib/ui/widgets/app_drawer.dart`, `lib/ui/screens/settings_screen.dart`, `lib/app/settings/` | `test/ui/navigation_test.dart`, `settings_test.dart` |
 | Synchronisation (S12, S13) et conflits (S14) | `lib/app/notes_controller.dart`, `lib/core/git/`, `lib/core/ssh/`, `lib/ui/screens/{sync_settings,sync_setup,conflict}_screen.dart` | `test/core/git_ssh_test.dart`, `test/app/notes_controller_test.dart`, `test/ui/conflict_screen_test.dart` |

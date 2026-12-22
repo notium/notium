@@ -153,6 +153,14 @@
   "@foldersEmpty": {
     "description": "Liste vide"
   },
+  "foldersSearchHint": "Rechercher dans les dossiers",
+  "@foldersSearchHint": {
+    "description": "Champ de recherche des dossiers (S07)"
+  },
+  "foldersSearchNoResult": "Aucun dossier trouvé.",
+  "@foldersSearchNoResult": {
+    "description": "Recherche de dossiers sans résultat (S07)"
+  },
   "tagsTitle": "Tags",
   "@tagsTitle": {
     "description": "Titre"
@@ -160,6 +168,14 @@
   "tagsEmpty": "Aucun tag. Écrivez #motclé dans une note pour en créer un.",
   "@tagsEmpty": {
     "description": "Liste vide"
+  },
+  "tagsSearchHint": "Rechercher dans les tags",
+  "@tagsSearchHint": {
+    "description": "Champ de recherche des tags (S09)"
+  },
+  "tagsSearchNoResult": "Aucun tag trouvé.",
+  "@tagsSearchNoResult": {
+    "description": "Recherche de tags sans résultat (S09)"
   },
   "trashTitle": "Corbeille",
   "@trashTitle": {

@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:path/path.dart' as p;
 
 import 'image_compression.dart';
+import 'names.dart';
 import 'note_filename.dart';
 import 'note_images.dart';
 import 'note_voices.dart';
@@ -157,12 +158,12 @@ class NoteStore {
   }
 
   /// Ordre de l'arbre : un dossier juste avant ses sous-dossiers, sans tenir
-  /// compte de la casse.
+  /// compte de la casse ni des accents.
   static int compareFolders(String a, String b) {
-    final x = a.toLowerCase().split('/');
-    final y = b.toLowerCase().split('/');
+    final x = a.split('/');
+    final y = b.split('/');
     for (var i = 0; i < x.length && i < y.length; i++) {
-      final c = x[i].compareTo(y[i]);
+      final c = compareNames(x[i], y[i]);
       if (c != 0) return c;
     }
     return x.length.compareTo(y.length);

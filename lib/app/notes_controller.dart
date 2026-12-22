@@ -8,6 +8,7 @@ import '../core/git/git_engine.dart';
 import '../core/index/note_index.dart';
 import '../core/index/note_search.dart';
 import '../core/log/app_log.dart';
+import '../core/notes/names.dart';
 import '../core/notes/note_files.dart';
 import '../core/notes/note_images.dart';
 import '../core/notes/note_store.dart';
@@ -85,7 +86,7 @@ class NotesController extends ChangeNotifier {
   List<String> folders = const [];
 
   /// Tags des notes (hors corbeille), avec leur nombre de notes, triés par
-  /// nom (S09). Prototype : calculé en mémoire ; l'index local (D-39) le
+  /// nom, dans l'ordre d'un dictionnaire (S09). Prototype : calculé en mémoire ; l'index local (D-39) le
   /// remplacera.
   Map<String, int> get tags {
     if (!identical(_tagsOf, notes)) {
@@ -96,7 +97,7 @@ class NotesController extends ChangeNotifier {
         }
       }
       _tags = Map.fromEntries(
-        counts.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
+        counts.entries.toList()..sort((a, b) => compareNames(a.key, b.key)),
       );
       _tagsOf = notes;
     }
