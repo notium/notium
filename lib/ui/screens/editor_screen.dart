@@ -193,6 +193,14 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<bool> _saveNow({required bool closing}) async {
+    if (!mounted) return true;
+    // Avant l'enregistrement : si l'application est arrêtée ensuite, les
+    // fichiers retirés du texte sont supprimés au démarrage suivant.
+    await NotesScope.read(context).rememberRemovedFiles([
+      for (final image in _pendingImages)
+        if (!NoteFiles.isReferenced(_text.text, image)) image,
+      ..._removedFiles(_text.text),
+    ]);
     if (!mounted || !_modified) return true;
     final text = _text.text;
     final messenger = ScaffoldMessenger.of(context);
@@ -231,8 +239,10 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _saveAndClose() async {
     if (await _save(closing: true) && mounted) {
+      final notes = NotesScope.read(context);
       await _discardPendingImages();
       await _deleteRemovedFiles();
+      await notes.rememberRemovedFiles(const []);
       if (mounted) _close();
     }
   }
@@ -424,6 +434,7 @@ class _EditorScreenState extends State<EditorScreen> {
     final path = _path;
     if (path != null) await notes.moveToTrash(path);
     await _deleteRemovedFiles();
+    await notes.rememberRemovedFiles(const []);
     if (mounted) _close();
   }
 

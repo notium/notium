@@ -333,6 +333,59 @@ void main() {
     });
   });
 
+  group('CA-8.3-18, bug du 22/12/2026 : fichier retiré retenu en '
+      'arrière-plan, pour être supprimé au démarrage suivant', () {
+    const image = '.notium_img/2026/12/18/a.png';
+    const text = 'Texte\n![Image]({{notium_img}}/2026/12/18/a.png)\n';
+
+    testWidgets('retiré d\'une note enregistrée, puis oublié à la fermeture', (
+      tester,
+    ) async {
+      final notes = await pumpScreen(
+        tester,
+        const EditorScreen(path: 'n.md', initialText: text),
+        notes: [('n.md', text)],
+      );
+      await tester.enterText(_text, 'Texte');
+      await _hideAndShow(tester);
+      expect(notes.settings.filesToDelete, [image]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.deletedFiles, [image]);
+      expect(notes.settings.filesToDelete, isEmpty);
+    });
+
+    testWidgets('remis dans le texte : oublié', (tester) async {
+      final notes = await pumpScreen(
+        tester,
+        const EditorScreen(path: 'n.md', initialText: text),
+        notes: [('n.md', text)],
+      );
+      await tester.enterText(_text, 'Texte');
+      await _hideAndShow(tester);
+      await tester.enterText(_text, text);
+      await _hideAndShow(tester);
+      expect(notes.settings.filesToDelete, isEmpty);
+    });
+
+    testWidgets('ajouté puis retiré, sans autre changement', (tester) async {
+      final picking = _FakePicking(file: File('/tmp/a.png'));
+      final notes = await pumpScreen(
+        tester,
+        EditorScreen(path: 'n.md', initialText: 'Texte', imagePicking: picking),
+        notes: [('n.md', 'Texte')],
+      );
+      await _tapAddImage(tester);
+      await tester.enterText(_text, 'Texte');
+      await _hideAndShow(tester);
+      expect(notes.settings.filesToDelete, [image]);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(notes.discardedImages, [image]);
+      expect(notes.settings.filesToDelete, isEmpty);
+    });
+  });
+
   group('rendu en direct (demande du 19/12/2026)', () {
     late Directory root;
     setUp(() => root = Directory.systemTemp.createTempSync('notium_ui_img'));

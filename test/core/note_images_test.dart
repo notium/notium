@@ -242,6 +242,76 @@ void main() {
       });
     });
 
+    group('CA-8.3-18, bug du 22/12/2026 : application arrêtée avant la '
+        'fermeture de la note', () {
+      late MemoryPreferencesStore preferences;
+
+      /// Démarre Notium sur les mêmes notes et les mêmes réglages.
+      Future<NotesController> launch({bool start = true}) async {
+        final controller = NotesController(
+          store: store,
+          git: git,
+          keys: MemoryKeyStore(),
+          settings: await AppSettings.load(preferences),
+        );
+        if (start) await controller.start();
+        return controller;
+      }
+
+      String line(String image) =>
+          NoteImages.markdownLine(NoteImages.keywordPath(image));
+      bool exists(String path) => File('${root.path}/$path').existsSync();
+
+      setUp(() => preferences = MemoryPreferencesStore());
+
+      test('le fichier retiré est supprimé au démarrage suivant, dans un '
+          'commit', () async {
+        final before = await launch();
+        final image = await before.addImage(photo);
+        final path = (await before.save(line(image), images: [image]))!;
+        await before.rememberRemovedFiles([image]);
+        await before.save('A', path: path);
+        expect(exists(image), isTrue, reason: 'la note est ouverte');
+
+        await launch();
+        expect(exists(image), isFalse);
+        expect(git.commits.last, [image]);
+        final commits = git.commits.length;
+        await launch();
+        expect(git.commits, hasLength(commits), reason: 'une seule fois');
+      });
+
+      test('gardé si une note l\'utilise encore', () async {
+        final before = await launch();
+        final image = await before.addImage(photo);
+        await before.save(line(image), images: [image]);
+        // Arrêt entre la mise de côté et l'enregistrement du nouveau texte.
+        await before.rememberRemovedFiles([image]);
+        final commits = git.commits.length;
+
+        await launch();
+        expect(exists(image), isTrue);
+        expect(git.commits, hasLength(commits));
+        expect(preferences.values['filesToDelete'], isNull);
+      });
+
+      test('une note enregistrée pendant le démarrage ne fait pas oublier les '
+          'fichiers de la session précédente', () async {
+        final before = await launch();
+        final old = await before.addImage(photo);
+        await before.rememberRemovedFiles([old]);
+
+        final after = await launch(start: false);
+        final recent = await after.addImage(photo);
+        await after.rememberRemovedFiles([recent]);
+        expect(preferences.values['filesToDelete'], [old, recent]);
+        await after.start();
+        expect(exists(old), isFalse);
+        expect(exists(recent), isTrue, reason: 'la note est ouverte');
+        expect(preferences.values['filesToDelete'], [recent]);
+      });
+    });
+
     test(
       'l\'image se retrouve depuis une note rangée dans un dossier',
       () async {
