@@ -177,7 +177,7 @@ class LiveMarkdownController extends TextEditingController {
     final embed = run.embed!;
     final Widget child = switch (embed) {
       LiveRule() => const _Rule(),
-      LiveCheckbox(:final done) => _Checkbox(done: done, style: base),
+      LiveCheckbox(:final done) => TaskCheckbox(done: done, style: base),
       LiveQuoteBar() => _QuoteBar(style: base),
       LiveNumber(:final label) => Text(label, style: _style(base, run.style)),
       LiveImage() || LiveVoice() => embedBuilder!(context, embed),
@@ -253,9 +253,10 @@ class LiveMarkdownController extends TextEditingController {
   }
 }
 
-/// Case d'une tâche, à la taille du texte.
-class _Checkbox extends StatelessWidget {
-  const _Checkbox({required this.done, required this.style});
+/// Case d'une tâche, à la taille du texte. Montrée aussi dans l'aperçu des
+/// cartes de la liste des notes.
+class TaskCheckbox extends StatelessWidget {
+  const TaskCheckbox({super.key, required this.done, required this.style});
 
   final bool done;
   final TextStyle style;

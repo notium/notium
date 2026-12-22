@@ -228,10 +228,14 @@ void main() {
       const NotesListScreen(),
       notes: [('l.md', _list), ('n.md', '---\ntags: [a]\n---\nTexte')],
     );
-    expect(find.text('Courses\n☐ Pain\n☑ Lait\n☐ Œufs'), findsOneWidget);
+    for (final text in ['Courses', 'Pain', 'Lait', 'Œufs']) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(find.byIcon(Icons.check_box_outline_blank), findsNWidgets(2));
+    expect(find.byIcon(Icons.check_box_outlined), findsOneWidget);
     // L'en-tête YAML n'apparaît sur aucune carte.
     expect(find.text('Texte'), findsOneWidget);
-    await tester.tap(find.text('Courses\n☐ Pain\n☑ Lait\n☐ Œufs'));
+    await tester.tap(find.text('Pain'));
     await tester.pumpAndSettle();
     expect(find.byType(ChecklistEditorScreen), findsOneWidget);
     expect(find.text('Courses'), findsOneWidget);

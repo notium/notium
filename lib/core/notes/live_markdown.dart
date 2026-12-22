@@ -19,7 +19,7 @@ abstract final class LiveMarkdown {
     final runs = <LiveRun>[];
     final lines = <LiveLine>[];
     _Fence? fence;
-    final numbering = _Numbering();
+    final numbering = ListNumbering();
     var start = 0;
     var index = 0;
     while (start <= text.length) {
@@ -59,7 +59,7 @@ abstract final class LiveMarkdown {
     _LineBuilder out,
     String line,
     _Fence? fence,
-    _Numbering numbering,
+    ListNumbering numbering,
   ) {
     if (fence != null) {
       final close = _fenceOpen.firstMatch(line);
@@ -570,8 +570,10 @@ class LiveNumber extends LiveEmbed {
   String toString() => 'LiveNumber($label)';
 }
 
-/// Compteurs des listes numérotées en cours, par retrait.
-class _Numbering {
+/// Compteurs des listes numérotées en cours, par retrait. Partagés avec
+/// l'aperçu des cartes (note_preview.dart), pour que les numéros y soient les
+/// mêmes que dans l'éditeur.
+class ListNumbering {
   final _counters = <int, ({String separator, int next})>{};
 
   /// Numéro de l'élément au retrait [indent] : la suite de la liste en
