@@ -28,11 +28,11 @@ flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Andro
 # APK publié, arm64 seulement : voir « APK publié » plus bas
 flutter build apk --release --split-per-abi --target-platform android-arm64 \
   -P force-version-code-ignoring-abi=true \
-  --dart-define=NOTIUM_VERSION=1.5.1
-cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-1.5.1.apk
-flutter build linux --dart-define=NOTIUM_VERSION=1.5.1
+  --dart-define=NOTIUM_VERSION=1.6.0
+cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-1.6.0.apk
+flutter build linux --dart-define=NOTIUM_VERSION=1.6.0
 build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le dock (Linux)
-flutter build windows --dart-define=NOTIUM_VERSION=1.5.1
+flutter build windows --dart-define=NOTIUM_VERSION=1.6.0
 ```
 
 ### Notium dev
