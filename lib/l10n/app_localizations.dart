@@ -317,6 +317,18 @@ abstract class AppLocalizations {
   /// **'Aucun dossier.'**
   String get foldersEmpty;
 
+  /// Champ de recherche des dossiers (S07)
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher dans les dossiers'**
+  String get foldersSearchHint;
+
+  /// Recherche de dossiers sans résultat (S07)
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun dossier trouvé.'**
+  String get foldersSearchNoResult;
+
   /// Titre
   ///
   /// In fr, this message translates to:
@@ -328,6 +340,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucun tag. Écrivez #motclé dans une note pour en créer un.'**
   String get tagsEmpty;
+
+  /// Champ de recherche des tags (S09)
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher dans les tags'**
+  String get tagsSearchHint;
+
+  /// Recherche de tags sans résultat (S09)
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun tag trouvé.'**
+  String get tagsSearchNoResult;
 
   /// Titre
   ///

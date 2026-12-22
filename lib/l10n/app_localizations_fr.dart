@@ -128,11 +128,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get foldersEmpty => 'Aucun dossier.';
 
   @override
+  String get foldersSearchHint => 'Rechercher dans les dossiers';
+
+  @override
+  String get foldersSearchNoResult => 'Aucun dossier trouvé.';
+
+  @override
   String get tagsTitle => 'Tags';
 
   @override
   String get tagsEmpty =>
       'Aucun tag. Écrivez #motclé dans une note pour en créer un.';
+
+  @override
+  String get tagsSearchHint => 'Rechercher dans les tags';
+
+  @override
+  String get tagsSearchNoResult => 'Aucun tag trouvé.';
 
   @override
   String get trashTitle => 'Corbeille';

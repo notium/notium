@@ -1,3 +1,4 @@
+import '../notes/names.dart';
 import '../notes/note_preview.dart';
 import '../notes/note_store.dart';
 
@@ -23,27 +24,6 @@ const excerptLength = 300;
         : preview.substring(0, excerptLength),
   );
 }
-
-/// Forme comparable d'un texte : en minuscules et sans accents, comme
-/// l'index (trigrammes, `remove_diacritics`).
-String normalizeForSearch(String text) {
-  final lower = text.toLowerCase();
-  final out = StringBuffer();
-  for (final rune in lower.runes) {
-    final char = String.fromCharCode(rune);
-    out.write(_unaccented[char] ?? char);
-  }
-  return out.toString();
-}
-
-const _unaccented = {
-  'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', //
-  'ç': 'c', 'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', //
-  'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 'ñ': 'n', //
-  'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', //
-  'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ý': 'y', 'ÿ': 'y', //
-  'œ': 'oe', 'æ': 'ae',
-};
 
 /// Recherche courte (1 ou 2 caractères, D-45) : sur les titres et extraits
 /// de toutes les notes (D-44), en mémoire, dans l'ordre de [notes].

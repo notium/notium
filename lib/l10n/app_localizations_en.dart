@@ -126,10 +126,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get foldersEmpty => 'No folders.';
 
   @override
+  String get foldersSearchHint => 'Search folders';
+
+  @override
+  String get foldersSearchNoResult => 'No folders found.';
+
+  @override
   String get tagsTitle => 'Tags';
 
   @override
   String get tagsEmpty => 'No tags. Write #keyword in a note to create one.';
+
+  @override
+  String get tagsSearchHint => 'Search tags';
+
+  @override
+  String get tagsSearchNoResult => 'No tags found.';
 
   @override
   String get trashTitle => 'Trash';
