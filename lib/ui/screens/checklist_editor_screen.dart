@@ -327,12 +327,11 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return CallbackShortcuts(
-      // Demande de Bertrand du 18/12/2026 : Échap ou Ctrl+Échap ferme la
-      // liste, en l'enregistrant.
+      // Demande de Bertrand du 18/12/2026 : Échap ferme la liste, en
+      // l'enregistrant.
       bindings: {
         editorToggleBarsShortcut: _bars.toggle,
-        for (final shortcut in closeNoteShortcuts)
-          shortcut: () => unawaited(_saveAndClose()),
+        closeNoteShortcut: () => unawaited(_saveAndClose()),
       },
       child: Focus(
         focusNode: _shortcutsFocus,

@@ -22,13 +22,9 @@ const newChecklistShortcut = SingleActivator(
   control: true,
 );
 
-/// Édition d'une note : ferme la note (en l'enregistrant). Ctrl+Échap est
-/// pris par le système sous Windows (menu Démarrer) : Échap seul marche
-/// partout.
-const closeNoteShortcuts = [
-  SingleActivator(LogicalKeyboardKey.escape, control: true),
-  SingleActivator(LogicalKeyboardKey.escape),
-];
+/// Édition d'une note ou d'une liste : la ferme (en l'enregistrant). Échap
+/// seulement : Ctrl+Échap est retiré (demande de Bertrand du 22/12/2026).
+const closeNoteShortcut = SingleActivator(LogicalKeyboardKey.escape);
 
 /// Édition d'une note : indente les éléments de liste sélectionnés
 /// (demande de Bertrand du 19/12/2026).
