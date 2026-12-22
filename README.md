@@ -108,7 +108,7 @@ machine : sans elles, une version installée ne peut plus être mise à jour.
 | `fonts/` | Polices, nommées par rôle (voir `fonts/README.md`) |
 | `licenses/` | Texte de chaque licence tierce, suivi des droits d'auteur des dépendances concernées |
 | `SBOM.csv` | Liste des dépendances embarquées : nom, version, licence (SPDX) |
-| `tool/` | Outils de développement (génération du SBOM) |
+| `tool/` | Outils de développement (SBOM, synchronisation des forks) |
 | `test/` | Tests unitaires et de widgets ; chaque critère d'acceptation de la spécification a son test |
 
 Les identifiants entre parenthèses dans le code et les tests (`S03`, `B-04`, `CA-S03-1`, `D-21`…) renvoient à la spécification des écrans.
@@ -119,7 +119,7 @@ Toute chaîne d'interface est dans `lib/l10n/`. Pour ajouter un texte : ajoutez 
 
 ## Dépendances, SBOM et licences
 
-Les dépendances sont limitées à la liste validée de la spécification (Annexe C.4). Chaque dépendance directe est prise dans son fork sous l'organisation `notium`, figé sur un commit : la version publiée est écrite dans `dependencies`, la source (dépôt et commit) dans `dependency_overrides`, qui s'impose aussi aux paquets du SDK Flutter. Le test `test/repo/forks_test.dart` le vérifie ; pour monter de version, mettre à jour le fork, puis la version et le commit dans `pubspec.yaml`. Dans `SBOM.csv`, la version d'un paquet pris dans un fork s'écrit `version@commit`.
+Les dépendances sont limitées à la liste validée de la spécification (Annexe C.4). Chaque dépendance directe est prise dans son fork sous l'organisation `notium`, figé sur un commit : la version publiée est écrite dans `dependencies`, la source (dépôt et commit) dans `dependency_overrides`, qui s'impose aussi aux paquets du SDK Flutter. Le test `test/repo/forks_test.dart` le vérifie ; pour monter de version, voir « Synchroniser les forks ». Dans `SBOM.csv`, la version d'un paquet pris dans un fork s'écrit `version@commit`.
 
 Après tout ajout ou mise à jour de dépendance :
 
@@ -129,6 +129,32 @@ dart run tool/generate_sbom.dart
 ```
 
 Le script met à jour `SBOM.csv` et les sections de droits d'auteur de `licenses/`. Il s'arrête si une licence n'est pas reconnue : elle doit alors être revue à la main avant l'ajout. Le test `test/repo/sbom_test.dart` échoue si le SBOM ou les licences ne correspondent plus aux dépendances résolues. Les ressources qui ne sont pas des paquets Dart (polices) sont déclarées dans `tool/sbom/extra_resources.csv`.
+
+### Synchroniser les forks
+
+Une fois par semaine, les forks sont mis à jour depuis leur source. **Règle : n'utiliser qu'une version stable publiée depuis au moins 10 jours**, pour laisser le temps de repérer une version publiée par un acteur malveillant.
+
+```sh
+dart run tool/sync_forks.dart            # rapport seul, ne change rien
+dart run tool/sync_forks.dart --apply    # avance les forks et pubspec.yaml
+```
+
+- L'âge d'une version est celui de sa publication sur pub.dev : les dates de Git peuvent être falsifiées.
+- Le commit retenu est celui dont le contenu est identique à l'archive publiée sur pub.dev (exemples, tests et documents mis à part). Un tag déplacé après coup est donc sans effet.
+- Le fork avance jusqu'à ce commit, pas plus loin, et n'est jamais réécrit. Ne pas utiliser le bouton « Sync fork » de GitHub, qui prend aussi le code non publié.
+- Une anomalie (contenu introuvable, historique de la source réécrit, version retirée) laisse la dépendance en l'état et demande un avis humain.
+
+`--apply` demande le droit d'écriture sur les forks. Ensuite :
+
+```sh
+flutter pub get
+dart run tool/check_dependency_age.dart
+dart run tool/generate_sbom.dart
+```
+
+`check_dependency_age.dart` applique la règle à toutes les dépendances changées, transitives comprises ; la CI le lance sur chaque pull request. S'il refuse une dépendance transitive, écrire une version plus ancienne dans `dependency_overrides`, lancer `flutter pub get`, retirer cette ligne et relancer `flutter pub get` : `pubspec.lock` garde la version choisie. Si ce n'est pas possible, reporter la mise à jour d'une semaine.
+
+La source de chaque fork est écrite dans `tool/forks/sources.yaml`, à compléter à chaque nouveau fork.
 
 ## Polices et logos
 
