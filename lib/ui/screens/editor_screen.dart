@@ -20,14 +20,12 @@ import '../../core/notes/note_images.dart';
 import '../../core/notes/note_voices.dart';
 import '../../l10n/app_localizations.dart';
 import '../shortcuts.dart';
+import '../widgets/fading_bar.dart';
 import '../widgets/folder_dialogs.dart';
 import '../widgets/live_markdown_controller.dart';
 import '../widgets/share_note.dart';
 import '../widgets/voice_widgets.dart';
 import 'editor_bars_controller.dart';
-
-/// Durée du fondu des barres (B-05).
-const editorBarsFadeDuration = Duration(milliseconds: 500);
 
 /// Largeur maximale du texte, pour rester lisible sur grand écran (§7.1).
 const editorMaxTextWidth = 720.0;
@@ -497,13 +495,13 @@ class _EditorScreenState extends State<EditorScreen> {
                 listenable: _bars,
                 builder: (context, _) => Column(
                   children: [
-                    _FadingBar(
+                    FadingBar(
                       key: const Key('editor-top-bar'),
                       visible: _bars.barsVisible,
                       child: _buildTopBar(l10n),
                     ),
                     Expanded(child: _buildBody(l10n)),
-                    _FadingBar(
+                    FadingBar(
                       key: const Key('editor-bottom-bar'),
                       visible: _bars.barsVisible,
                       child: _buildBottomBar(l10n),
@@ -643,33 +641,6 @@ class _EditorScreenState extends State<EditorScreen> {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Barre qui apparaît et disparaît en fondu ; masquée, elle ne reçoit aucun
-/// toucher (B-05).
-class _FadingBar extends StatelessWidget {
-  const _FadingBar({super.key, required this.visible, required this.child});
-
-  final bool visible;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: !visible,
-      child: ExcludeFocus(
-        excluding: !visible,
-        child: AnimatedOpacity(
-          opacity: visible ? 1 : 0,
-          duration: editorBarsFadeDuration,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: child,
           ),
         ),
       ),

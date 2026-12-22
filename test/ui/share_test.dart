@@ -164,6 +164,9 @@ void main() {
         sharing: () => sharing,
       ),
     );
+    // Un tap sur le titre affiche les barres, masquées à l'ouverture.
+    await tester.tap(find.byKey(const Key('checklist-title')));
+    await tester.pumpAndSettle();
     await _tapShare(tester, 'checklist-menu', 'checklist-share');
     await _settleShare(tester, () => sharing.shared.isNotEmpty);
     expect(sharing.shared.single.text, startsWith('%PDF-'));
