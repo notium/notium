@@ -4,7 +4,9 @@ Notium est une application de prise de notes simple, sans distraction et respect
 
 Plateformes, par ordre de priorité : **Android**, puis **Linux** (Ubuntu 26.04 LTS), puis **Windows 11**. Langues : **français** (par défaut) et **anglais (US)**. Thème : **sombre uniquement**.
 
-> État : prototype. On peut écrire, retrouver, chercher et supprimer des notes, et les synchroniser par SSH (essai S1 : vérifié sur Ubuntu, à essayer sur Android et Windows). Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
+> État : versions publiées pour Android et Linux ([releases](https://github.com/notium/notium/releases)). La synchronisation par SSH est vérifiée sur ces deux plateformes ; Windows n'a pas encore été essayé. Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
+>
+> Pour développer, avec ou sans assistant IA : lire [`AGENTS.md`](AGENTS.md).
 
 ## Prérequis
 
@@ -158,7 +160,7 @@ La source de chaque fork est écrite dans `tool/forks/sources.yaml`, à complét
 
 Les polices de `fonts/` sont provisoires pour le texte (IBM Plex Sans ExtraLight, cible : Light). Pour les remplacer, suivez `fonts/README.md`. Un test affiche un avertissement tant qu'une police est provisoire, sans jamais faire échouer la construction.
 
-Le répertoire `logos/` sera ajouté quand ses fichiers seront fournis.
+Les logos et icônes sont dans `logos/` (voir `logos/README.md`). Après un remplacement, lancer `tool/update_icons.sh`, et `tool/make_dev_icons.py` pour les icônes de Notium dev.
 
 ## Licence
 

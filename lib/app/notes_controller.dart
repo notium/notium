@@ -254,7 +254,7 @@ class NotesController extends ChangeNotifier {
     return saved;
   }
 
-  /// Copie l'image [source] dans `.notium_img/<année>/<mois>/` et rend son
+  /// Copie l'image [source] dans `.notium_img/AAAA/MM/JJ/` et rend son
   /// chemin dans le dépôt. Elle est commitée avec la note à son
   /// enregistrement (voir [save]) ; sinon, [discardImages] la retire.
   Future<String> addImage(File source) async {
@@ -286,7 +286,8 @@ class NotesController extends ChangeNotifier {
   File? imageFile(String src, {String? notePath}) =>
       NoteImages.resolve(src, root: _store.root.path, notePath: notePath);
 
-  /// Déplace une note vers la corbeille (§8.1). La purge reste à faire.
+  /// Déplace une note vers la corbeille (§8.1) ; [purgeTrash] l'y supprime
+  /// après 30 jours.
   Future<void> moveToTrash(String path) async {
     await _ready;
     final trashed = await _store.moveToTrash(path);
