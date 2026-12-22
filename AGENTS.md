@@ -20,7 +20,7 @@ Bertrand est le propriétaire et le product manager : il décide du comportement
 - **Règle des 10 jours** : n'utiliser qu'une version stable publiée depuis au moins 10 jours, pour toute dépendance ajoutée ou mise à jour, transitives comprises. Elle protège d'une version publiée par un acteur malveillant après la compromission d'une dépendance. `dart run tool/check_dependency_age.dart` le vérifie (lancé par la CI). Règle demandée par Bertrand le 22/12/2026, sans exception sauf accord de sa part.
 - **Forks** : ils se synchronisent avec `dart run tool/sync_forks.dart` (voir `README.md`), jamais avec le bouton « Sync fork » de GitHub, qui prend aussi le code non publié.
 - **SBOM à jour.** Tout ajout, mise à jour ou retrait d'une dépendance, transitives comprises, passe par `dart run tool/generate_sbom.dart`, qui réécrit `SBOM.csv` et les droits d'auteur de `licenses/`. Committer ces fichiers avec `pubspec.lock`, sans les modifier à la main. Une police ou une autre ressource tierce qui n'est pas un paquet s'ajoute d'abord dans `tool/sbom/extra_resources.csv`, et ses droits d'auteur dans `licenses/` s'écrivent à la main. Si le script s'arrête sur une licence non reconnue, demander à Bertrand. `test/repo/sbom_test.dart` vérifie l'ensemble.
-- **APK publié** : toujours nommé `notium-<version>.apk` (exemple : `notium-1.5.0.apk`).
+- **APK publié** : toujours nommé `notium-<version>.apk` (exemple : `notium-1.5.0.apk`), et construit pour arm64 seulement avec la commande de la recette 5.4 (décision de Bertrand du 22/12/2026). Ne retirer aucune de ses options et ne pas ajouter `--split-debug-info` : voir « APK publié » dans `README.md`.
 - **Avant de pousser** : format, analyse et tests (section 2), tous verts.
 - **Travailler sur une branche**, ouvrir une pull request, attendre la CI. Ne fusionner dans `main` et ne publier une version que si Bertrand le demande.
 - **Ne jamais** afficher, copier ou committer `android/key.properties`, un fichier `.jks` ou une clé SSH.
@@ -142,8 +142,10 @@ flutter test test/repo/sbom_test.dart test/repo/forks_test.dart test/repo/forks_
 3. Construire sur le PC de Bertrand, qui a la clé de signature :
 
 ```sh
-flutter build apk --release --dart-define=NOTIUM_VERSION=x.y.z
-cp build/app/outputs/flutter-apk/app-release.apk build/notium-x.y.z.apk
+flutter build apk --release --split-per-abi --target-platform android-arm64 \
+  -P force-version-code-ignoring-abi=true \
+  --dart-define=NOTIUM_VERSION=x.y.z
+cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/notium-x.y.z.apk
 flutter build linux --release --dart-define=NOTIUM_VERSION=x.y.z
 ```
 

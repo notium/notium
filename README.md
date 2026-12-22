@@ -25,8 +25,11 @@ tool/run_prototype_test.sh   # scénario complet dans la vraie application (Linu
 flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Android)
 
 # Construction avec la version affichée dans les réglages
-flutter build apk --dart-define=NOTIUM_VERSION=1.5.1
-cp build/app/outputs/flutter-apk/app-release.apk notium-1.5.1.apk  # APK publié : notium-<version>.apk
+# APK publié, arm64 seulement : voir « APK publié » plus bas
+flutter build apk --release --split-per-abi --target-platform android-arm64 \
+  -P force-version-code-ignoring-abi=true \
+  --dart-define=NOTIUM_VERSION=1.5.1
+cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-1.5.1.apk
 flutter build linux --dart-define=NOTIUM_VERSION=1.5.1
 build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le dock (Linux)
 flutter build windows --dart-define=NOTIUM_VERSION=1.5.1
@@ -80,6 +83,24 @@ la note, à ouvrir depuis un lecteur PDF qui gère les pièces jointes).
   Windows), sans écraser un export précédent. Un message de l'application
   propose d'ouvrir le dossier ; sous Linux, une notification du bureau
   (`notify-send`) le propose aussi.
+
+## APK publié
+
+L'APK publié, `notium-<version>.apk`, ne contient que les bibliothèques
+arm64 : environ 32,5 Mo au lieu de 93 (taille calculée à partir de l'APK 1.5.1).
+Il ne s'installe pas sur un téléphone 32 bits ni sur un appareil x86. Les
+options de la commande de construction vont ensemble :
+
+- `--split-per-abi --target-platform android-arm64` : arm64 seulement. Sans
+  `--split-per-abi`, les bibliothèques des dépendances pour les autres
+  processeurs restent dans l'APK.
+- `-P force-version-code-ignoring-abi=true` : garde le numéro interne de
+  `pubspec.yaml`. Sans cette option, Flutter y ajoute 2000, et Android
+  refuserait ensuite une mise à jour dont le numéro est plus petit.
+
+Ne pas ajouter `--split-debug-info` : l'APK garde ses données de débogage
+(environ 1,5 Mo), pour que les traces d'erreur restent lisibles sans fichier à
+part.
 
 ## Signature Android
 
