@@ -10,6 +10,7 @@ import 'package:record/record.dart' as rec;
 import '../core/audio/ogg_opus_reader.dart';
 import '../core/audio/ogg_opus_writer.dart';
 import 'opus.dart';
+import 'windows_audio.dart';
 
 import 'voice.dart';
 
@@ -19,11 +20,15 @@ const deviceVoiceServices = VoiceServices(
   player: createDevicePlayer,
 );
 
-/// Enregistreur de la plateforme ; Windows viendra dans une étape séparée,
-/// avec une libopus embarquée.
+/// Nom de la libopus : celle du système sous Linux, celle livrée à côté de
+/// `notium.exe` sous Windows (construite depuis le fork `notium/opus`).
+String get opusLibraryName => Platform.isWindows ? 'opus.dll' : 'libopus.so.0';
+
+/// Enregistreur de la plateforme.
 VoiceRecorder createDeviceRecorder() => switch (Platform.operatingSystem) {
   'linux' => LinuxVoiceRecorder(),
   'android' => AndroidVoiceRecorder(),
+  'windows' => WindowsVoiceRecorder(),
   _ => const UnavailableVoiceRecorder(),
 };
 
@@ -57,8 +62,11 @@ class UnavailableVoiceRecorder implements VoiceRecorder {
 }
 
 /// Lecteur de la plateforme.
-VoicePlayer createDevicePlayer() =>
-    Platform.isLinux ? PipewireVoicePlayer() : JustAudioVoicePlayer();
+VoicePlayer createDevicePlayer() => switch (Platform.operatingSystem) {
+  'linux' => PipewireVoicePlayer(),
+  'windows' => WindowsVoicePlayer(),
+  _ => JustAudioVoicePlayer(),
+};
 
 /// Android : lecture par `just_audio` (ExoPlayer, qui lit l'Ogg Opus).
 class JustAudioVoicePlayer implements VoicePlayer {
@@ -130,22 +138,34 @@ class JustAudioVoicePlayer implements VoicePlayer {
   }
 }
 
-/// Linux : Notium décode l'Ogg Opus avec la libopus du système et envoie le
-/// son à `pw-play` (PipeWire, installé avec le bureau). Pause et saut
-/// arrêtent `pw-play` puis le relancent à la bonne position.
-class PipewireVoicePlayer implements VoicePlayer {
-  PipewireVoicePlayer({
-    this.command = 'pw-play',
-    this.opusLibrary = 'libopus.so.0',
-  });
+/// Lecture d'un son déjà décodé ([DecodedVoice]) sur une sortie audio.
+abstract interface class PcmOutput {
+  /// Joue [audio] à partir de l'échantillon [startFrame] (par canal).
+  Future<PcmPlayback> start(DecodedVoice audio, int startFrame);
+}
 
-  final String command;
+/// Une lecture en cours sur une [PcmOutput].
+abstract interface class PcmPlayback {
+  /// Se termine quand le son est fini ou que la lecture est arrêtée.
+  Future<void> get done;
+
+  /// Arrête la lecture, sans attendre la fin du son.
+  Future<void> stop();
+}
+
+/// Linux et Windows : Notium décode l'Ogg Opus avec la libopus, puis envoie
+/// le son à la sortie audio de la plateforme ([output]). Pause et saut
+/// arrêtent la sortie puis la relancent à la bonne position.
+class DecodedVoicePlayer implements VoicePlayer {
+  DecodedVoicePlayer({required this.output, required this.opusLibrary});
+
+  final PcmOutput output;
   final String opusLibrary;
   final _controller = StreamController<VoicePlayback>.broadcast();
   final _clock = Stopwatch();
   String? _path;
   DecodedVoice? _audio;
-  Process? _process;
+  PcmPlayback? _playing;
   Timer? _tick;
   Duration _offset = Duration.zero;
 
@@ -160,7 +180,7 @@ class PipewireVoicePlayer implements VoicePlayer {
     if (_controller.isClosed) return;
     _controller.add(
       VoicePlayback(
-        playing: _process != null,
+        playing: _playing != null,
         position: completed ? Duration.zero : _position,
         duration: _audio?.duration,
         completed: completed,
@@ -188,36 +208,19 @@ class PipewireVoicePlayer implements VoicePlayer {
     _offset = from < Duration.zero
         ? Duration.zero
         : (from > audio.duration ? audio.duration : from);
-    final process = _process = await Process.start(command, [
-      '--raw',
-      '--rate',
-      '48000',
-      '--channels',
-      '${audio.channels}',
-      '--format',
-      's16',
-      '-',
-    ]);
-    unawaited(process.stdout.drain<void>());
-    unawaited(process.stderr.drain<void>());
-    final start = _offset.inMicroseconds * 48000 ~/ 1000000 * audio.channels;
-    process.stdin.add(
-      audio.pcm.buffer.asUint8List(
-        audio.pcm.offsetInBytes + start * 2,
-        (audio.pcm.length - start) * 2,
-      ),
+    final playing = _playing = await output.start(
+      audio,
+      _offset.inMicroseconds * 48000 ~/ 1000000,
     );
-    // Le processus arrêté pour une pause ferme le tube : erreur attendue.
-    unawaited(process.stdin.close().then((_) {}, onError: (_) {}));
     _clock
       ..reset()
       ..start();
     _tick = Timer.periodic(const Duration(milliseconds: 200), (_) => _emit());
     unawaited(
-      process.exitCode.then((_) {
-        if (_process != process) return;
+      playing.done.then((_) {
+        if (_playing != playing) return;
         // Fin naturelle : retour au début.
-        _process = null;
+        _playing = null;
         _tick?.cancel();
         _clock
           ..stop()
@@ -229,18 +232,17 @@ class PipewireVoicePlayer implements VoicePlayer {
     _emit();
   }
 
-  /// Arrête `pw-play` sans signaler de fin de lecture.
+  /// Arrête la sortie sans signaler de fin de lecture.
   Future<void> _stop() async {
     _tick?.cancel();
-    final process = _process;
-    _process = null;
-    if (process == null) return;
+    final playing = _playing;
+    _playing = null;
+    if (playing == null) return;
     _offset = _position;
     _clock
       ..stop()
       ..reset();
-    process.kill();
-    await process.exitCode;
+    await playing.stop();
   }
 
   @override
@@ -251,14 +253,14 @@ class PipewireVoicePlayer implements VoicePlayer {
 
   @override
   Future<void> resume() async {
-    if (_audio == null || _process != null) return;
+    if (_audio == null || _playing != null) return;
     await _startAt(_offset);
   }
 
   @override
   Future<void> seek(Duration position) async {
     if (_audio == null) return;
-    if (_process != null) {
+    if (_playing != null) {
       await _startAt(position);
     } else {
       _offset = position < Duration.zero
@@ -272,6 +274,70 @@ class PipewireVoicePlayer implements VoicePlayer {
   Future<void> dispose() async {
     await _stop();
     await _controller.close();
+  }
+}
+
+/// Linux : son envoyé à `pw-play` (PipeWire, installé avec le bureau).
+class PipewireVoicePlayer extends DecodedVoicePlayer {
+  PipewireVoicePlayer({
+    String command = 'pw-play',
+    super.opusLibrary = 'libopus.so.0',
+  }) : super(output: PipewirePcmOutput(command));
+}
+
+/// Windows : son envoyé à la sortie audio par défaut (API waveOut de
+/// Windows) ; libopus livrée avec l'application.
+class WindowsVoicePlayer extends DecodedVoicePlayer {
+  WindowsVoicePlayer({super.opusLibrary = 'opus.dll'})
+    : super(output: WaveOutPcmOutput());
+}
+
+/// Sortie par `pw-play` : un processus par lecture, qui reçoit le son brut
+/// sur son entrée standard.
+class PipewirePcmOutput implements PcmOutput {
+  PipewirePcmOutput(this.command);
+
+  final String command;
+
+  @override
+  Future<PcmPlayback> start(DecodedVoice audio, int startFrame) async {
+    final process = await Process.start(command, [
+      '--raw',
+      '--rate',
+      '48000',
+      '--channels',
+      '${audio.channels}',
+      '--format',
+      's16',
+      '-',
+    ]);
+    unawaited(process.stdout.drain<void>());
+    unawaited(process.stderr.drain<void>());
+    final start = startFrame * audio.channels;
+    process.stdin.add(
+      audio.pcm.buffer.asUint8List(
+        audio.pcm.offsetInBytes + start * 2,
+        (audio.pcm.length - start) * 2,
+      ),
+    );
+    // Le processus arrêté pour une pause ferme le tube : erreur attendue.
+    unawaited(process.stdin.close().then((_) {}, onError: (_) {}));
+    return _ProcessPlayback(process);
+  }
+}
+
+class _ProcessPlayback implements PcmPlayback {
+  _ProcessPlayback(this._process);
+
+  final Process _process;
+
+  @override
+  Future<void> get done => _process.exitCode;
+
+  @override
+  Future<void> stop() async {
+    _process.kill();
+    await _process.exitCode;
   }
 }
 
@@ -361,42 +427,36 @@ class AndroidVoiceRecorder implements VoiceRecorder {
   }
 }
 
-/// Linux : capture par PipeWire (`pw-record`, installé avec le bureau),
-/// encodage par la libopus du système, conteneur Ogg écrit par Notium. Rien
-/// n'est à installer en plus.
+/// Enregistreur Ogg Opus écrit par Notium : une source de son brut (mono,
+/// 48 kHz, 16 bits) est encodée par la libopus, trame par trame.
 ///
 /// En pause, la capture continue mais les échantillons sont ignorés.
-class LinuxVoiceRecorder implements VoiceRecorder {
-  LinuxVoiceRecorder({
-    this.command = 'pw-record',
-    this.arguments = const [
-      '--raw',
-      '--rate',
-      '48000',
-      '--channels',
-      '1',
-      '--format',
-      's16',
-      '-',
-    ],
-    this.opusLibrary = 'libopus.so.0',
-  });
+abstract class OggOpusVoiceRecorder implements VoiceRecorder {
+  OggOpusVoiceRecorder({required this.opusLibrary});
 
-  final String command;
-  final List<String> arguments;
   final String opusLibrary;
 
   @override
   String get extension => '.ogg';
 
-  Process? _process;
   OpusEncoder? _encoder;
   OggOpusWriter? _writer;
   File? _file;
   bool _paused = false;
   final _pending = BytesBuilder();
   int _samples = 0;
-  Future<void>? _reading;
+  StreamSubscription<List<int>>? _reading;
+  Future<void>? _readingDone;
+
+  /// Démarre la capture : son brut, mono, 48 kHz, 16 bits petit-boutiste.
+  Future<Stream<List<int>>> openCapture();
+
+  /// Vérifie, juste après le démarrage, que la capture tourne ; lève une
+  /// erreur sinon (l'enregistrement est alors annulé).
+  Future<void> checkCapture() async {}
+
+  /// Arrête la capture ; le flux de [openCapture] se termine.
+  Future<void> closeCapture();
 
   @override
   Future<bool> isAvailable() async {
@@ -409,25 +469,30 @@ class LinuxVoiceRecorder implements VoiceRecorder {
   }
 
   @override
-  Future<bool> requestPermission() async => true;
-
-  @override
   Future<void> start(File file) async {
     _file = file;
+    _samples = 0;
+    _paused = false;
+    _pending.clear();
     final encoder = _encoder = OpusEncoder(
       bitrate: voiceBitrate,
       library: opusLibrary,
     );
     _writer = OggOpusWriter(file.openWrite(), preSkip: encoder.preSkip);
-    final process = _process = await Process.start(command, arguments);
-    unawaited(process.stderr.drain<void>());
-    _reading = process.stdout.forEach(_onPcm);
-    final early = await process.exitCode
-        .then<int?>((code) => code)
-        .timeout(const Duration(milliseconds: 300), onTimeout: () => null);
-    if (early != null) {
+    final stream = await openCapture();
+    final done = Completer<void>();
+    _readingDone = done.future;
+    _reading = stream.listen(
+      _onPcm,
+      onDone: done.complete,
+      onError: (Object _) {},
+      cancelOnError: false,
+    );
+    try {
+      await checkCapture();
+    } catch (_) {
       await cancel();
-      throw ProcessException(command, arguments, 'exited with $early', early);
+      rethrow;
     }
   }
 
@@ -455,12 +520,14 @@ class LinuxVoiceRecorder implements VoiceRecorder {
   }
 
   Future<void> _stopCapture() async {
-    final process = _process;
-    _process = null;
-    if (process == null) return;
-    process.kill();
-    await process.exitCode;
-    await _reading;
+    final reading = _reading;
+    _reading = null;
+    if (reading == null) return;
+    await closeCapture();
+    // Les derniers échantillons arrivent avant la fin du flux ; une source
+    // qui ne se fermerait pas ne bloque pas l'arrêt pour autant.
+    await _readingDone!.timeout(const Duration(seconds: 2), onTimeout: () {});
+    await reading.cancel();
   }
 
   @override
@@ -486,7 +553,9 @@ class LinuxVoiceRecorder implements VoiceRecorder {
       _encodeFrame(Uint8List(OpusEncoder.frameSamples * 2), valid: 0);
     }
     await _writer!.close(validSamples: _samples);
+    _writer = null;
     _encoder!.dispose();
+    _encoder = null;
     if (_samples == 0) {
       await _file!.delete();
       throw const FileSystemException('empty recording');
@@ -502,5 +571,109 @@ class LinuxVoiceRecorder implements VoiceRecorder {
     _encoder = null;
     final file = _file;
     if (file != null && await file.exists()) await file.delete();
+  }
+}
+
+/// Linux : capture par PipeWire (`pw-record`, installé avec le bureau),
+/// encodage par la libopus du système, conteneur Ogg écrit par Notium. Rien
+/// n'est à installer en plus.
+class LinuxVoiceRecorder extends OggOpusVoiceRecorder {
+  LinuxVoiceRecorder({
+    this.command = 'pw-record',
+    this.arguments = const [
+      '--raw',
+      '--rate',
+      '48000',
+      '--channels',
+      '1',
+      '--format',
+      's16',
+      '-',
+    ],
+    super.opusLibrary = 'libopus.so.0',
+  });
+
+  final String command;
+  final List<String> arguments;
+  Process? _process;
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<Stream<List<int>>> openCapture() async {
+    final process = _process = await Process.start(command, arguments);
+    unawaited(process.stderr.drain<void>());
+    return process.stdout;
+  }
+
+  @override
+  Future<void> checkCapture() async {
+    final process = _process!;
+    final early = await process.exitCode
+        .then<int?>((code) => code)
+        .timeout(const Duration(milliseconds: 300), onTimeout: () => null);
+    if (early != null) {
+      throw ProcessException(command, arguments, 'exited with $early', early);
+    }
+  }
+
+  @override
+  Future<void> closeCapture() async {
+    final process = _process;
+    _process = null;
+    if (process == null) return;
+    process.kill();
+    await process.exitCode;
+  }
+}
+
+/// Windows : capture du micro par le paquet `record` (son brut, sans
+/// encodage), encodage par la libopus livrée avec l'application.
+class WindowsVoiceRecorder extends OggOpusVoiceRecorder {
+  WindowsVoiceRecorder({super.opusLibrary = 'opus.dll'});
+
+  rec.AudioRecorder? _recorder;
+
+  @override
+  Future<bool> isAvailable() async {
+    if (!await super.isAvailable()) return false;
+    final recorder = rec.AudioRecorder();
+    try {
+      return await recorder.isEncoderSupported(rec.AudioEncoder.pcm16bits);
+    } finally {
+      await recorder.dispose();
+    }
+  }
+
+  @override
+  Future<bool> requestPermission() async {
+    final recorder = rec.AudioRecorder();
+    try {
+      return await recorder.hasPermission();
+    } finally {
+      await recorder.dispose();
+    }
+  }
+
+  @override
+  Future<Stream<List<int>>> openCapture() async {
+    final recorder = _recorder = rec.AudioRecorder();
+    return recorder.startStream(
+      const rec.RecordConfig(
+        encoder: rec.AudioEncoder.pcm16bits,
+        sampleRate: voiceSampleRate,
+        numChannels: 1,
+      ),
+    );
+  }
+
+  @override
+  Future<void> closeCapture() async {
+    final recorder = _recorder;
+    _recorder = null;
+    if (recorder == null) return;
+    await recorder.stop();
+    await recorder.dispose();
   }
 }
