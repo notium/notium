@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import 'note_images.dart';
-
 /// Enregistrements vocaux des notes, demandés par Bertrand le 18/12/2026, sur
 /// le modèle des images (§8.3) :
 ///
@@ -11,10 +9,10 @@ import 'note_images.dart';
 ///   locale de l'enregistrement (précisé par Bertrand le 18/12/2026) ;
 /// - nom `AAAAMMJJ_HHMMSS_NNNNNN.<ext>`, date et heure UTC de
 ///   l'enregistrement, comme les notes (D-14) ;
-/// - ligne `{{Voice}}({{notium_voice}}/AAAA/MM/JJ/<nom>)` ajoutée en fin de
-///   note : le mot-clé est remplacé par le dossier des enregistrements. Ce
-///   n'est volontairement pas un lien Markdown, pour ne pas être confondu
-///   avec un lien de la note (précisé par Bertrand le 18/12/2026).
+/// - ligne `{{Voice}}({{notium_voice}}/AAAA/MM/JJ/<nom>)` ajoutée à
+///   l'emplacement du curseur (voir `embed_insertion.dart`) : le mot-clé
+///   est remplacé par le dossier des enregistrements. Ce n'est volontairement
+///   pas un lien Markdown, pour ne pas être confondu avec un lien de la note (précisé par Bertrand le 18/12/2026).
 abstract final class NoteVoices {
   /// Dossier caché des enregistrements, à la racine du dépôt.
   static const folder = '.notium_voice';
@@ -44,10 +42,6 @@ abstract final class NoteVoices {
 
   /// Ligne d'un enregistrement dans la note.
   static String markdownLine(String keywordPath) => '$marker($keywordPath)\n';
-
-  /// Ajoute [line] en fin de [body], comme une image.
-  static String append(String body, String line) =>
-      NoteImages.append(body, line);
 
   /// `{{Voice}}(…)` dont la cible contient le mot-clé. Groupe 1 : la cible.
   static final link = RegExp(

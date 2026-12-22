@@ -7,9 +7,10 @@ import 'package:path/path.dart' as p;
 /// - fichiers copiés dans `.notium_img/AAAA/MM/JJ/` à la racine du dépôt,
 ///   sous leur nom d'origine, les grandes images étant compressées au
 ///   passage (D-48, D-50 ; voir `image_compression.dart`) ;
-/// - ligne `![Image]({{notium_img}}/AAAA/MM/JJ/<nom>)` ajoutée en fin de
-///   note : le mot-clé est remplacé par le dossier des images à l'affichage,
-///   si bien que l'image se retrouve quel que soit le dossier de la note.
+/// - ligne `![Image]({{notium_img}}/AAAA/MM/JJ/<nom>)` ajoutée à
+///   l'emplacement du curseur (voir `embed_insertion.dart`) : le mot-clé
+///   est remplacé par le dossier des images à l'affichage, si bien que
+///   l'image se retrouve quel que soit le dossier de la note.
 ///
 /// Dossier, mot-clé et ligne Markdown relevés dans notium-v1
 /// (`lib/settings.dart`, `lib/core/note.dart`, branche
@@ -47,11 +48,6 @@ abstract final class NoteImages {
 
   /// Ligne Markdown d'une image, comme notium-v1.
   static String markdownLine(String keywordPath) => '![Image]($keywordPath)\n';
-
-  /// Ajoute [line] en fin de [body] (seule si la note est vide), comme
-  /// notium-v1.
-  static String append(String body, String line) =>
-      body.isEmpty ? line : '$body\n$line';
 
   /// Nom libre dans [directory] : [name], sinon `nom_1.ext`, `nom_2.ext`…
   /// Une image existante n'est jamais écrasée (D-15).

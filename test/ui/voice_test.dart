@@ -139,6 +139,7 @@ void main() {
   Future<FakeNotesController> record(
     WidgetTester tester, {
     String text = 'Idée',
+    int? cursor,
   }) async {
     final notes = await pumpScreen(
       tester,
@@ -146,6 +147,11 @@ void main() {
     );
     notes.voiceRoot = root;
     await tapBelowEditorText(tester);
+    if (cursor != null) {
+      tester.widget<TextField>(_text).controller!.selection =
+          TextSelection.collapsed(offset: cursor);
+      await tester.pump();
+    }
     await tester.tap(find.byKey(const Key('editor-add-voice')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -153,9 +159,7 @@ void main() {
   }
 
   testWidgets('un appui lance l\'enregistrement ; pause, reprise, puis arrêt '
-      'qui l\'ajoute en fin de note et l\'enregistre avec elle', (
-    tester,
-  ) async {
+      'qui l\'ajoute à la note et l\'enregistre avec elle', (tester) async {
     final notes = await record(tester);
     expect(recorder.calls, ['start']);
     expect(find.text(fr.voiceRecording), findsOneWidget);
@@ -175,6 +179,26 @@ void main() {
     expect(notes.savedImages, [
       '.notium_voice/2026/12/18/20261218_204517_123456.ogg',
     ]);
+  });
+
+  testWidgets('bug du 22/12/2026 : le vocal arrive toujours en fin de note au '
+      'lieu de l\'emplacement du curseur', (tester) async {
+    await record(tester, text: 'Avant\nAprès\nFin', cursor: 5);
+    await tester.tap(find.byKey(const Key('voice-stop')));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester), 'Avant\n${_line}Après\nFin');
+    expect(
+      tester.widget<TextField>(_text).controller!.selection,
+      TextSelection.collapsed(offset: 'Avant\n$_line'.length),
+    );
+  });
+
+  testWidgets('bug du 22/12/2026 : au milieu d\'un mot, le vocal va après le '
+      'mot', (tester) async {
+    await record(tester, text: 'Bonjour Bertrand', cursor: 3);
+    await tester.tap(find.byKey(const Key('voice-stop')));
+    await tester.pumpAndSettle();
+    expect(_fieldText(tester), 'Bonjour \n${_line}Bertrand');
   });
 
   testWidgets('barre du bas réorganisée (demandes du 19/12/2026) : '

@@ -11,6 +11,7 @@ import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
 import '../../app/voice.dart';
 import '../../app/voice_device.dart';
+import '../../core/notes/embed_insertion.dart';
 import '../../core/notes/front_matter.dart';
 import '../../core/notes/list_editing.dart';
 import '../../core/notes/live_markdown.dart';
@@ -260,8 +261,8 @@ class _EditorScreenState extends State<EditorScreen> {
     await NotesScope.read(context).discardImages(images);
   }
 
-  /// Ajoute une image en fin de note (§8.3) : photo ou galerie sur Android,
-  /// fichier sur PC.
+  /// Ajoute une image à l'emplacement du curseur (§8.3) : photo ou galerie
+  /// sur Android, fichier sur PC.
   Future<void> _addImage() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -296,18 +297,14 @@ class _EditorScreenState extends State<EditorScreen> {
       if (file == null || !mounted) return;
       final path = await notes.addImage(file);
       _pendingImages.add(path);
-      _text.text = NoteImages.append(
-        _text.text,
-        NoteImages.markdownLine(NoteImages.keywordPath(path)),
-      );
-      _text.selection = TextSelection.collapsed(offset: _text.text.length);
+      _insertEmbed(NoteImages.markdownLine(NoteImages.keywordPath(path)));
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.editorImageFailed)));
     }
   }
 
-  /// Enregistre un message vocal et l'ajoute en fin de note, comme une
-  /// image (demande de Bertrand du 18/12/2026).
+  /// Enregistre un message vocal et l'ajoute à l'emplacement du curseur,
+  /// comme une image (demande de Bertrand du 18/12/2026).
   Future<void> _addVoice() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -329,11 +326,21 @@ class _EditorScreenState extends State<EditorScreen> {
     );
     if (!kept || !mounted) return;
     _pendingImages.add(path);
-    _text.text = NoteVoices.append(
+    _insertEmbed(NoteVoices.markdownLine(NoteVoices.keywordPath(path)));
+  }
+
+  /// Ajoute la ligne d'une image ou d'un enregistrement à l'emplacement du
+  /// curseur, ou après le texte sélectionné, qui est gardé.
+  void _insertEmbed(String line) {
+    final result = EmbedInsertion.insert(
       _text.text,
-      NoteVoices.markdownLine(NoteVoices.keywordPath(path)),
+      line,
+      offset: _text.selection.end,
     );
-    _text.selection = TextSelection.collapsed(offset: _text.text.length);
+    _text.value = TextEditingValue(
+      text: result.text,
+      selection: TextSelection.collapsed(offset: result.cursor),
+    );
   }
 
   /// Partage la note telle qu'elle est affichée, modifications comprises.
