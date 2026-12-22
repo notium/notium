@@ -511,6 +511,35 @@ class NotesController extends ChangeNotifier {
     return moved;
   }
 
+  /// Déplace plusieurs notes dans [folder] ('' pour la racine), en un seul
+  /// commit dont le message ne contient que les noms de fichiers (S17, D-29).
+  /// Les notes déjà dans ce dossier ne changent pas.
+  Future<void> moveNotes(List<String> paths, String folder) async {
+    await _ready;
+    final touched = <String>[];
+    final done = <String>[];
+    try {
+      for (final path in paths) {
+        final moved = await _store.moveNote(path, folder);
+        if (moved == path) continue;
+        touched.addAll([path, moved]);
+        done.add(path);
+      }
+    } finally {
+      // Ce qui a déjà été déplacé est enregistré, même si une note échoue.
+      if (done.isNotEmpty) {
+        final target = folder.isEmpty ? 'la racine' : folder;
+        await _git.commit(
+          touched,
+          message: 'Déplacement vers $target : ${done.join(', ')}',
+        );
+        unawaited(log.info('dossiers', '${touched.length} fichiers'));
+      }
+      await _reload();
+    }
+    if (done.isNotEmpty) unawaited(sync());
+  }
+
   Future<void> _folderAction(
     Future<List<String>> Function() action,
     String Function() message,

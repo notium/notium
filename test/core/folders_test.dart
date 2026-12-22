@@ -304,5 +304,84 @@ void main() {
       expect(await notes.moveNote(path, 'Travail'), path);
       expect(git.commits, isEmpty);
     });
+
+    test('D-29 : déplacer plusieurs notes fait un seul commit', () async {
+      final a = (await notes.save('secret A'))!;
+      final b = (await notes.save('secret B', folder: 'Perso'))!;
+      final c = (await notes.save('secret C', folder: 'Travail'))!;
+      final d = (await notes.save('secret D'))!;
+      git.commits.clear();
+      git.messages.clear();
+
+      // La note déjà dans le dossier choisi n'est pas touchée.
+      await notes.moveNotes([a, b, c], 'Travail');
+
+      final movedB = 'Travail/${b.split('/').last}';
+      expect(git.commits, [
+        [a, 'Travail/$a', b, movedB],
+      ]);
+      expect(git.messages, ['Déplacement vers Travail : $a, $b']);
+      expect(
+        {for (final n in notes.notes) n.path: n.text},
+        {
+          'Travail/$a': 'secret A',
+          movedB: 'secret B',
+          c: 'secret C',
+          d: 'secret D',
+        },
+      );
+    });
+
+    test('déplacer plusieurs notes à la racine', () async {
+      final a = (await notes.save('a', folder: 'Travail'))!;
+      final b = (await notes.save('b', folder: 'Perso'))!;
+      git.messages.clear();
+
+      await notes.moveNotes([a, b], '');
+
+      expect(notes.notes.map((n) => n.path).toSet(), {
+        a.split('/').last,
+        b.split('/').last,
+      });
+      expect(git.messages, ['Déplacement vers la racine : $a, $b']);
+    });
+
+    test('déplacer des notes de même nom n\'en écrase aucune', () async {
+      for (final folder in ['A', 'B']) {
+        Directory('${store.root.path}/$folder').createSync();
+        File('${store.root.path}/$folder/n.md')
+            .writeAsStringSync('note de $folder');
+      }
+
+      await notes.moveNotes(['A/n.md', 'B/n.md'], 'C');
+
+      expect(
+        {for (final n in notes.notes) n.path: n.text},
+        {'C/n.md': 'note de A', 'C/n_1.md': 'note de B'},
+      );
+    });
+
+    test('déplacer des notes déjà dans le dossier : pas de commit', () async {
+      final path = (await notes.save('a', folder: 'Travail'))!;
+      git.commits.clear();
+      await notes.moveNotes([path], 'Travail');
+      expect(git.commits, isEmpty);
+    });
+
+    test('si une note échoue, celles déjà déplacées sont commitées', () async {
+      final a = (await notes.save('a'))!;
+      final b = (await notes.save('b'))!;
+      git.commits.clear();
+
+      await expectLater(
+        notes.moveNotes([a, 'absente.md', b], 'Travail'),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(git.commits, [
+        [a, 'Travail/$a'],
+      ]);
+      expect(notes.notes.map((n) => n.path).toSet(), {'Travail/$a', b});
+    });
   });
 }
