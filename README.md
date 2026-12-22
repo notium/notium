@@ -28,7 +28,6 @@ flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Andro
 # APK publié, arm64 seulement : voir « APK publié » plus bas
 flutter build apk --release --split-per-abi --target-platform android-arm64 \
   -P force-version-code-ignoring-abi=true \
-  --split-debug-info=build/symbols/1.5.1 \
   --dart-define=NOTIUM_VERSION=1.5.1
 cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-1.5.1.apk
 flutter build linux --dart-define=NOTIUM_VERSION=1.5.1
@@ -88,7 +87,7 @@ la note, à ouvrir depuis un lecteur PDF qui gère les pièces jointes).
 ## APK publié
 
 L'APK publié, `notium-<version>.apk`, ne contient que les bibliothèques
-arm64 : environ 31 Mo au lieu de 93 (taille calculée à partir de l'APK 1.5.1).
+arm64 : environ 32,5 Mo au lieu de 93 (taille calculée à partir de l'APK 1.5.1).
 Il ne s'installe pas sur un téléphone 32 bits ni sur un appareil x86. Les
 options de la commande de construction vont ensemble :
 
@@ -98,10 +97,10 @@ options de la commande de construction vont ensemble :
 - `-P force-version-code-ignoring-abi=true` : garde le numéro interne de
   `pubspec.yaml`. Sans cette option, Flutter y ajoute 2000, et Android
   refuserait ensuite une mise à jour dont le numéro est plus petit.
-- `--split-debug-info` : sort les données de débogage de l'APK. Copier le
-  dossier `build/symbols/<version>` ailleurs après chaque publication, car
-  `flutter clean` l'efface : `flutter symbolize` en a besoin pour lire une
-  trace d'erreur.
+
+Ne pas ajouter `--split-debug-info` : l'APK garde ses données de débogage
+(environ 1,5 Mo), pour que les traces d'erreur restent lisibles sans fichier à
+part.
 
 ## Signature Android
 
