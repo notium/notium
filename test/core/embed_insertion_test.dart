@@ -45,24 +45,42 @@ void main() {
     }
   });
 
-  group('CA-8.3-14 : le texte coupé reste bien formé', () {
+  group('CA-8.3-14 : ni un mot ni un élément Markdown n\'est coupé', () {
     const cases = {
-      'milieu d\'un mot': ('Bon|jour', 'Bon\nIMG\n|jour'),
+      'milieu d\'un mot': ('Bon|jour', 'Bonjour\nIMG\n|'),
+      'milieu d\'un mot suivi d\'un autre': (
+        'Bon|jour Bertrand',
+        'Bonjour \nIMG\n|Bertrand',
+      ),
+      'milieu du dernier mot d\'une ligne': (
+        'Bon|jour\nBertrand',
+        'Bonjour\nIMG\n|Bertrand',
+      ),
+      'la ponctuation reste avec son mot': (
+        'Bon|jour, vous',
+        'Bonjour, \nIMG\n|vous',
+      ),
+      'fin d\'un mot': ('un| deux', 'un \nIMG\n|deux'),
+      'mot collé à du gras': (
+        'm|ot**gras fort** a',
+        'mot**gras fort** \nIMG\n|a',
+      ),
+      'gras collé à un mot': ('**a|b**c d', '**ab**c \nIMG\n|d'),
       'entre deux mots': ('un |deux', 'un \nIMG\n|deux'),
       'milieu d\'un élément de liste': (
-        '- un |deux\n- trois',
-        '- un \nIMG\n|deux\n- trois',
+        '- un d|eux\n- trois',
+        '- un deux\nIMG\n|- trois',
       ),
-      'dans du gras': ('a **b|c** d', 'a **bc**\nIMG\n| d'),
+      'dans du gras': ('a **b|c** d', 'a **bc** \nIMG\n|d'),
       'gras et italique imbriqués': (
         '**a *b|c* d** e',
-        '**a *bc* d**\nIMG\n| e',
+        '**a *bc* d** \nIMG\n|e',
       ),
       'juste avant du gras': ('a |**b**', 'a \nIMG\n|**b**'),
-      'juste après du gras': ('**a**| b', '**a**\nIMG\n| b'),
-      'dans un lien': ('[a](http|://b.fr) c', '[a](http://b.fr)\nIMG\n| c'),
+      'juste après du gras': ('**a**| b', '**a** \nIMG\n|b'),
+      'dans un lien': ('[a](http|://b.fr) c', '[a](http://b.fr) \nIMG\n|c'),
       'dans une adresse': ('https://a|.fr', 'https://a.fr\nIMG\n|'),
-      'dans du code': ('`a|b` c', '`ab`\nIMG\n| c'),
+      'dans du code': ('`a|b` c', '`ab` \nIMG\n|c'),
       'dans une image': ('![a](b|.png)\nc', '![a](b.png)\nIMG\n|c'),
       'dans un vocal': (
         '{{Voice}}({{notium_voice}}/a|.ogg)',
@@ -103,6 +121,11 @@ void main() {
     for (var offset = -1; offset <= body.length; offset++) {
       final result = EmbedInsertion.insert(body, _image, offset: offset);
       final lines = result.text.split('\n');
+      expect(
+        result.text.replaceFirst(_image, ' ').trim().split(RegExp(r'\s+')),
+        body.trim().split(RegExp(r'\s+')),
+        reason: 'aucun mot coupé, curseur en $offset',
+      );
       expect(lines.where((l) => '$l\n' == _image), hasLength(1));
       expect(
         result.text.replaceFirst(_image, '').replaceAll('\n', ''),

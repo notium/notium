@@ -4,12 +4,13 @@ import 'live_markdown.dart';
 /// (bug signalé par Bertrand le 22/12/2026 : ils arrivaient toujours en fin
 /// de note).
 ///
-/// L'objet est toujours seul sur sa ligne. Un mot coupé par le curseur l'est
-/// par un retour à la ligne. Là où couper le texte casserait le Markdown,
-/// l'objet va juste à côté : après un lien, un passage en gras ou un autre
-/// objet ; après un bloc de code ou un tableau, où il ne s'afficherait pas ;
-/// avant la ligne quand le curseur est dans la marque qui l'ouvre (`- `,
-/// `# `…). Aucun caractère de la note n'est retiré.
+/// L'objet est toujours seul sur sa ligne. Rien n'est coupé : quand le
+/// curseur est dans un mot, l'objet va après ce mot, et le mot suivant passe
+/// à la ligne d'après (précisé par Bertrand le 22/12/2026). De même, il va
+/// après un lien, un passage en gras ou un autre objet ; après un bloc de
+/// code ou un tableau, où il ne s'afficherait pas ; et avant la ligne quand
+/// le curseur est dans la marque qui l'ouvre (`- `, `# `…). Aucun caractère
+/// de la note n'est retiré.
 abstract final class EmbedInsertion {
   /// Ajoute [line] (une ligne, saut de ligne compris) à [body] et rend le
   /// nouveau texte, avec la position du curseur : au début de la ligne qui
@@ -46,13 +47,37 @@ abstract final class EmbedInsertion {
 
   /// Position la plus proche de [offset] où couper [body] ne casse rien.
   static int _safeOffset(String body, int offset) {
-    final at = _afterConstruct(LiveMarkdown.parse(body).runs, offset);
-    if (at != offset) return at;
-    final lineStart = offset == 0 ? 0 : body.lastIndexOf('\n', offset - 1) + 1;
-    final newline = body.indexOf('\n', lineStart);
-    final line = body.substring(lineStart, newline < 0 ? null : newline);
-    final marks = _lineMarks.matchAsPrefix(line)!.end;
-    return offset - lineStart <= marks ? lineStart : offset;
+    final runs = LiveMarkdown.parse(body).runs;
+    var at = _afterConstruct(runs, offset);
+    if (at == offset) {
+      final lineStart = offset == 0
+          ? 0
+          : body.lastIndexOf('\n', offset - 1) + 1;
+      final newline = body.indexOf('\n', lineStart);
+      final line = body.substring(lineStart, newline < 0 ? null : newline);
+      final marks = _lineMarks.matchAsPrefix(line)!.end;
+      if (offset - lineStart <= marks) return lineStart;
+    }
+    // Un mot peut être collé à un élément Markdown, et l'inverse.
+    for (var previous = -1; previous != at;) {
+      previous = at;
+      at = _afterConstruct(runs, _afterWord(body, at));
+    }
+    return at;
+  }
+
+  static final _space = RegExp(r'[ \t\n]');
+  static final _restOfWord = RegExp(r'[^ \t\n]*');
+  static final _spaces = RegExp(r'[ \t]*');
+
+  /// Fin du mot qui contient [offset], ponctuation comprise, puis des espaces
+  /// qui le suivent : le mot d'après commence ainsi sa ligne.
+  static int _afterWord(String body, int offset) {
+    if (offset == 0 || body[offset - 1] == '\n') return offset;
+    final wordEnd = _space.hasMatch(body[offset - 1])
+        ? offset
+        : _restOfWord.matchAsPrefix(body, offset)!.end;
+    return _spaces.matchAsPrefix(body, wordEnd)!.end;
   }
 
   /// Fin de l'élément Markdown qui contient [offset], ou [offset] s'il n'est

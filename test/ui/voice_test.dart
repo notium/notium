@@ -193,12 +193,12 @@ void main() {
     );
   });
 
-  testWidgets('bug du 22/12/2026 : au milieu d\'un mot, le vocal est seul sur '
-      'sa ligne', (tester) async {
-    await record(tester, text: 'Bonjour', cursor: 3);
+  testWidgets('bug du 22/12/2026 : au milieu d\'un mot, le vocal va après le '
+      'mot', (tester) async {
+    await record(tester, text: 'Bonjour Bertrand', cursor: 3);
     await tester.tap(find.byKey(const Key('voice-stop')));
     await tester.pumpAndSettle();
-    expect(_fieldText(tester), 'Bon\n${_line}jour');
+    expect(_fieldText(tester), 'Bonjour \n${_line}Bertrand');
   });
 
   testWidgets('barre du bas réorganisée (demandes du 19/12/2026) : '

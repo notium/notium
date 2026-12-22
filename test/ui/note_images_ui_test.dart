@@ -120,17 +120,16 @@ void main() {
       );
     });
 
-    testWidgets(
-      'CA-8.3-14 : au milieu d\'un mot, elle est seule sur sa ligne',
-      (tester) async {
-        final controller = await addImageAt(
-          tester,
-          'Bonjour',
-          const TextSelection.collapsed(offset: 3),
-        );
-        expect(controller.text, 'Bon\n$image\njour');
-      },
-    );
+    testWidgets('CA-8.3-14 : au milieu d\'un mot, elle va après le mot', (
+      tester,
+    ) async {
+      final controller = await addImageAt(
+        tester,
+        'Bonjour Bertrand',
+        const TextSelection.collapsed(offset: 3),
+      );
+      expect(controller.text, 'Bonjour \n$image\nBertrand');
+    });
 
     testWidgets('texte sélectionné : il est gardé, l\'image va après', (
       tester,
@@ -140,7 +139,7 @@ void main() {
         'un deux trois',
         const TextSelection(baseOffset: 7, extentOffset: 3),
       );
-      expect(controller.text, 'un deux\n$image\n trois');
+      expect(controller.text, 'un deux \n$image\ntrois');
     });
   });
 
