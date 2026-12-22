@@ -38,8 +38,6 @@ void main() {
       NoteImages.markdownLine('{{notium_img}}/2026/12/a.jpg'),
       '![Image]({{notium_img}}/2026/12/a.jpg)\n',
     );
-    expect(NoteImages.append('', 'L\n'), 'L\n');
-    expect(NoteImages.append('Texte', 'L\n'), 'Texte\nL\n');
   });
 
   test('CA-8.3-1 : copie sans transformation sous .notium_img/année/mois/jour '

@@ -47,9 +47,8 @@ void main() {
     expect(find.textContaining('Signaler'), findsNothing);
   });
 
-  testWidgets('sur PC : l\'image choisie est ajoutée en fin de note', (
-    tester,
-  ) async {
+  testWidgets('sur PC : curseur en fin de note, l\'image choisie y est '
+      'ajoutée', (tester) async {
     final picking = _FakePicking(file: File('/tmp/vacances.jpg'));
     final notes = await pumpScreen(
       tester,
@@ -82,6 +81,67 @@ void main() {
       '![Image]({{notium_img}}/2026/12/18/photo.jpg)\n',
       reason: 'note vide : la ligne seule',
     );
+  });
+
+  group('bug du 22/12/2026 : l\'image arrive toujours en fin de note', () {
+    const image = '![Image]({{notium_img}}/2026/12/18/a.png)';
+
+    /// Ajoute une image à la note [text], avec la sélection [selection].
+    Future<TextEditingController> addImageAt(
+      WidgetTester tester,
+      String text,
+      TextSelection selection,
+    ) async {
+      final picking = _FakePicking(file: File('/tmp/a.png'));
+      await pumpScreen(
+        tester,
+        EditorScreen(initialText: text, imagePicking: picking),
+      );
+      await tapBelowEditorText(tester); // Affiche les barres.
+      final controller = tester.widget<TextField>(_text).controller!;
+      controller.selection = selection;
+      await tester.pump();
+      await tester.tap(find.byTooltip(fr.editorAddImage));
+      await tester.pumpAndSettle();
+      return controller;
+    }
+
+    testWidgets('CA-8.3-1 : elle va à l\'emplacement du curseur, qui passe '
+        'à la ligne suivante', (tester) async {
+      final controller = await addImageAt(
+        tester,
+        'Avant\nAprès\nFin',
+        const TextSelection.collapsed(offset: 5),
+      );
+      expect(controller.text, 'Avant\n$image\nAprès\nFin');
+      expect(
+        controller.selection,
+        TextSelection.collapsed(offset: 'Avant\n$image\n'.length),
+      );
+    });
+
+    testWidgets(
+      'CA-8.3-14 : au milieu d\'un mot, elle est seule sur sa ligne',
+      (tester) async {
+        final controller = await addImageAt(
+          tester,
+          'Bonjour',
+          const TextSelection.collapsed(offset: 3),
+        );
+        expect(controller.text, 'Bon\n$image\njour');
+      },
+    );
+
+    testWidgets('texte sélectionné : il est gardé, l\'image va après', (
+      tester,
+    ) async {
+      final controller = await addImageAt(
+        tester,
+        'un deux trois',
+        const TextSelection(baseOffset: 7, extentOffset: 3),
+      );
+      expect(controller.text, 'un deux\n$image\n trois');
+    });
   });
 
   testWidgets('choix annulé : rien ne change', (tester) async {
