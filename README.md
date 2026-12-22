@@ -44,11 +44,15 @@ et sous Linux icônes de `logos/linux-dev/`, générés par
 s'installe à côté de Notium, avec ses propres données (notes, réglages,
 synchronisation, clé SSH), sur Android comme sous Linux (identifiant
 `org.notium.notium.dev`, dossier `~/.local/share/org.notium.notium.dev`,
-entrée de menu « Notium dev » posée par `install-desktop-entry.sh`). Le
-chemin de l'APK ne change pas :
+entrée de menu « Notium dev » posée par `install-desktop-entry.sh`). L'APK
+se construit comme l'APK publié, pour arm64 seulement (voir « APK publié »),
+et son chemin est le même :
 
 ```sh
-flutter build apk --release --dart-define=NOTIUM_CHANNEL=dev
+flutter build apk --release --split-per-abi --target-platform android-arm64 \
+  -P force-version-code-ignoring-abi=true \
+  --dart-define=NOTIUM_CHANNEL=dev --dart-define=NOTIUM_VERSION=1.6.0-dev
+cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-dev-1.6.0.apk
 ```
 
 ## Éditeur de note : rendu en direct
