@@ -22,7 +22,7 @@ class SyncSetupScreen extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           l10n.syncIntroGit,
-          style: texts.bodyMedium?.copyWith(color: Colors.white70),
+          style: texts.bodyLarge?.copyWith(color: Colors.white70),
         ),
         const SizedBox(height: 32),
         FilledButton(

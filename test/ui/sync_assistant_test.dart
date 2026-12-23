@@ -66,7 +66,11 @@ void main() {
       find.text('Retrouvez vos notes sur tous vos appareils'),
       findsOneWidget,
     );
-    expect(find.text(fr.syncIntroGit), findsOneWidget);
+    // Les deux paragraphes ont la même taille (Bertrand, 23/12/2026).
+    double? size(String text) =>
+        tester.widget<Text>(find.text(text)).style?.fontSize;
+    expect(size(fr.syncIntroGit), isNotNull);
+    expect(size(fr.syncIntroGit), size(fr.syncIntroBody));
     await tester.tap(find.byKey(const Key('sync-continue')));
     await tester.pumpAndSettle();
     expect(find.byType(SyncServiceScreen), findsOneWidget);
