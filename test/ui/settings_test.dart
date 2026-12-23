@@ -9,6 +9,7 @@ import 'package:notium/core/log/app_log.dart';
 import 'package:notium/ui/screens/editor_screen.dart';
 import 'package:notium/ui/screens/logs_screen.dart';
 import 'package:notium/ui/screens/settings_screen.dart';
+import 'package:notium/ui/screens/sync_manual_screen.dart';
 import 'package:notium/ui/screens/sync_settings_screen.dart';
 import 'package:notium/ui/screens/sync_setup_screen.dart';
 
@@ -61,15 +62,15 @@ void main() {
       expect(find.byType(SyncSetupScreen), findsOneWidget);
     });
 
-    testWidgets('changer d\'adresse ouvre l\'assistant avec l\'adresse '
-        'actuelle', (tester) async {
+    testWidgets('changer d\'adresse ouvre la configuration manuelle avec '
+        'l\'adresse actuelle', (tester) async {
       await pumpScreen(
         tester,
         const SyncSettingsScreen(),
         syncConfigured: true,
       );
       await _tap(tester, find.byKey(const Key('sync-change-address')));
-      expect(find.byType(SyncSetupScreen), findsOneWidget);
+      expect(find.byType(SyncManualScreen), findsOneWidget);
       final field = tester.widget<TextField>(
         find.byKey(const Key('sync-address')),
       );

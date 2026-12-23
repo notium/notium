@@ -304,10 +304,35 @@ void main() {
       final stranger = await generateEd25519KeyPair();
       await expectLater(
         a.sync(remote(using: stranger)),
-        throwsA(isA<GitFailure>()),
+        throwsA(isA<AccessDenied>()),
       );
     },
   );
+
+  test('CA-S12-4 (D-60) : une clé retirée est un refus, un serveur arrêté n\'en est pas un', () async {
+    final a = await device('a');
+    await write(a, '1.md', 'un');
+    await a.sync(remote());
+
+    server.revokeAll();
+    await expectLater(a.sync(remote()), throwsA(isA<AccessDenied>()));
+    // Rien n'est perdu : la note revient avec l'accès (CA-7.3-1).
+    await write(a, '2.md', 'deux');
+    server.authorize(keys.publicKey);
+    expect((await a.sync(remote())).outcome, SyncOutcome.pushed);
+
+    await server.pause();
+    await expectLater(
+      a.sync(remote()),
+      throwsA(
+        isA<GitFailure>().having(
+          (error) => error is AccessDenied,
+          'refus',
+          isFalse,
+        ),
+      ),
+    );
+  });
 
   // When this fails, the library has gained SHA-256: support it, then remove
   // UnsupportedRemoteFormat.

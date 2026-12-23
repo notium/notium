@@ -23,6 +23,7 @@ import '../widgets/voice_widgets.dart';
 import 'checklist_editor_screen.dart';
 import 'conflict_screen.dart';
 import 'editor_screen.dart';
+import 'sync_settings_screen.dart';
 
 /// Opacité de l'icône de synchronisation sans connexion, et durée de son
 /// fondu.
@@ -268,11 +269,17 @@ class _NotesListScreenState extends State<NotesListScreen> with ListSearch {
                   if (controller.syncConfigured)
                     _SyncButton(
                       controller.syncStatus,
-                      // En conflit, le bouton ouvre l'écran S14.
-                      onPressed: controller.syncStatus == SyncStatus.conflict
+                      accessLost: controller.accessLost,
+                      // En conflit, le bouton ouvre l'écran S14 ; accès
+                      // perdu, les réglages S12 avec « Reconnecter » (D-60).
+                      onPressed:
+                          controller.syncStatus == SyncStatus.conflict ||
+                              controller.accessLost
                           ? () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => const ConflictScreen(),
+                                builder: (_) => controller.accessLost
+                                    ? const SyncSettingsScreen()
+                                    : const ConflictScreen(),
                               ),
                             )
                           : controller.sync,
@@ -387,9 +394,14 @@ Widget _refreshable({
 /// - Une fois la synchronisation finie, elle disparaît en fondu d'une
 ///   seconde, sauf en cas d'erreur.
 class _SyncButton extends StatefulWidget {
-  const _SyncButton(this.status, {required this.onPressed});
+  const _SyncButton(
+    this.status, {
+    required this.accessLost,
+    required this.onPressed,
+  });
 
   final SyncStatus status;
+  final bool accessLost;
   final VoidCallback onPressed;
 
   @override
@@ -502,6 +514,7 @@ class _SyncButtonState extends State<_SyncButton>
         child: IconButton(
           key: const Key('notes-sync'),
           tooltip: switch (status) {
+            SyncStatus.failed when widget.accessLost => l10n.syncAccessLost,
             SyncStatus.failed => l10n.syncFailed,
             SyncStatus.conflict => l10n.syncConflict,
             SyncStatus.offline => l10n.syncOffline,

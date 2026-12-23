@@ -1,0 +1,336 @@
+// Assistant de synchronisation en trois étapes (S13, D-57 à D-59) et accès
+// perdu (S12, D-60).
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:notium/core/github/github_api.dart';
+import 'package:notium/l10n/app_localizations.dart';
+import 'package:notium/ui/screens/notes_list_screen.dart';
+import 'package:notium/ui/screens/sync_github_screen.dart';
+import 'package:notium/ui/screens/sync_manual_screen.dart';
+import 'package:notium/ui/screens/sync_settings_screen.dart';
+import 'package:notium/ui/screens/sync_setup_screen.dart';
+
+import '../fakes.dart';
+import 'helpers.dart';
+
+void main() {
+  late FakeGitHub github;
+  late FakeDevice device;
+  setUp(() {
+    github = FakeGitHub();
+    device = FakeDevice();
+  });
+
+  Future<void> tap(WidgetTester tester, String key) async {
+    final button = find.byKey(Key(key));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+  }
+
+  Future<FakeNotesController> pumpGitHub(
+    WidgetTester tester, {
+    bool reconnecting = false,
+  }) async {
+    // Un indicateur d'attente tourne : pumpAndSettle n'aboutirait pas.
+    final notes = await pumpScreen(tester, const SizedBox());
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => SyncGitHubScreen(
+              reconnecting: reconnecting,
+              api: () => github,
+              device: () => device,
+            ),
+          ),
+        );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    return notes;
+  }
+
+  /// Aucun terme technique à l'écran (CA-S13-13).
+  void expectPlainWords() {
+    for (final word in ['dépôt', 'SSH', 'clé de déploiement', 'commit']) {
+      expect(find.textContaining(word), findsNothing, reason: word);
+    }
+  }
+
+  testWidgets('étape 1 : ce que la personne y gagne, puis Git', (tester) async {
+    await pumpScreen(tester, const SyncSetupScreen());
+    expect(find.text(fr.syncStepOf(1)), findsOneWidget);
+    expect(
+      find.text('Retrouvez vos notes sur tous vos appareils'),
+      findsOneWidget,
+    );
+    expect(find.text(fr.syncIntroGit), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sync-continue')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SyncServiceScreen), findsOneWidget);
+  });
+
+  testWidgets('CA-S13-4 : GitHub conseillé, configuration manuelle, et aucun '
+      'autre service', (tester) async {
+    await pumpScreen(tester, const SyncServiceScreen());
+    expect(find.byType(InkWell), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('sync-service-github')),
+        matching: find.text(fr.syncServiceRecommended),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('GitLab'), findsNothing);
+    await tester.tap(find.byKey(const Key('sync-service-manual')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SyncManualScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sync-service-github')));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.syncAccountTitle), findsOneWidget);
+  });
+
+  testWidgets('CA-S13-3 : la configuration manuelle rappelle le droit '
+      'd\'écriture, et va jusqu\'à la synchronisation', (tester) async {
+    final notes = await pumpScreen(tester, const SyncManualScreen());
+    expect(find.textContaining('avec le droit d\'écriture'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('sync-address')),
+      'git@example.org:moi/notes.git',
+    );
+    await tap(tester, 'sync-connect');
+    await tester.pumpAndSettle();
+    expect(notes.connected, ['git@example.org:moi/notes.git']);
+    expect(notes.settings.syncWithGitHub, isFalse);
+    expect(find.byType(NotesListScreen), findsOneWidget);
+    expect(find.text(fr.syncConnected), findsOneWidget);
+  });
+
+  testWidgets('CA-S13-2 : un échec garde l\'adresse saisie', (tester) async {
+    final notes = await pumpScreen(tester, const SyncManualScreen());
+    notes.connectError = Exception('refus');
+    const address = 'git@example.org:moi/notes.git';
+    await tester.enterText(find.byKey(const Key('sync-address')), address);
+    await tap(tester, 'sync-connect');
+    await tester.pumpAndSettle();
+    expect(find.text(fr.syncConnectFailed), findsOneWidget);
+    expect(find.text(address), findsOneWidget);
+  });
+
+  testWidgets('GitHub, du code à la synchronisation (CA-S13-13 : en mots '
+      'simples)', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    github
+      ..installed = false
+      ..answers.add(const CodePending());
+    final notes = await pumpGitHub(tester);
+    expect(find.text(fr.syncStepOf(3)), findsOneWidget);
+    expectPlainWords();
+
+    await tap(tester, 'sync-account-yes');
+    expect(find.text('ABCD-0001'), findsOneWidget);
+    expectPlainWords();
+    await tap(tester, 'sync-code-open');
+    expect(copied, 'ABCD-0001');
+    expect(device.pages, ['https://github.com/login/device']);
+
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump();
+    expect(find.text(fr.syncInstallTitle), findsOneWidget);
+    expect(find.textContaining('All repositories'), findsOneWidget);
+    expectPlainWords();
+    await tap(tester, 'sync-open-github');
+    expect(device.pages.last, githubInstallUrl);
+
+    github.installed = true;
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(notes.connected, ['git@github.com:moi/notium-notes.git']);
+    expect(notes.settings.syncWithGitHub, isTrue);
+    expect(find.byType(NotesListScreen), findsOneWidget);
+    expect(find.text('Vos notes sont synchronisées.'), findsOneWidget);
+  });
+
+  testWidgets('sans compte : l\'inscription d\'abord, le code au retour', (
+    tester,
+  ) async {
+    github.answers.add(const CodePending());
+    await pumpGitHub(tester);
+    await tap(tester, 'sync-account-create');
+    expect(device.pages, [githubSignUpUrl]);
+    expect(find.text(fr.syncAccountCreated), findsOneWidget);
+    expect(github.codes, 0, reason: 'le code expirerait pendant ce temps');
+    await tap(tester, 'sync-account-continue');
+    expect(find.byKey(const Key('sync-code')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('sans navigateur, l\'adresse à ouvrir est affichée', (
+    tester,
+  ) async {
+    device.hasBrowser = false;
+    await pumpGitHub(tester);
+    await tap(tester, 'sync-account-create');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(fr.syncOpenFailed(githubSignUpUrl)), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('CA-S13-11 : un refus est dit, et on peut recommencer', (
+    tester,
+  ) async {
+    github.answers.add(const CodeRefused());
+    await pumpGitHub(tester);
+    await tap(tester, 'sync-account-yes');
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump();
+    expect(find.text(fr.syncRefused), findsOneWidget);
+    expect(find.byKey(const Key('sync-account-yes')), findsOneWidget);
+  });
+
+  for (final (state, text, button) in [
+    (GitHubSpaceState.public, fr.syncSpacePublic, 'sync-open-github'),
+    (GitHubSpaceState.foreign, fr.syncSpaceForeign, 'sync-manual'),
+    (GitHubSpaceState.unreachable, fr.syncSpaceUnreachable, 'sync-open-github'),
+  ]) {
+    testWidgets('CA-S13-7, CA-S13-8 : espace ${state.name}, message et '
+        'boutons', (tester) async {
+      github.space = state;
+      final notes = await pumpGitHub(tester);
+      await tap(tester, 'sync-account-yes');
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump();
+      expect(find.text(text), findsOneWidget);
+      expect(find.byKey(const Key('sync-retry')), findsOneWidget);
+      expect(find.byKey(Key(button)), findsOneWidget);
+      expect(notes.connected, isEmpty);
+      expectPlainWords();
+    });
+  }
+
+  group('accès perdu', () {
+    testWidgets('CA-S12-4 : l\'icône de la liste mène au message et à '
+        '« Reconnecter »', (tester) async {
+      final notes = await pumpScreen(
+        tester,
+        const NotesListScreen(),
+        syncConfigured: true,
+      );
+      notes.loseAccess();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(fr.syncAccessLost));
+      await tester.pumpAndSettle();
+      expect(find.byType(SyncSettingsScreen), findsOneWidget);
+      expect(find.text(fr.syncAccessLost), findsOneWidget);
+      expect(find.byKey(const Key('sync-reconnect')), findsOneWidget);
+    });
+
+    testWidgets('CA-S12-5 : hors connexion, pas de « Reconnecter »', (
+      tester,
+    ) async {
+      final notes = await pumpScreen(
+        tester,
+        const SyncSettingsScreen(),
+        syncConfigured: true,
+      );
+      notes.loseAccess();
+      notes.syncError = null;
+      notes.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sync-reconnect')), findsNothing);
+    });
+
+    testWidgets('CA-S12-7 : en configuration manuelle, l\'adresse est déjà '
+        'remplie', (tester) async {
+      final notes = await pumpScreen(
+        tester,
+        const SyncSettingsScreen(),
+        syncConfigured: true,
+      );
+      notes.loseAccess();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('sync-reconnect')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SyncManualScreen), findsOneWidget);
+      expect(find.text('git@example.org:moi/notes.git'), findsOneWidget);
+    });
+
+    testWidgets('CA-S12-6 : un espace disparu demande confirmation', (
+      tester,
+    ) async {
+      final notes = await pumpGitHub(tester, reconnecting: true);
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpAndSettle();
+      expect(find.text(fr.syncSpaceGone), findsOneWidget);
+      expect(github.calls, isNot(contains('créer')));
+      await tap(tester, 'sync-recreate');
+      await tester.pumpAndSettle();
+      expect(github.calls, contains('créer'));
+      expect(notes.connected, hasLength(1));
+    });
+
+    testWidgets('CA-S12-8 : dissocier GitHub propose de retirer la clé', (
+      tester,
+    ) async {
+      final notes = await pumpScreen(tester, const SizedBox());
+      await notes.settings.setSyncRemote(
+        'git@github.com:moi/notium-notes.git',
+        withGitHub: true,
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => SyncSettingsScreen(device: () => device),
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(find.text(fr.syncChangeService), findsOneWidget);
+      await tap(tester, 'sync-disconnect');
+      await tester.pumpAndSettle();
+      await tap(tester, 'sync-confirm-disconnect');
+      await tester.pumpAndSettle();
+      expect(notes.disconnects, 1);
+      expect(find.textContaining('Notium, Galaxy A54'), findsOneWidget);
+      await tap(tester, 'sync-remove-key');
+      await tester.pumpAndSettle();
+      expect(device.pages, [
+        'https://github.com/moi/notium-notes/settings/keys',
+      ]);
+      expect(find.byType(SyncSettingsScreen), findsNothing);
+    });
+  });
+
+  testWidgets('écran étroit et grands caractères : rien ne déborde, dans les '
+      'deux langues', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    github.answers.add(const CodePending());
+    await pumpScreen(tester, const SyncServiceScreen());
+    expect(tester.takeException(), isNull);
+    await pumpGitHub(tester);
+    await tap(tester, 'sync-account-yes');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    // Chaque texte existe aussi en anglais.
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(en.syncIntroTitle, isNot(fr.syncIntroTitle));
+  });
+}

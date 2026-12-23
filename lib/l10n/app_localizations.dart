@@ -617,11 +617,251 @@ abstract class AppLocalizations {
   /// **'La même note a changé sur deux appareils. Choisir la version à garder'**
   String get syncConflict;
 
-  /// Assistant S13
+  /// Assistant S13 : numéro de l'étape
   ///
   /// In fr, this message translates to:
-  /// **'1. Créez un dépôt privé chez votre hébergeur et collez son adresse SSH.'**
-  String get syncStepRepository;
+  /// **'Étape {step} sur 3'**
+  String syncStepOf(int step);
+
+  /// Assistant S13, étape 1 : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Retrouvez vos notes sur tous vos appareils'**
+  String get syncIntroTitle;
+
+  /// Assistant S13, étape 1
+  ///
+  /// In fr, this message translates to:
+  /// **'Notium garde une copie de vos notes en ligne, dans un espace privé. Si vous perdez votre téléphone, vos notes ne sont pas perdues.'**
+  String get syncIntroBody;
+
+  /// Assistant S13, étape 1 : précision, plus discrète
+  ///
+  /// In fr, this message translates to:
+  /// **'La synchronisation repose sur Git, l\'outil auquel les développeurs du monde entier confient leur code.'**
+  String get syncIntroGit;
+
+  /// Assistant S13 : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get syncContinue;
+
+  /// Assistant S13, étape 2 : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un service'**
+  String get syncServiceTitle;
+
+  /// Assistant S13, étape 2 : marque de GitHub (CA-S13-4)
+  ///
+  /// In fr, this message translates to:
+  /// **'Conseillé'**
+  String get syncServiceRecommended;
+
+  /// Assistant S13, étape 2 : GitHub
+  ///
+  /// In fr, this message translates to:
+  /// **'Le service le plus connu, qui appartient à Microsoft. Notium s\'occupe de tout.'**
+  String get syncServiceGitHub;
+
+  /// Assistant S13, étape 2 : mode manuel
+  ///
+  /// In fr, this message translates to:
+  /// **'Configuration manuelle'**
+  String get syncServiceManual;
+
+  /// Assistant S13, étape 2 : mode manuel
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour un autre service, un serveur personnel, ou un espace que vous gérez vous-même.'**
+  String get syncServiceManualBody;
+
+  /// Assistant S13, étape 3
+  ///
+  /// In fr, this message translates to:
+  /// **'Avez-vous un compte GitHub ?'**
+  String get syncAccountTitle;
+
+  /// Assistant S13, étape 3 : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai un compte GitHub'**
+  String get syncAccountYes;
+
+  /// Assistant S13, étape 3 : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer un compte'**
+  String get syncAccountCreate;
+
+  /// Assistant S13, étape 3 : au retour de l'inscription
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre compte est créé ? Continuons.'**
+  String get syncAccountCreated;
+
+  /// Assistant S13 (CA-S13-11)
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'autorisation a été refusée sur GitHub. Rien n\'a été créé.'**
+  String get syncRefused;
+
+  /// Assistant S13, étape 3 : code
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez ce code sur la page de GitHub, puis acceptez.'**
+  String get syncCodeTitle;
+
+  /// Assistant S13, étape 3 : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier le code et ouvrir GitHub'**
+  String get syncCodeOpen;
+
+  /// Assistant S13 (CA-S13-10)
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code a expiré, en voici un nouveau.'**
+  String get syncCodeRenewed;
+
+  /// Assistant S13, étape 3 : attente
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente de votre accord sur GitHub'**
+  String get syncWaiting;
+
+  /// Assistant S13, étape 3 : installation
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière autorisation : permettez à Notium de créer votre espace de notes.'**
+  String get syncInstallTitle;
+
+  /// Assistant S13, étape 3 : aide de l'installation
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur la page de GitHub, choisissez « All repositories », puis « Install ». Si vous avez déjà d\'autres projets sur GitHub, vous pouvez choisir « Only select repositories » et l\'un d\'eux : Notium n\'aura accès qu\'à celui-là et à votre espace de notes.'**
+  String get syncInstallHelp;
+
+  /// Assistant S13 et réglages S12 : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir GitHub'**
+  String get syncOpenGitHub;
+
+  /// Assistant S13 et réglages S12
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ouvrir le navigateur. Adresse : {url}'**
+  String syncOpenFailed(String url);
+
+  /// Assistant S13, étape 3 : travail en cours
+  ///
+  /// In fr, this message translates to:
+  /// **'Notium prépare votre espace de notes…'**
+  String get syncWorking;
+
+  /// Assistant S13 : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get syncRetry;
+
+  /// Assistant S13 (CA-S13-7)
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre espace notium-notes est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.'**
+  String get syncSpacePublic;
+
+  /// Assistant S13 (CA-S13-8)
+  ///
+  /// In fr, this message translates to:
+  /// **'Un espace notium-notes existe déjà, mais Notium ne peut pas l\'utiliser.'**
+  String get syncSpaceForeign;
+
+  /// Assistant S13 : espace non autorisé à l'installation
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre espace notium-notes existe déjà, mais Notium n\'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.'**
+  String get syncSpaceUnreachable;
+
+  /// Accès perdu (CA-S12-6)
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre espace notium-notes n\'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?'**
+  String get syncSpaceGone;
+
+  /// Accès perdu (CA-S12-6) : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Recréer'**
+  String get syncSpaceRecreate;
+
+  /// Assistant S13 (CA-S13-2)
+  ///
+  /// In fr, this message translates to:
+  /// **'La mise en place n\'a pas abouti. Vérifiez votre connexion, puis réessayez. Vos notes sont toujours sur cet appareil.'**
+  String get syncGitHubFailed;
+
+  /// Configuration manuelle S13
+  ///
+  /// In fr, this message translates to:
+  /// **'1. Chez votre hébergeur, créez un dépôt privé et vide, ou reprenez celui de vos autres appareils.'**
+  String get syncManualCreate;
+
+  /// Configuration manuelle S13
+  ///
+  /// In fr, this message translates to:
+  /// **'2. Copiez son adresse SSH et collez-la ici.'**
+  String get syncManualAddress;
+
+  /// Configuration manuelle S13 (CA-S13-3)
+  ///
+  /// In fr, this message translates to:
+  /// **'3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d\'écriture. Sans ce droit, vos notes ne pourraient pas être envoyées.'**
+  String get syncManualKey;
+
+  /// Configuration manuelle S13
+  ///
+  /// In fr, this message translates to:
+  /// **'4. Lancez la première synchronisation.'**
+  String get syncManualConnect;
+
+  /// Accès perdu (CA-S12-4)
+  ///
+  /// In fr, this message translates to:
+  /// **'Notium n\'a plus accès à vos notes en ligne. Elles sont toujours sur cet appareil.'**
+  String get syncAccessLost;
+
+  /// Accès perdu (CA-S12-4) : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Reconnecter'**
+  String get syncReconnect;
+
+  /// Réglages S12, quand GitHub est relié
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de service'**
+  String get syncChangeService;
+
+  /// Après la dissociation (CA-S12-8)
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la clé de cet appareil'**
+  String get syncRemoveKeyTitle;
+
+  /// Après la dissociation (CA-S12-8)
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation dissociée. Vos notes sont toujours là. Pour que cet appareil n\'ait plus aucun accès, supprimez sa clé sur GitHub : « {name} ».'**
+  String syncRemoveKeyBody(String name);
+
+  /// Après la dissociation (CA-S12-8) : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get syncLater;
 
   /// Assistant S13
   ///
@@ -634,12 +874,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Cette adresse n\'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git'**
   String get syncAddressInvalid;
-
-  /// Assistant S13 (CA-S13-3)
-  ///
-  /// In fr, this message translates to:
-  /// **'2. Ajoutez cette clé de déploiement au dépôt, avec le droit d\'écriture.'**
-  String get syncStepKey;
 
   /// Assistant S13
   ///

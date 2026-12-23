@@ -235,6 +235,7 @@ SyncResult _sync(String path, GitAuthor author, SyncRemote target) {
     if ('$error'.contains('unsupported object format')) {
       throw const UnsupportedRemoteFormat();
     }
+    if (AccessDenied.matches('$error')) throw AccessDenied('$error');
     rethrow;
   } finally {
     repo.free();

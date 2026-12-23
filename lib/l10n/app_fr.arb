@@ -396,9 +396,184 @@
   "@syncConflict": {
     "description": "Bouton de la liste (S14)"
   },
-  "syncStepRepository": "1. Créez un dépôt privé chez votre hébergeur et collez son adresse SSH.",
-  "@syncStepRepository": {
-    "description": "Assistant S13"
+  "syncStepOf": "Étape {step} sur 3",
+  "@syncStepOf": {
+    "description": "Assistant S13 : numéro de l'étape",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "syncIntroTitle": "Retrouvez vos notes sur tous vos appareils",
+  "@syncIntroTitle": {
+    "description": "Assistant S13, étape 1 : titre"
+  },
+  "syncIntroBody": "Notium garde une copie de vos notes en ligne, dans un espace privé. Si vous perdez votre téléphone, vos notes ne sont pas perdues.",
+  "@syncIntroBody": {
+    "description": "Assistant S13, étape 1"
+  },
+  "syncIntroGit": "La synchronisation repose sur Git, l'outil auquel les développeurs du monde entier confient leur code.",
+  "@syncIntroGit": {
+    "description": "Assistant S13, étape 1 : précision, plus discrète"
+  },
+  "syncContinue": "Continuer",
+  "@syncContinue": {
+    "description": "Assistant S13 : bouton"
+  },
+  "syncServiceTitle": "Choisissez un service",
+  "@syncServiceTitle": {
+    "description": "Assistant S13, étape 2 : titre"
+  },
+  "syncServiceRecommended": "Conseillé",
+  "@syncServiceRecommended": {
+    "description": "Assistant S13, étape 2 : marque de GitHub (CA-S13-4)"
+  },
+  "syncServiceGitHub": "Le service le plus connu, qui appartient à Microsoft. Notium s'occupe de tout.",
+  "@syncServiceGitHub": {
+    "description": "Assistant S13, étape 2 : GitHub"
+  },
+  "syncServiceManual": "Configuration manuelle",
+  "@syncServiceManual": {
+    "description": "Assistant S13, étape 2 : mode manuel"
+  },
+  "syncServiceManualBody": "Pour un autre service, un serveur personnel, ou un espace que vous gérez vous-même.",
+  "@syncServiceManualBody": {
+    "description": "Assistant S13, étape 2 : mode manuel"
+  },
+  "syncAccountTitle": "Avez-vous un compte GitHub ?",
+  "@syncAccountTitle": {
+    "description": "Assistant S13, étape 3"
+  },
+  "syncAccountYes": "J'ai un compte GitHub",
+  "@syncAccountYes": {
+    "description": "Assistant S13, étape 3 : bouton"
+  },
+  "syncAccountCreate": "Créer un compte",
+  "@syncAccountCreate": {
+    "description": "Assistant S13, étape 3 : bouton"
+  },
+  "syncAccountCreated": "Votre compte est créé ? Continuons.",
+  "@syncAccountCreated": {
+    "description": "Assistant S13, étape 3 : au retour de l'inscription"
+  },
+  "syncRefused": "L'autorisation a été refusée sur GitHub. Rien n'a été créé.",
+  "@syncRefused": {
+    "description": "Assistant S13 (CA-S13-11)"
+  },
+  "syncCodeTitle": "Saisissez ce code sur la page de GitHub, puis acceptez.",
+  "@syncCodeTitle": {
+    "description": "Assistant S13, étape 3 : code"
+  },
+  "syncCodeOpen": "Copier le code et ouvrir GitHub",
+  "@syncCodeOpen": {
+    "description": "Assistant S13, étape 3 : bouton"
+  },
+  "syncCodeRenewed": "Le code a expiré, en voici un nouveau.",
+  "@syncCodeRenewed": {
+    "description": "Assistant S13 (CA-S13-10)"
+  },
+  "syncWaiting": "En attente de votre accord sur GitHub",
+  "@syncWaiting": {
+    "description": "Assistant S13, étape 3 : attente"
+  },
+  "syncInstallTitle": "Dernière autorisation : permettez à Notium de créer votre espace de notes.",
+  "@syncInstallTitle": {
+    "description": "Assistant S13, étape 3 : installation"
+  },
+  "syncInstallHelp": "Sur la page de GitHub, choisissez « All repositories », puis « Install ». Si vous avez déjà d'autres projets sur GitHub, vous pouvez choisir « Only select repositories » et l'un d'eux : Notium n'aura accès qu'à celui-là et à votre espace de notes.",
+  "@syncInstallHelp": {
+    "description": "Assistant S13, étape 3 : aide de l'installation"
+  },
+  "syncOpenGitHub": "Ouvrir GitHub",
+  "@syncOpenGitHub": {
+    "description": "Assistant S13 et réglages S12 : bouton"
+  },
+  "syncOpenFailed": "Impossible d'ouvrir le navigateur. Adresse : {url}",
+  "@syncOpenFailed": {
+    "description": "Assistant S13 et réglages S12",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "syncWorking": "Notium prépare votre espace de notes…",
+  "@syncWorking": {
+    "description": "Assistant S13, étape 3 : travail en cours"
+  },
+  "syncRetry": "Réessayer",
+  "@syncRetry": {
+    "description": "Assistant S13 : bouton"
+  },
+  "syncSpacePublic": "Votre espace notium-notes est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.",
+  "@syncSpacePublic": {
+    "description": "Assistant S13 (CA-S13-7)"
+  },
+  "syncSpaceForeign": "Un espace notium-notes existe déjà, mais Notium ne peut pas l'utiliser.",
+  "@syncSpaceForeign": {
+    "description": "Assistant S13 (CA-S13-8)"
+  },
+  "syncSpaceUnreachable": "Votre espace notium-notes existe déjà, mais Notium n'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.",
+  "@syncSpaceUnreachable": {
+    "description": "Assistant S13 : espace non autorisé à l'installation"
+  },
+  "syncSpaceGone": "Votre espace notium-notes n'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?",
+  "@syncSpaceGone": {
+    "description": "Accès perdu (CA-S12-6)"
+  },
+  "syncSpaceRecreate": "Recréer",
+  "@syncSpaceRecreate": {
+    "description": "Accès perdu (CA-S12-6) : bouton"
+  },
+  "syncGitHubFailed": "La mise en place n'a pas abouti. Vérifiez votre connexion, puis réessayez. Vos notes sont toujours sur cet appareil.",
+  "@syncGitHubFailed": {
+    "description": "Assistant S13 (CA-S13-2)"
+  },
+  "syncManualCreate": "1. Chez votre hébergeur, créez un dépôt privé et vide, ou reprenez celui de vos autres appareils.",
+  "@syncManualCreate": {
+    "description": "Configuration manuelle S13"
+  },
+  "syncManualAddress": "2. Copiez son adresse SSH et collez-la ici.",
+  "@syncManualAddress": {
+    "description": "Configuration manuelle S13"
+  },
+  "syncManualKey": "3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d'écriture. Sans ce droit, vos notes ne pourraient pas être envoyées.",
+  "@syncManualKey": {
+    "description": "Configuration manuelle S13 (CA-S13-3)"
+  },
+  "syncManualConnect": "4. Lancez la première synchronisation.",
+  "@syncManualConnect": {
+    "description": "Configuration manuelle S13"
+  },
+  "syncAccessLost": "Notium n'a plus accès à vos notes en ligne. Elles sont toujours sur cet appareil.",
+  "@syncAccessLost": {
+    "description": "Accès perdu (CA-S12-4)"
+  },
+  "syncReconnect": "Reconnecter",
+  "@syncReconnect": {
+    "description": "Accès perdu (CA-S12-4) : bouton"
+  },
+  "syncChangeService": "Changer de service",
+  "@syncChangeService": {
+    "description": "Réglages S12, quand GitHub est relié"
+  },
+  "syncRemoveKeyTitle": "Retirer la clé de cet appareil",
+  "@syncRemoveKeyTitle": {
+    "description": "Après la dissociation (CA-S12-8)"
+  },
+  "syncRemoveKeyBody": "Synchronisation dissociée. Vos notes sont toujours là. Pour que cet appareil n'ait plus aucun accès, supprimez sa clé sur GitHub : « {name} ».",
+  "@syncRemoveKeyBody": {
+    "description": "Après la dissociation (CA-S12-8)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncLater": "Plus tard",
+  "@syncLater": {
+    "description": "Après la dissociation (CA-S12-8) : bouton"
   },
   "syncAddressLabel": "Adresse SSH",
   "@syncAddressLabel": {
@@ -407,10 +582,6 @@
   "syncAddressInvalid": "Cette adresse n'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git",
   "@syncAddressInvalid": {
     "description": "Assistant S13 (CA-S13-1)"
-  },
-  "syncStepKey": "2. Ajoutez cette clé de déploiement au dépôt, avec le droit d'écriture.",
-  "@syncStepKey": {
-    "description": "Assistant S13 (CA-S13-3)"
   },
   "syncCopyKey": "Copier la clé",
   "@syncCopyKey": {

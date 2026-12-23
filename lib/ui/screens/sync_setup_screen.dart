@@ -1,133 +1,144 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/notes_controller.dart';
-import '../../app/routes.dart';
-import '../../core/git/git_engine.dart';
-import '../../core/ssh/ssh_address.dart';
 import '../../l10n/app_localizations.dart';
+import '../widgets/sync_step.dart';
+import 'sync_github_screen.dart';
+import 'sync_manual_screen.dart';
 
-/// Assistant de configuration de la synchronisation (S13), réduit pour le
-/// prototype à une page : adresse, clé publique, première synchronisation.
-class SyncSetupScreen extends StatefulWidget {
-  const SyncSetupScreen({super.key, this.initialAddress});
-
-  /// Adresse proposée au départ : celle du service déjà relié, pour la
-  /// changer (S12).
-  final String? initialAddress;
-
-  @override
-  State<SyncSetupScreen> createState() => _SyncSetupScreenState();
-}
-
-class _SyncSetupScreenState extends State<SyncSetupScreen> {
-  late final _address = TextEditingController(text: widget.initialAddress);
-  late final Future<String> _publicKey = NotesScope.read(context).publicKey();
-  bool _invalid = false;
-  bool _busy = false;
-  Object? _failure;
-
-  @override
-  void dispose() {
-    _address.dispose();
-    super.dispose();
-  }
-
-  Future<void> _connect() async {
-    final l10n = AppLocalizations.of(context);
-    final address = SshAddress.tryParse(_address.text);
-    setState(() {
-      _invalid = address == null;
-      _failure = null;
-      _busy = address != null;
-    });
-    if (address == null) return;
-    try {
-      await NotesScope.read(context).connect(address);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.syncConnected)));
-      Navigator.of(context).pushNamedAndRemoveUntil(Routes.notes, (_) => false);
-    } catch (error) {
-      // La saisie reste en place pour réessayer (CA-S13-2).
-      if (mounted) setState(() => _failure = error);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+/// Assistant de configuration de la synchronisation (S13, D-57), étape 1 :
+/// ce que la personne y gagne.
+class SyncSetupScreen extends StatelessWidget {
+  const SyncSetupScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final texts = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.syncSetupTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(l10n.syncStepRepository, style: texts.bodyLarge),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('sync-address'),
-            controller: _address,
-            autocorrect: false,
-            keyboardType: TextInputType.url,
-            decoration: InputDecoration(
-              labelText: l10n.syncAddressLabel,
-              hintText: 'git@github.com:nom/notes.git',
-              errorText: _invalid ? l10n.syncAddressInvalid : null,
-              errorMaxLines: 3,
-            ),
+    return SyncStep(
+      number: 1,
+      title: l10n.syncIntroTitle,
+      children: [
+        Text(l10n.syncIntroBody, style: texts.bodyLarge),
+        const SizedBox(height: 16),
+        Text(
+          l10n.syncIntroGit,
+          style: texts.bodyMedium?.copyWith(color: Colors.white70),
+        ),
+        const SizedBox(height: 32),
+        FilledButton(
+          key: const Key('sync-continue'),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SyncServiceScreen()),
           ),
-          const SizedBox(height: 32),
-          Text(l10n.syncStepKey, style: texts.bodyLarge),
-          const SizedBox(height: 12),
-          FutureBuilder(
-            future: _publicKey,
-            builder: (context, key) {
-              if (key.hasError) return Text(l10n.syncKeyUnavailable);
-              if (!key.hasData) return const LinearProgressIndicator();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SelectableText(
-                    key.data!,
-                    key: const Key('sync-public-key'),
-                    style: const TextStyle(fontFamily: 'AppCode'),
-                  ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.copy),
-                    label: Text(l10n.syncCopyKey),
-                    onPressed: () =>
-                        Clipboard.setData(ClipboardData(text: key.data!)),
-                  ),
-                ],
-              );
-            },
+          child: Text(l10n.syncContinue),
+        ),
+      ],
+    );
+  }
+}
+
+/// Étape 2 : GitHub, conseillé et automatisé, ou la configuration manuelle.
+class SyncServiceScreen extends StatelessWidget {
+  const SyncServiceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    void open(Widget screen) =>
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => screen));
+    return SyncStep(
+      number: 2,
+      title: l10n.syncServiceTitle,
+      children: [
+        _Service(
+          key: const Key('sync-service-github'),
+          name: 'GitHub',
+          badge: l10n.syncServiceRecommended,
+          description: l10n.syncServiceGitHub,
+          onTap: () => open(const SyncGitHubScreen()),
+        ),
+        const SizedBox(height: 16),
+        _Service(
+          key: const Key('sync-service-manual'),
+          name: l10n.syncServiceManual,
+          description: l10n.syncServiceManualBody,
+          onTap: () => open(const SyncManualScreen()),
+        ),
+      ],
+    );
+  }
+}
+
+class _Service extends StatelessWidget {
+  const _Service({
+    super.key,
+    required this.name,
+    required this.description,
+    required this.onTap,
+    this.badge,
+  });
+
+  final String name;
+  final String? badge;
+  final String description;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: theme.colorScheme.surfaceContainerHighest,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(name, style: theme.textTheme.titleLarge),
+                        if (badge case final badge?)
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                badge,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.colorScheme.onPrimary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(description, style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right),
+            ],
           ),
-          const SizedBox(height: 32),
-          FilledButton(
-            key: const Key('sync-connect'),
-            onPressed: _busy ? null : _connect,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.syncConnect),
-          ),
-          if (_failure != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _failure is UnsupportedRemoteFormat
-                  ? l10n.syncUnsupportedFormat
-                  : l10n.syncConnectFailed,
-              key: const Key('sync-failure'),
-            ),
-            // Détail technique, utile pendant les essais.
-            Text('$_failure', style: texts.bodySmall),
-          ],
-        ],
+        ),
       ),
     );
   }

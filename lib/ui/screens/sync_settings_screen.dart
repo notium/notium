@@ -1,17 +1,25 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/device_info.dart';
 import '../../app/notes_controller.dart';
 import '../../app/settings/app_settings.dart';
+import '../../core/github/github_api.dart';
 import '../../core/ssh/ssh_address.dart';
 import '../../l10n/app_localizations.dart';
+import '../widgets/open_page.dart';
+import 'sync_github_screen.dart';
+import 'sync_manual_screen.dart';
 import 'sync_setup_screen.dart';
 
 /// Réglages de la synchronisation (S12), une fois un service relié : adresse
 /// et hébergeur configurés, état, clé publique à copier (jamais la clé
-/// privée, CA-S12-1), changement d'adresse et dissociation (CA-S12-3).
+/// privée, CA-S12-1), changement d'adresse, dissociation (CA-S12-3) et
+/// reconnexion quand l'accès est perdu (D-60).
 class SyncSettingsScreen extends StatefulWidget {
-  const SyncSettingsScreen({super.key});
+  const SyncSettingsScreen({super.key, this.device = currentDeviceInfo});
+
+  final DeviceInfo Function() device;
 
   @override
   State<SyncSettingsScreen> createState() => _SyncSettingsScreenState();
@@ -44,10 +52,19 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     if (confirmed != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    // À lire avant la dissociation, qui les oublie.
+    final settings = SettingsScope.of(context);
+    final keysPage = settings.syncWithGitHub
+        ? githubKeysPage(settings.syncAddress ?? '')
+        : null;
     setState(() => _busy = true);
     try {
       await NotesScope.read(context).disconnect();
-      messenger.showSnackBar(SnackBar(content: Text(l10n.syncDisconnected)));
+      if (keysPage != null && mounted) {
+        await _offerKeyRemoval(keysPage);
+      } else {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.syncDisconnected)));
+      }
       navigator.pop();
     } catch (_) {
       messenger.showSnackBar(
@@ -57,6 +74,42 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// Notium n'a plus accès au compte : la personne retire elle-même la clé de
+  /// cet appareil, si elle le souhaite (CA-S12-8).
+  Future<void> _offerKeyRemoval(String keysPage) async {
+    final device = widget.device();
+    final name = 'Notium, ${await device.name()}';
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) {
+        final l10n = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(l10n.syncRemoveKeyTitle),
+          content: Text(l10n.syncRemoveKeyBody(name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.syncLater),
+            ),
+            FilledButton(
+              key: const Key('sync-remove-key'),
+              onPressed: () async {
+                await openPage(context, device, keysPage);
+                if (context.mounted) Navigator.of(context).pop();
+              },
+              child: Text(l10n.syncOpenGitHub),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _push(Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +129,32 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
       appBar: AppBar(title: Text(l10n.settingsSync)),
       body: ListView(
         children: [
+          if (notes.accessLost)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.syncAccessLost,
+                    key: const Key('sync-access-lost'),
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    key: const Key('sync-reconnect'),
+                    onPressed: _busy
+                        ? null
+                        : () => _push(
+                            settings.syncWithGitHub
+                                ? const SyncGitHubScreen(reconnecting: true)
+                                : SyncManualScreen(initialAddress: address),
+                          ),
+                    child: Text(l10n.syncReconnect),
+                  ),
+                ],
+              ),
+            ),
           ListTile(
             title: Text(l10n.syncSettingsAddress),
             subtitle: SelectableText(
@@ -138,14 +217,17 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                 OutlinedButton.icon(
                   key: const Key('sync-change-address'),
                   icon: const Icon(Icons.edit_outlined),
-                  label: Text(l10n.syncChangeAddress),
+                  label: Text(
+                    settings.syncWithGitHub
+                        ? l10n.syncChangeService
+                        : l10n.syncChangeAddress,
+                  ),
                   onPressed: _busy
                       ? null
-                      : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                SyncSetupScreen(initialAddress: address),
-                          ),
+                      : () => _push(
+                          settings.syncWithGitHub
+                              ? const SyncServiceScreen()
+                              : SyncManualScreen(initialAddress: address),
                         ),
                 ),
                 OutlinedButton.icon(

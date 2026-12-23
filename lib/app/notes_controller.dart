@@ -117,6 +117,11 @@ class NotesController extends ChangeNotifier {
 
   bool get syncConfigured => _settings.syncAddress != null;
 
+  /// Vrai quand l'hébergeur refuse la clé de cet appareil (D-60) : il faut
+  /// reconnecter, réessayer ne suffit pas.
+  bool get accessLost =>
+      syncStatus == SyncStatus.failed && syncError is AccessDenied;
+
   /// Crée le dossier et le dépôt local au premier lancement, puis charge les
   /// notes. L'erreur éventuelle est rendue par la première opération.
   Future<void> start() async {
@@ -559,7 +564,10 @@ class NotesController extends ChangeNotifier {
 
   /// La clé publique à ajouter chez l'hébergeur. La paire est créée au premier
   /// appel ; la clé privée ne sort pas du coffre de la plateforme (CA-S12-1).
-  Future<String> publicKey() async => (await _loadOrCreateKeys()).publicKey;
+  Future<String> publicKey() async => (await deviceKeys()).publicKey;
+
+  /// La paire de clés de cet appareil, créée au premier appel.
+  Future<SshKeyPair> deviceKeys() => _loadOrCreateKeys();
 
   Future<SshKeyPair> _loadOrCreateKeys() async {
     final existing = await _keys.load();
@@ -571,14 +579,26 @@ class NotesController extends ChangeNotifier {
 
   /// Relie le dépôt local à [address]. L'adresse n'est retenue que si la
   /// première synchronisation aboutit.
-  Future<void> connect(SshAddress address) async {
+  ///
+  /// Une nouvelle paire [keys] ne remplace l'ancienne qu'à ce moment (S13).
+  /// [withGitHub] : l'assistant a tout préparé chez GitHub (D-58).
+  Future<void> connect(
+    SshAddress address, {
+    SshKeyPair? keys,
+    bool withGitHub = false,
+  }) async {
     await _ready;
     _setSync(SyncStatus.running);
     try {
       final result = await _git.sync(
-        SyncRemote(address: address, keys: await _loadOrCreateKeys()),
+        SyncRemote(address: address, keys: keys ?? await _loadOrCreateKeys()),
       );
-      await _settings.setSyncRemote(address.url, hostKey: result.hostKey);
+      if (keys != null) await _keys.save(keys);
+      await _settings.setSyncRemote(
+        address.url,
+        hostKey: result.hostKey,
+        withGitHub: withGitHub,
+      );
       unawaited(log.info('reliage', result.outcome.name));
       await _finish(result);
     } catch (error) {

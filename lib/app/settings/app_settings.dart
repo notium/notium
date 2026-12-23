@@ -15,6 +15,7 @@ class AppSettings extends ChangeNotifier {
   static const _homeScreenKey = 'homeScreen';
   static const _syncAddressKey = 'syncAddress';
   static const _syncHostKeyKey = 'syncHostKey';
+  static const _syncWithGitHubKey = 'syncWithGitHub';
   static const _defaultFolderKey = 'defaultFolder';
   static const _authorNameKey = 'authorName';
   static const _authorEmailKey = 'authorEmail';
@@ -53,7 +54,19 @@ class AppSettings extends ChangeNotifier {
   /// Empreinte du serveur relevée à la première connexion.
   String? get syncHostKey => _values[_syncHostKeyKey] as String?;
 
-  Future<void> setSyncRemote(String address, {String? hostKey}) async {
+  /// Vrai quand l'assistant a tout préparé chez GitHub (D-58), faux en
+  /// configuration manuelle.
+  bool get syncWithGitHub => _values[_syncWithGitHubKey] == true;
+
+  /// [withGitHub] nul garde la valeur actuelle.
+  Future<void> setSyncRemote(
+    String address, {
+    String? hostKey,
+    bool? withGitHub,
+  }) async {
+    if (withGitHub != null) {
+      await _set(_syncWithGitHubKey, withGitHub ? true : null);
+    }
     await _set(_syncHostKeyKey, hostKey);
     await _set(_syncAddressKey, address);
   }
@@ -62,6 +75,7 @@ class AppSettings extends ChangeNotifier {
   Future<void> clearSyncRemote() async {
     await _set(_syncAddressKey, null);
     await _set(_syncHostKeyKey, null);
+    await _set(_syncWithGitHubKey, null);
   }
 
   /// Dossier des nouvelles notes, en chemin relatif ('' pour la racine, S11).

@@ -349,8 +349,149 @@ class AppLocalizationsFr extends AppLocalizations {
       'La même note a changé sur deux appareils. Choisir la version à garder';
 
   @override
-  String get syncStepRepository =>
-      '1. Créez un dépôt privé chez votre hébergeur et collez son adresse SSH.';
+  String syncStepOf(int step) {
+    return 'Étape $step sur 3';
+  }
+
+  @override
+  String get syncIntroTitle => 'Retrouvez vos notes sur tous vos appareils';
+
+  @override
+  String get syncIntroBody =>
+      'Notium garde une copie de vos notes en ligne, dans un espace privé. Si vous perdez votre téléphone, vos notes ne sont pas perdues.';
+
+  @override
+  String get syncIntroGit =>
+      'La synchronisation repose sur Git, l\'outil auquel les développeurs du monde entier confient leur code.';
+
+  @override
+  String get syncContinue => 'Continuer';
+
+  @override
+  String get syncServiceTitle => 'Choisissez un service';
+
+  @override
+  String get syncServiceRecommended => 'Conseillé';
+
+  @override
+  String get syncServiceGitHub =>
+      'Le service le plus connu, qui appartient à Microsoft. Notium s\'occupe de tout.';
+
+  @override
+  String get syncServiceManual => 'Configuration manuelle';
+
+  @override
+  String get syncServiceManualBody =>
+      'Pour un autre service, un serveur personnel, ou un espace que vous gérez vous-même.';
+
+  @override
+  String get syncAccountTitle => 'Avez-vous un compte GitHub ?';
+
+  @override
+  String get syncAccountYes => 'J\'ai un compte GitHub';
+
+  @override
+  String get syncAccountCreate => 'Créer un compte';
+
+  @override
+  String get syncAccountCreated => 'Votre compte est créé ? Continuons.';
+
+  @override
+  String get syncRefused =>
+      'L\'autorisation a été refusée sur GitHub. Rien n\'a été créé.';
+
+  @override
+  String get syncCodeTitle =>
+      'Saisissez ce code sur la page de GitHub, puis acceptez.';
+
+  @override
+  String get syncCodeOpen => 'Copier le code et ouvrir GitHub';
+
+  @override
+  String get syncCodeRenewed => 'Le code a expiré, en voici un nouveau.';
+
+  @override
+  String get syncWaiting => 'En attente de votre accord sur GitHub';
+
+  @override
+  String get syncInstallTitle =>
+      'Dernière autorisation : permettez à Notium de créer votre espace de notes.';
+
+  @override
+  String get syncInstallHelp =>
+      'Sur la page de GitHub, choisissez « All repositories », puis « Install ». Si vous avez déjà d\'autres projets sur GitHub, vous pouvez choisir « Only select repositories » et l\'un d\'eux : Notium n\'aura accès qu\'à celui-là et à votre espace de notes.';
+
+  @override
+  String get syncOpenGitHub => 'Ouvrir GitHub';
+
+  @override
+  String syncOpenFailed(String url) {
+    return 'Impossible d\'ouvrir le navigateur. Adresse : $url';
+  }
+
+  @override
+  String get syncWorking => 'Notium prépare votre espace de notes…';
+
+  @override
+  String get syncRetry => 'Réessayer';
+
+  @override
+  String get syncSpacePublic =>
+      'Votre espace notium-notes est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.';
+
+  @override
+  String get syncSpaceForeign =>
+      'Un espace notium-notes existe déjà, mais Notium ne peut pas l\'utiliser.';
+
+  @override
+  String get syncSpaceUnreachable =>
+      'Votre espace notium-notes existe déjà, mais Notium n\'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.';
+
+  @override
+  String get syncSpaceGone =>
+      'Votre espace notium-notes n\'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?';
+
+  @override
+  String get syncSpaceRecreate => 'Recréer';
+
+  @override
+  String get syncGitHubFailed =>
+      'La mise en place n\'a pas abouti. Vérifiez votre connexion, puis réessayez. Vos notes sont toujours sur cet appareil.';
+
+  @override
+  String get syncManualCreate =>
+      '1. Chez votre hébergeur, créez un dépôt privé et vide, ou reprenez celui de vos autres appareils.';
+
+  @override
+  String get syncManualAddress => '2. Copiez son adresse SSH et collez-la ici.';
+
+  @override
+  String get syncManualKey =>
+      '3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d\'écriture. Sans ce droit, vos notes ne pourraient pas être envoyées.';
+
+  @override
+  String get syncManualConnect => '4. Lancez la première synchronisation.';
+
+  @override
+  String get syncAccessLost =>
+      'Notium n\'a plus accès à vos notes en ligne. Elles sont toujours sur cet appareil.';
+
+  @override
+  String get syncReconnect => 'Reconnecter';
+
+  @override
+  String get syncChangeService => 'Changer de service';
+
+  @override
+  String get syncRemoveKeyTitle => 'Retirer la clé de cet appareil';
+
+  @override
+  String syncRemoveKeyBody(String name) {
+    return 'Synchronisation dissociée. Vos notes sont toujours là. Pour que cet appareil n\'ait plus aucun accès, supprimez sa clé sur GitHub : « $name ».';
+  }
+
+  @override
+  String get syncLater => 'Plus tard';
 
   @override
   String get syncAddressLabel => 'Adresse SSH';
@@ -358,10 +499,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get syncAddressInvalid =>
       'Cette adresse n\'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git';
-
-  @override
-  String get syncStepKey =>
-      '2. Ajoutez cette clé de déploiement au dépôt, avec le droit d\'écriture.';
 
   @override
   String get syncCopyKey => 'Copier la clé';
