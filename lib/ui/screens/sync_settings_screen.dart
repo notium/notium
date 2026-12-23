@@ -5,7 +5,6 @@ import '../../app/device_info.dart';
 import '../../app/notes_controller.dart';
 import '../../app/settings/app_settings.dart';
 import '../../core/github/github_api.dart';
-import '../../core/ssh/ssh_address.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/open_page.dart';
 import 'sync_github_screen.dart';
@@ -13,9 +12,9 @@ import 'sync_manual_screen.dart';
 import 'sync_setup_screen.dart';
 
 /// Réglages de la synchronisation (S12), une fois un service relié : adresse
-/// et hébergeur configurés, état, clé publique à copier (jamais la clé
-/// privée, CA-S12-1), changement d'adresse, dissociation (CA-S12-3) et
-/// reconnexion quand l'accès est perdu (D-60).
+/// configurée, état, clé publique à copier (jamais la clé privée, CA-S12-1),
+/// changement d'adresse, dissociation (CA-S12-3) et reconnexion quand l'accès
+/// est perdu (D-60).
 class SyncSettingsScreen extends StatefulWidget {
   const SyncSettingsScreen({super.key, this.device = currentDeviceInfo});
 
@@ -117,7 +116,6 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     final settings = SettingsScope.of(context);
     final notes = NotesScope.of(context);
     final address = settings.syncAddress;
-    final host = SshAddress.tryParse(address ?? '')?.host;
     final status = switch (notes.syncStatus) {
       SyncStatus.idle => l10n.syncStatusIdle,
       SyncStatus.running => l10n.syncStatusRunning,
@@ -163,11 +161,6 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
               style: const TextStyle(fontFamily: 'AppCode'),
             ),
           ),
-          if (host != null)
-            ListTile(
-              title: Text(l10n.syncSettingsHost),
-              subtitle: Text(host, key: const Key('sync-settings-host')),
-            ),
           ListTile(
             title: Text(l10n.syncSettingsStatus),
             subtitle: Text(status, key: const Key('sync-settings-status')),

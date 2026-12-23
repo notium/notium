@@ -740,7 +740,7 @@ abstract class AppLocalizations {
   /// Assistant S13, étape 3 : aide de l'installation
   ///
   /// In fr, this message translates to:
-  /// **'Sur la page de GitHub, choisissez « All repositories », puis « Install ». Si vous avez déjà d\'autres projets sur GitHub, vous pouvez choisir « Only select repositories » et l\'un d\'eux : Notium n\'aura accès qu\'à celui-là et à votre espace de notes.'**
+  /// **'Sur la page de GitHub, choisissez « All repositories », puis « Install ».'**
   String get syncInstallHelp;
 
   /// Assistant S13 et réglages S12 : bouton
@@ -1144,12 +1144,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Adresse SSH'**
   String get syncSettingsAddress;
-
-  /// Réglages de la synchronisation (S12) : libellé de l'hôte
-  ///
-  /// In fr, this message translates to:
-  /// **'Hébergeur'**
-  String get syncSettingsHost;
 
   /// Réglages de la synchronisation (S12) : libellé de l'état
   ///

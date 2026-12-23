@@ -41,7 +41,8 @@ void main() {
       expect(find.text(fr.settingsSyncAddress(_address)), findsOneWidget);
       expect(find.text(fr.settingsSyncNotConfigured), findsNothing);
 
-      // Le détail montre l'adresse et l'hébergeur, et non un assistant vide.
+      // Le détail montre l'adresse, et non un assistant vide. L'hébergeur,
+      // déjà dans l'adresse, n'est pas répété (Bertrand, 23/12/2026).
       await _tap(tester, find.byKey(const Key('settings-sync')));
       expect(find.byType(SyncSettingsScreen), findsOneWidget);
       expect(find.byType(SyncSetupScreen), findsNothing);
@@ -49,7 +50,7 @@ void main() {
         find.byKey(const Key('sync-settings-address')),
       );
       expect(shown.data, _address);
-      expect(find.text('example.org'), findsOneWidget);
+      expect(find.text('example.org'), findsNothing);
       expect(find.text(fr.syncStatusIdle), findsOneWidget);
     });
 

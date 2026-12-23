@@ -481,7 +481,7 @@
   "@syncInstallTitle": {
     "description": "Assistant S13, étape 3 : installation"
   },
-  "syncInstallHelp": "Sur la page de GitHub, choisissez « All repositories », puis « Install ». Si vous avez déjà d'autres projets sur GitHub, vous pouvez choisir « Only select repositories » et l'un d'eux : Notium n'aura accès qu'à celui-là et à votre espace de notes.",
+  "syncInstallHelp": "Sur la page de GitHub, choisissez « All repositories », puis « Install ».",
   "@syncInstallHelp": {
     "description": "Assistant S13, étape 3 : aide de l'installation"
   },
@@ -795,10 +795,6 @@
   "syncSettingsAddress": "Adresse SSH",
   "@syncSettingsAddress": {
     "description": "Réglages de la synchronisation (S12) : libellé de l'adresse"
-  },
-  "syncSettingsHost": "Hébergeur",
-  "@syncSettingsHost": {
-    "description": "Réglages de la synchronisation (S12) : libellé de l'hôte"
   },
   "syncSettingsStatus": "État",
   "@syncSettingsStatus": {

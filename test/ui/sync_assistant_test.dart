@@ -152,6 +152,8 @@ void main() {
     await tester.pump();
     expect(find.text(fr.syncInstallTitle), findsOneWidget);
     expect(find.textContaining('All repositories'), findsOneWidget);
+    // L'aide s'arrête à « Install » (Bertrand, 23/12/2026).
+    expect(find.textContaining('Only select repositories'), findsNothing);
     expectPlainWords();
     await tap(tester, 'sync-open-github');
     expect(device.pages.last, githubInstallUrl);

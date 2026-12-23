@@ -419,7 +419,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncInstallHelp =>
-      'Sur la page de GitHub, choisissez « All repositories », puis « Install ». Si vous avez déjà d\'autres projets sur GitHub, vous pouvez choisir « Only select repositories » et l\'un d\'eux : Notium n\'aura accès qu\'à celui-là et à votre espace de notes.';
+      'Sur la page de GitHub, choisissez « All repositories », puis « Install ».';
 
   @override
   String get syncOpenGitHub => 'Ouvrir GitHub';
@@ -678,9 +678,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncSettingsAddress => 'Adresse SSH';
-
-  @override
-  String get syncSettingsHost => 'Hébergeur';
 
   @override
   String get syncSettingsStatus => 'État';
