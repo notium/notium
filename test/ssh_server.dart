@@ -53,6 +53,9 @@ KbdInteractiveAuthentication no
       File('${_dir.path}/authorized')
           .writeAsStringSync('$publicKey\n', mode: FileMode.append);
 
+  /// Removes every allowed key.
+  void revokeAll() => File('${_dir.path}/authorized').writeAsStringSync('');
+
   Future<void> resume() async {
     _process = await Process.start('/usr/sbin/sshd', [
       '-D',

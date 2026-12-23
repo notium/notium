@@ -100,6 +100,23 @@ class GitFailure implements Exception {
   String toString() => 'GitFailure: $message';
 }
 
+/// The server answers but refuses the key: it was removed, it cannot write, or
+/// the repository is gone (D-60). SSH does not always tell which.
+class AccessDenied extends GitFailure {
+  const AccessDenied(super.message);
+
+  /// Whether the native error [text] is a refusal, and not a network error.
+  static bool matches(String text) {
+    final lower = text.toLowerCase();
+    return const [
+      'incorrect credentials',
+      'repository not found',
+      'marked as read only',
+      'permission denied (publickey',
+    ].any(lower.contains);
+  }
+}
+
 /// The conflicts to settle are no longer those that the last sync reported.
 class ConflictsChanged extends GitFailure {
   const ConflictsChanged() : super('the conflicts have changed');

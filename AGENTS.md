@@ -73,6 +73,7 @@ flutter run -d linux --dart-define=NOTIUM_CHANNEL=dev
 | Dossiers, tags, corbeille (S07, S09, S16) | `lib/ui/screens/{folders,tags,trash}_screen.dart`, `lib/core/notes/{tags,trash_purge}.dart` | `test/ui/folders_screen_test.dart`, `trash_actions_test.dart`, `test/core/trash_purge_test.dart` |
 | Menu latéral (S10), réglages (S11) | `lib/ui/widgets/app_drawer.dart`, `lib/ui/screens/settings_screen.dart`, `lib/app/settings/` | `test/ui/navigation_test.dart`, `settings_test.dart` |
 | Synchronisation (S12, S13) et conflits (S14) | `lib/app/notes_controller.dart`, `lib/core/git/`, `lib/core/ssh/`, `lib/ui/screens/{sync_settings,sync_setup,conflict}_screen.dart` | `test/core/git_ssh_test.dart`, `test/app/notes_controller_test.dart`, `test/ui/conflict_screen_test.dart` |
+| Assistant de synchronisation (S13) : étapes, mise en place chez GitHub, accès perdu (D-57 à D-60) | `lib/ui/screens/sync_{setup,github,manual}_screen.dart`, `lib/app/github_setup.dart` (déroulement), `lib/core/github/` (dialogue avec GitHub), `lib/app/device_info.dart` | `test/ui/sync_assistant_test.dart`, `test/app/github_setup_test.dart`, `test/core/github_client_test.dart`, `test/app/device_info_test.dart` |
 | Images et leur compression, suppression des images et vocaux inutilisés | `lib/core/notes/note_images.dart`, `image_compression.dart`, `note_files.dart` | `test/core/note_images_test.dart`, `note_files_test.dart`, `image_compression_test.dart` |
 | Emplacement d'une image ou d'un vocal ajouté | `lib/core/notes/embed_insertion.dart` | `test/core/embed_insertion_test.dart` |
 | Enregistrements vocaux | `lib/app/voice*.dart`, `lib/app/opus.dart`, `lib/core/audio/`, `lib/ui/widgets/voice_widgets.dart` | `test/ui/voice_test.dart`, `test/core/voice_linux_test.dart` |
@@ -101,6 +102,7 @@ Trois couches, dans ce sens seulement : `lib/ui/` (écrans) → `lib/app/` (cont
   - corbeille : `.trash/<chemin d'origine>` ;
   - transcription : `<nom du vocal>.transcript.json`, à côté du vocal.
 - Le format des vocaux et des transcriptions est partagé avec [Notium BG](https://github.com/notium/notium-bg), l'application compagnon qui transcrit les vocaux. Un changement ici en demande un là-bas.
+- L'accès au compte GitHub, obtenu par l'assistant, reste en mémoire et est oublié dès que la clé est déposée (D-58). Notium ne contient aucun secret : seul le Client ID, public, est dans le code.
 - La clé SSH privée reste dans le coffre du système ; seule la clé publique s'affiche.
 - Pas de brouillon automatique (décision D-47) : ne pas le proposer ni l'ajouter.
 

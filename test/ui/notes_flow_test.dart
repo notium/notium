@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/ui/screens/editor_screen.dart';
 import 'package:notium/ui/screens/notes_list_screen.dart';
-import 'package:notium/ui/screens/sync_setup_screen.dart';
+import 'package:notium/ui/screens/sync_manual_screen.dart';
 
 import 'helpers.dart';
 
@@ -123,13 +123,14 @@ void main() {
   testWidgets('CA-S13-1, CA-S12-1 : adresse refusée, clé publique seule', (
     tester,
   ) async {
-    await pumpScreen(tester, const SyncSetupScreen());
+    await pumpScreen(tester, const SyncManualScreen());
     expect(find.textContaining('ssh-ed25519 '), findsOneWidget);
     expect(find.textContaining('PRIVATE'), findsNothing);
     await tester.enterText(
       find.byKey(const Key('sync-address')),
       'https://github.com/moi/notes.git',
     );
+    await tester.ensureVisible(find.byKey(const Key('sync-connect')));
     await tester.tap(find.byKey(const Key('sync-connect')));
     await tester.pumpAndSettle();
     expect(find.text(fr.syncAddressInvalid), findsOneWidget);

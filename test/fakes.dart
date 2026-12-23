@@ -1,12 +1,15 @@
 import 'dart:io';
 
+import 'package:notium/app/device_info.dart';
 import 'package:notium/app/notes_controller.dart';
 import 'package:notium/app/settings/app_settings.dart';
 import 'package:notium/core/git/git_engine.dart';
+import 'package:notium/core/github/github_api.dart';
 import 'package:notium/core/index/note_search.dart';
 import 'package:notium/core/notes/note_images.dart';
 import 'package:notium/core/notes/note_store.dart';
 import 'package:notium/core/notes/note_voices.dart';
+import 'package:notium/core/ssh/ssh_address.dart';
 import 'package:notium/core/ssh/ssh_key.dart';
 import 'package:notium/core/ssh/ssh_key_store.dart';
 
@@ -35,6 +38,28 @@ class FakeNotesController extends NotesController {
     await settings.clearSyncRemote();
     syncStatus = SyncStatus.idle;
     notifyListeners();
+  }
+
+  /// Adresses reliées, et erreur simulée du reliage.
+  final connected = <String>[];
+  Object? connectError;
+
+  @override
+  Future<void> connect(
+    SshAddress address, {
+    SshKeyPair? keys,
+    bool withGitHub = false,
+  }) async {
+    if (connectError case final error?) throw error;
+    connected.add(address.url);
+    await settings.setSyncRemote(address.url, withGitHub: withGitHub);
+    setSyncStatus(SyncStatus.idle);
+  }
+
+  /// Simule un hébergeur qui refuse la clé de cet appareil (D-60).
+  void loseAccess() {
+    syncError = const AccessDenied('refus');
+    setSyncStatus(SyncStatus.failed);
   }
 
   /// Nombre de synchronisations demandées.
@@ -334,4 +359,108 @@ class MemoryKeyStore implements SshKeyStore {
 
   @override
   Future<void> clear() async => pair = null;
+}
+
+/// GitHub simulé pour l'assistant (S13) : un compte et son espace éventuel.
+class FakeGitHub implements GitHubApi, GitHubAccess {
+  /// Réponses à venir de [checkCode] ; ensuite, le code est accepté.
+  final answers = <CodeAnswer>[];
+  bool installed = true;
+  GitHubSpaceState space = GitHubSpaceState.missing;
+
+  /// État rendu par la création de l'espace.
+  GitHubSpaceState created = GitHubSpaceState.usable;
+
+  /// Clés déjà prises par un autre espace.
+  final takenKeys = <String>[];
+
+  /// Erreur du prochain appel qui porte ce nom.
+  final failures = <String, Object>{};
+
+  /// Appels reçus, dans l'ordre, sauf les attentes.
+  final calls = <String>[];
+  final keys = <(String title, String publicKey)>[];
+  int codes = 0;
+  int codeChecks = 0;
+  bool forgotten = false;
+
+  void _call(String name) {
+    calls.add(name);
+    if (failures.remove(name) case final error?) throw error;
+  }
+
+  @override
+  Future<GitHubCode> requestCode() async {
+    _call('code');
+    forgotten = false;
+    return GitHubCode(
+      userCode: 'ABCD-000${++codes}',
+      deviceCode: 'secret',
+      page: 'https://github.com/login/device',
+      interval: const Duration(milliseconds: 10),
+    );
+  }
+
+  @override
+  Future<CodeAnswer> checkCode(GitHubCode code) async {
+    codeChecks++;
+    if (failures.remove('attente') case final error?) throw error;
+    return answers.isEmpty ? CodeAccepted(this) : answers.removeAt(0);
+  }
+
+  void _use(String name) {
+    if (forgotten) throw StateError('accès oublié');
+    _call(name);
+  }
+
+  @override
+  Future<bool> isInstalled() async {
+    if (forgotten) throw StateError('accès oublié');
+    return installed;
+  }
+
+  @override
+  Future<GitHubSpace> findSpace() async {
+    _use('chercher');
+    return GitHubSpace(space, owner: 'moi');
+  }
+
+  @override
+  Future<GitHubSpace> createSpace() async {
+    _use('créer');
+    space = created;
+    return GitHubSpace(space, owner: 'moi');
+  }
+
+  @override
+  Future<AddKeyResult> addKey({
+    required String title,
+    required String publicKey,
+  }) async {
+    _use('clé');
+    if (takenKeys.contains(publicKey)) return AddKeyResult.usedElsewhere;
+    if (keys.any((key) => key.$2 == publicKey)) {
+      return AddKeyResult.alreadyThere;
+    }
+    keys.add((title, publicKey));
+    return AddKeyResult.added;
+  }
+
+  @override
+  void forget() => forgotten = true;
+}
+
+/// Appareil simulé : retient les pages ouvertes.
+class FakeDevice implements DeviceInfo {
+  final pages = <String>[];
+  bool hasBrowser = true;
+
+  @override
+  Future<bool> openPage(String url) async {
+    pages.add(url);
+    return hasBrowser;
+  }
+
+  @override
+  Future<String> name() async => 'Galaxy A54';
 }

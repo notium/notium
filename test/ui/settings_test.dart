@@ -9,6 +9,7 @@ import 'package:notium/core/log/app_log.dart';
 import 'package:notium/ui/screens/editor_screen.dart';
 import 'package:notium/ui/screens/logs_screen.dart';
 import 'package:notium/ui/screens/settings_screen.dart';
+import 'package:notium/ui/screens/sync_manual_screen.dart';
 import 'package:notium/ui/screens/sync_settings_screen.dart';
 import 'package:notium/ui/screens/sync_setup_screen.dart';
 
@@ -40,7 +41,8 @@ void main() {
       expect(find.text(fr.settingsSyncAddress(_address)), findsOneWidget);
       expect(find.text(fr.settingsSyncNotConfigured), findsNothing);
 
-      // Le détail montre l'adresse et l'hébergeur, et non un assistant vide.
+      // Le détail montre l'adresse, et non un assistant vide. L'hébergeur,
+      // déjà dans l'adresse, n'est pas répété (Bertrand, 23/12/2026).
       await _tap(tester, find.byKey(const Key('settings-sync')));
       expect(find.byType(SyncSettingsScreen), findsOneWidget);
       expect(find.byType(SyncSetupScreen), findsNothing);
@@ -48,7 +50,7 @@ void main() {
         find.byKey(const Key('sync-settings-address')),
       );
       expect(shown.data, _address);
-      expect(find.text('example.org'), findsOneWidget);
+      expect(find.text('example.org'), findsNothing);
       expect(find.text(fr.syncStatusIdle), findsOneWidget);
     });
 
@@ -61,15 +63,15 @@ void main() {
       expect(find.byType(SyncSetupScreen), findsOneWidget);
     });
 
-    testWidgets('changer d\'adresse ouvre l\'assistant avec l\'adresse '
-        'actuelle', (tester) async {
+    testWidgets('changer d\'adresse ouvre la configuration manuelle avec '
+        'l\'adresse actuelle', (tester) async {
       await pumpScreen(
         tester,
         const SyncSettingsScreen(),
         syncConfigured: true,
       );
       await _tap(tester, find.byKey(const Key('sync-change-address')));
-      expect(find.byType(SyncSetupScreen), findsOneWidget);
+      expect(find.byType(SyncManualScreen), findsOneWidget);
       final field = tester.widget<TextField>(
         find.byKey(const Key('sync-address')),
       );
