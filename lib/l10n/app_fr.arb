@@ -409,7 +409,7 @@
   "@syncIntroTitle": {
     "description": "Assistant S13, étape 1 : titre"
   },
-  "syncIntroBody": "Notium garde une copie de vos notes en ligne, dans un espace privé. Si vous perdez votre téléphone, vos notes ne sont pas perdues.",
+  "syncIntroBody": "Notium garde une copie de vos notes en ligne, dans un espace privé. Si vous perdez votre téléphone, vos notes seront sauvegardées.",
   "@syncIntroBody": {
     "description": "Assistant S13, étape 1"
   },

@@ -353,7 +353,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncIntroBody =>
-      'Notium keeps a copy of your notes online, in a private space. If you lose your phone, your notes are not lost.';
+      'Notium keeps a copy of your notes online, in a private space. If you lose your phone, your notes will be backed up.';
 
   @override
   String get syncIntroGit =>

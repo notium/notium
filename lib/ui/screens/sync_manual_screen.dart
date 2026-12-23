@@ -75,6 +75,11 @@ class _SyncManualScreenState extends State<SyncManualScreen> {
             // L'exemple reste visible tant que rien n'est saisi.
             floatingLabelBehavior: FloatingLabelBehavior.always,
             hintText: l10n.syncAddressExample,
+            // En gris : en blanc, il passerait pour une adresse déjà saisie.
+            hintStyle: texts.bodyMedium?.copyWith(
+              fontFamily: 'AppCode',
+              color: Colors.white54,
+            ),
             errorText: _invalid ? l10n.syncAddressInvalid : null,
             errorMaxLines: 3,
           ),

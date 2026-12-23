@@ -79,6 +79,10 @@ void main() {
       find.text('Retrouvez vos notes sur tous vos appareils'),
       findsOneWidget,
     );
+    expect(
+      find.textContaining('vos notes seront sauvegardées'),
+      findsOneWidget,
+    );
     // Les deux paragraphes ont la même taille et la même couleur (Bertrand,
     // 23/12/2026).
     TextStyle? style(String text) =>
@@ -125,6 +129,11 @@ void main() {
     // toucher (Bertrand, 23/12/2026).
     final example = find.text('git@example.org:moi/notes.git');
     expect(example, findsOneWidget);
+    // Il est gris, pour ne pas passer pour une adresse déjà saisie.
+    expect(
+      tester.renderObject<RenderParagraph>(example).text.style?.color,
+      Colors.white54,
+    );
     expect(
       tester
           .widget<AnimatedOpacity>(

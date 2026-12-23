@@ -632,7 +632,7 @@ abstract class AppLocalizations {
   /// Assistant S13, étape 1
   ///
   /// In fr, this message translates to:
-  /// **'Notium garde une copie de vos notes en ligne, dans un espace privé. Si vous perdez votre téléphone, vos notes ne sont pas perdues.'**
+  /// **'Notium garde une copie de vos notes en ligne, dans un espace privé. Si vous perdez votre téléphone, vos notes seront sauvegardées.'**
   String get syncIntroBody;
 
   /// Assistant S13, étape 1 : précision, plus discrète
