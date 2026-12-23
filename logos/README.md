@@ -1,6 +1,9 @@
 # Logos de Notium
 
 Toutes les images de logo et d'icône utilisées par l'application et par les paquets de chaque plateforme (spec §5.3, D-38).
+
+**Tous droits réservés** : ces images ne sont pas couvertes par la licence CeCILL v2.1 du logiciel. Voir « Licence » dans le `README.md` du dépôt.
+
 Pour remplacer un fichier : **même nom, mêmes dimensions, même format**, puis mettre à jour la colonne « Statut ».
 
 Origine : `source/logo-master-vector.svg`, fourni par Bertrand le 18/12/2026 (vague, trait `#530070`). Toutes les autres images en sont dérivées par un script, sans retouche manuelle du tracé :
