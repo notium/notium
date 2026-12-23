@@ -4,7 +4,7 @@ Notium est une application de prise de notes simple, sans distraction et respect
 
 Plateformes, par ordre de priorité : **Android**, puis **Linux** (Ubuntu 26.04 LTS), puis **Windows 11**. Langues : **français** (par défaut) et **anglais (US)**. Thème : **sombre uniquement**.
 
-> État : versions publiées pour Android, Linux et Windows ([releases](https://github.com/notium/notium/releases)), essayées sur les trois plateformes. La synchronisation par SSH est vérifiée sur Android et Linux. Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
+> État : versions publiées pour Android, Linux et Windows ([releases](https://github.com/notium/notium/releases)). La synchronisation par SSH est vérifiée sur ces trois plateformes. Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
 >
 > Pour développer, avec ou sans assistant IA : lire [`AGENTS.md`](AGENTS.md).
 
