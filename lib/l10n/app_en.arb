@@ -12,7 +12,6 @@
   "onboardingStart": "Get started",
   "editorHint": "Write here. Double-tap to show the tools.",
   "editorSave": "Done",
-  "editorClose": "Close",
   "editorDelete": "Delete",
   "editorDeleteConfirmTitle": "Delete this note?",
   "editorAddImage": "Add an image",

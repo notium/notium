@@ -122,8 +122,7 @@ void main() {
 
   testWidgets('une liste neuve laissée vide n\'est pas créée', (tester) async {
     final notes = await pumpScreen(tester, const ChecklistEditorScreen());
-    expect(find.byKey(const Key('checklist-close')), findsOneWidget);
-    await _tapBarButton(tester, 'checklist-close');
+    await _tapBarButton(tester, 'checklist-save');
     expect(notes.notes, isEmpty);
   });
 
@@ -172,7 +171,8 @@ void main() {
     await tester.tap(find.byKey(const Key('checklist-check-0')));
     await tester.pumpAndSettle();
     expect(_field(tester, 0).readOnly, isTrue);
-    expect(find.byKey(const Key('checklist-save')), findsOneWidget);
+    await _tapAt(tester, _belowTasks(tester));
+    expect(await canUndoChanges(tester, 'checklist-menu'), isTrue);
   });
 
   testWidgets('CA-S04-2 : cocher n\'écrit que la ligne de la tâche', (
@@ -195,12 +195,28 @@ void main() {
   testWidgets('CA-S04-1 : ouvrir et fermer sans modifier n\'enregistre rien', (
     tester,
   ) async {
-    await pumpScreen(
+    final notes = await pumpScreen(tester, _open, notes: [('l.md', _list)]);
+    await _tapAt(tester, _belowTasks(tester));
+    expect(await canUndoChanges(tester, 'checklist-menu'), isFalse);
+    await tester.tap(find.byKey(const Key('checklist-save')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChecklistEditorScreen), findsNothing);
+    expect(notes.notes.single.text, _list);
+  });
+
+  testWidgets('CA-S03-12 (demande du 23/12/2026) : corbeille en haut à gauche, ✓ en haut à '
+      'droite, que la liste soit modifiée ou non', (tester) async {
+    await pumpScreen(tester, _open);
+    void expectLayout() => expectTopBarLayout(
       tester,
-      const ChecklistEditorScreen(path: 'l.md', initialText: _list),
+      barKey: 'checklist-top-bar',
+      deleteKey: 'checklist-delete',
+      saveKey: 'checklist-save',
     );
-    expect(find.byKey(const Key('checklist-close')), findsOneWidget);
-    expect(find.byKey(const Key('checklist-save')), findsNothing);
+    expectLayout();
+    await tester.tap(find.byKey(const Key('checklist-check-0')));
+    await tester.pumpAndSettle();
+    expectLayout();
   });
 
   testWidgets('le bouton ✕ n\'apparaît que sur la tâche active', (
@@ -395,7 +411,7 @@ void main() {
       tester,
     ) async {
       final notes = await pumpScreen(tester, _open, notes: [('l.md', _list)]);
-      for (final key in ['checklist-close', 'checklist-delete']) {
+      for (final key in ['checklist-save', 'checklist-delete']) {
         await _tapAt(tester, tester.getCenter(find.byKey(Key(key))));
         expect(find.byType(ChecklistEditorScreen), findsOneWidget);
         expect(find.byType(AlertDialog), findsNothing);

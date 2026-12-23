@@ -161,17 +161,11 @@ abstract class AppLocalizations {
   /// **'Écrivez ici. Double-tapez pour afficher les outils.'**
   String get editorHint;
 
-  /// Bouton ✓ de l'éditeur
+  /// Bouton ✓ de l'éditeur : enregistre et ferme
   ///
   /// In fr, this message translates to:
   /// **'Valider'**
   String get editorSave;
-
-  /// Bouton ✕ de l'éditeur
-  ///
-  /// In fr, this message translates to:
-  /// **'Fermer'**
-  String get editorClose;
 
   /// Supprimer la note
   ///

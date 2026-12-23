@@ -46,11 +46,7 @@
   },
   "editorSave": "Valider",
   "@editorSave": {
-    "description": "Bouton ✓ de l'éditeur"
-  },
-  "editorClose": "Fermer",
-  "@editorClose": {
-    "description": "Bouton ✕ de l'éditeur"
+    "description": "Bouton ✓ de l'éditeur : enregistre et ferme"
   },
   "editorDelete": "Supprimer",
   "@editorDelete": {

@@ -78,6 +78,53 @@ Future<void> tapBelowEditorText(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Le menu ⋮ [menuKey], barres visibles, propose-t-il d'annuler des
+/// modifications ? Le menu est refermé ensuite.
+Future<bool> canUndoChanges(WidgetTester tester, String menuKey) async {
+  await tester.tap(find.byKey(Key(menuKey)));
+  await tester.pumpAndSettle();
+  final item = tester.widget<PopupMenuItem<void>>(
+    find.ancestor(
+      of: find.text(fr.editorUndoChanges),
+      matching: find.byType(PopupMenuItem<void>),
+    ),
+  );
+  await tester.tapAt(Offset.zero);
+  await tester.pumpAndSettle();
+  return item.enabled;
+}
+
+/// CA-S03-12 : dans la barre du haut [barKey], la corbeille est
+/// tout à gauche, le bouton ✓ tout à droite, et il n'y a pas de croix.
+void expectTopBarLayout(
+  WidgetTester tester, {
+  required String barKey,
+  required String deleteKey,
+  required String saveKey,
+}) {
+  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+  final delete = find.byKey(Key(deleteKey));
+  final save = find.byKey(Key(saveKey));
+  expect(tester.getRect(delete).left, lessThan(16));
+  expect(tester.getRect(save).right, greaterThan(width - 16));
+  expect(tester.getCenter(delete).dy, tester.getCenter(save).dy);
+  expect(
+    find.descendant(of: delete, matching: find.byIcon(Icons.delete_outline)),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(of: save, matching: find.byIcon(Icons.check)),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(
+      of: find.byKey(Key(barKey)),
+      matching: find.byIcon(Icons.close),
+    ),
+    findsNothing,
+  );
+}
+
 /// Libellés français.
 AppLocalizations get fr => lookupAppLocalizations(const Locale('fr'));
 

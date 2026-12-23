@@ -107,11 +107,13 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, const EditorScreen());
-    final closeButton = tester.getCenter(find.byKey(const Key('editor-close')));
-    await tester.tapAt(closeButton);
-    await tester.pumpAndSettle();
-    expect(find.byType(EditorScreen), findsOneWidget);
-    expect(find.byType(NotesListScreen), findsNothing);
+    for (final key in ['editor-save', 'editor-delete']) {
+      await tester.tapAt(tester.getCenter(find.byKey(Key(key))));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditorScreen), findsOneWidget);
+      expect(find.byType(NotesListScreen), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+    }
     expect(_barsVisible(tester), isFalse);
   });
 
@@ -154,12 +156,28 @@ void main() {
     expect(_barsVisible(tester), isTrue);
   });
 
-  testWidgets('✓ remplace ✕ dès que la note est modifiée', (tester) async {
+  testWidgets('CA-S03-12 (demande du 23/12/2026) : corbeille en haut à gauche, ✓ en haut à '
+      'droite, que la note soit modifiée ou non', (tester) async {
     await pumpScreen(tester, const EditorScreen());
-    expect(find.byKey(const Key('editor-close')), findsOneWidget);
+    void expectLayout() => expectTopBarLayout(
+      tester,
+      barKey: 'editor-top-bar',
+      deleteKey: 'editor-delete',
+      saveKey: 'editor-save',
+    );
+    expectLayout();
     await tester.enterText(_text, 'x');
-    await tester.pump();
-    expect(find.byKey(const Key('editor-save')), findsOneWidget);
-    expect(find.byKey(const Key('editor-close')), findsNothing);
+    await tester.pumpAndSettle();
+    expectLayout();
+  });
+
+  testWidgets('CA-S03-12 : ✓ enregistre la note et la ferme', (tester) async {
+    final notes = await pumpScreen(tester, const EditorScreen());
+    await tester.enterText(_text, 'Du pain');
+    await tapBelowEditorText(tester);
+    await tester.tap(find.byKey(const Key('editor-save')));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditorScreen), findsNothing);
+    expect(notes.notes.single.text, 'Du pain');
   });
 }
