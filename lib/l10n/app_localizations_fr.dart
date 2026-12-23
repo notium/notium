@@ -50,9 +50,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editorSave => 'Valider';
 
   @override
-  String get editorClose => 'Fermer';
-
-  @override
   String get editorDelete => 'Supprimer';
 
   @override

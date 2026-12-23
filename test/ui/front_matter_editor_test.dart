@@ -27,9 +27,10 @@ void main() {
       notes: [('v1.md', _note)],
     );
     expect(_fieldText(tester), _body);
+    await tapBelowEditorText(tester);
     expect(
-      find.byKey(const Key('editor-close')),
-      findsOneWidget,
+      await canUndoChanges(tester, 'editor-menu'),
+      isFalse,
       reason: 'la note ouverte n\'est pas modifiée',
     );
   });

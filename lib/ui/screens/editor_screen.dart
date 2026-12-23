@@ -144,7 +144,7 @@ class _EditorScreenState extends State<EditorScreen> {
   void _onTextChanged() {
     if (_text.text != _lastText) {
       _lastText = _text.text;
-      setState(() {}); // ✓ / ✕ et menu ⋮ dépendent de l'état modifié.
+      setState(() {}); // Le menu ⋮ dépend de l'état modifié.
     }
   }
 
@@ -515,27 +515,23 @@ class _EditorScreenState extends State<EditorScreen> {
     );
   }
 
+  /// Barre du haut, demande de Bertrand du 23/12/2026 : corbeille à gauche,
+  /// bouton ✓ à droite, qui enregistre et ferme.
   Widget _buildTopBar(AppLocalizations l10n) {
     return Row(
       children: [
-        _modified
-            ? IconButton(
-                key: const Key('editor-save'),
-                tooltip: l10n.editorSave,
-                icon: const Icon(Icons.check),
-                onPressed: _saveAndClose,
-              )
-            : IconButton(
-                key: const Key('editor-close'),
-                tooltip: l10n.editorClose,
-                icon: const Icon(Icons.close),
-                onPressed: _saveAndClose,
-              ),
-        const Spacer(),
         IconButton(
+          key: const Key('editor-delete'),
           tooltip: l10n.editorDelete,
           icon: const Icon(Icons.delete_outline),
           onPressed: _confirmDelete,
+        ),
+        const Spacer(),
+        IconButton(
+          key: const Key('editor-save'),
+          tooltip: l10n.editorSave,
+          icon: const Icon(Icons.check),
+          onPressed: _saveAndClose,
         ),
       ],
     );

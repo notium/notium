@@ -22,7 +22,7 @@ void main() {
     expect(find.byKey(const Key('notes-sync')), findsOneWidget);
   });
 
-  testWidgets('+ ouvre une nouvelle note ; ✕ revient à la liste', (
+  testWidgets('+ ouvre une nouvelle note ; ✓ revient à la liste', (
     tester,
   ) async {
     await pumpScreen(tester, const NotesListScreen());
@@ -32,7 +32,7 @@ void main() {
 
     // Les barres sont masquées : on les affiche d'abord.
     await tapBelowEditorText(tester);
-    await tester.tap(find.byKey(const Key('editor-close')));
+    await tester.tap(find.byKey(const Key('editor-save')));
     await tester.pumpAndSettle();
     expect(find.byType(NotesListScreen), findsOneWidget);
   });
