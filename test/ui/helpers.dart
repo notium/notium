@@ -94,7 +94,7 @@ Future<bool> canUndoChanges(WidgetTester tester, String menuKey) async {
   return item.enabled;
 }
 
-/// Demande du 23/12/2026 : dans la barre du haut [barKey], la corbeille est
+/// CA-S03-12 : dans la barre du haut [barKey], la corbeille est
 /// tout à gauche, le bouton ✓ tout à droite, et il n'y a pas de croix.
 void expectTopBarLayout(
   WidgetTester tester, {

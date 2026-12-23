@@ -156,7 +156,7 @@ void main() {
     expect(_barsVisible(tester), isTrue);
   });
 
-  testWidgets('demande du 23/12/2026 : corbeille en haut à gauche, ✓ en haut à '
+  testWidgets('CA-S03-12 (demande du 23/12/2026) : corbeille en haut à gauche, ✓ en haut à '
       'droite, que la note soit modifiée ou non', (tester) async {
     await pumpScreen(tester, const EditorScreen());
     void expectLayout() => expectTopBarLayout(
@@ -171,9 +171,7 @@ void main() {
     expectLayout();
   });
 
-  testWidgets('demande du 23/12/2026 : ✓ enregistre la note et la ferme', (
-    tester,
-  ) async {
+  testWidgets('CA-S03-12 : ✓ enregistre la note et la ferme', (tester) async {
     final notes = await pumpScreen(tester, const EditorScreen());
     await tester.enterText(_text, 'Du pain');
     await tapBelowEditorText(tester);

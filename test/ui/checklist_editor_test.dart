@@ -204,7 +204,7 @@ void main() {
     expect(notes.notes.single.text, _list);
   });
 
-  testWidgets('demande du 23/12/2026 : corbeille en haut à gauche, ✓ en haut à '
+  testWidgets('CA-S03-12 (demande du 23/12/2026) : corbeille en haut à gauche, ✓ en haut à '
       'droite, que la liste soit modifiée ou non', (tester) async {
     await pumpScreen(tester, _open);
     void expectLayout() => expectTopBarLayout(
