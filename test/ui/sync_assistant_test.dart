@@ -1,5 +1,7 @@
 // Assistant de synchronisation en trois étapes (S13, D-57 à D-59) et accès
 // perdu (S12, D-60).
+import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -433,5 +435,63 @@ void main() {
     // Chaque texte existe aussi en anglais.
     final en = lookupAppLocalizations(const Locale('en'));
     expect(en.syncIntroTitle, isNot(fr.syncIntroTitle));
+  });
+
+  group('bug du 23/12/2026 : le bouton de synchronisation est partiellement '
+      'masqué par la barre du téléphone', () {
+    // Galaxy A54 de Bertrand : barre d'état, trois boutons de navigation, et
+    // texte un peu agrandi.
+    const ratio = 2.8125;
+    const navigationBar = 135.0;
+    void usePhone(WidgetTester tester) {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = ratio;
+      const insets = FakeViewPadding(top: 95, bottom: navigationBar);
+      tester.view.padding = insets;
+      tester.view.viewPadding = insets;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.15;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+
+    const visibleBottom = (2340 - navigationBar) / ratio;
+
+    testWidgets('en bas de page, le bouton est au-dessus de la barre', (
+      tester,
+    ) async {
+      usePhone(tester);
+      await pumpScreen(tester, const SyncManualScreen());
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -2000),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byKey(const Key('sync-connect'))).bottom,
+        lessThanOrEqualTo(visibleBottom),
+      );
+    });
+
+    // En dernier : la vraie police reste chargée pour les tests suivants.
+    testWidgets('à l\'ouverture, le bouton est entièrement visible', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        for (final (family, path) in [
+          ('AppText', 'fonts/text/app-text-regular.ttf'),
+          ('AppCode', 'fonts/code/app-code-regular.ttf'),
+        ]) {
+          final font = FontLoader(family)
+            ..addFont(
+              Future.value(ByteData.sublistView(File(path).readAsBytesSync())),
+            );
+          await font.load();
+        }
+      });
+      usePhone(tester);
+      await pumpScreen(tester, const SyncManualScreen());
+      final button = tester.getRect(find.byKey(const Key('sync-connect')));
+      expect(button.bottom, lessThanOrEqualTo(visibleBottom));
+    });
   });
 }

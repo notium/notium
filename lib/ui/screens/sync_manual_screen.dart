@@ -61,7 +61,7 @@ class _SyncManualScreenState extends State<SyncManualScreen> {
       title: l10n.syncServiceManual,
       children: [
         Text(l10n.syncManualCreate, style: texts.bodyLarge),
-        const SizedBox(height: 32),
+        const SizedBox(height: 16),
         Text(l10n.syncManualAddress, style: texts.bodyLarge),
         const SizedBox(height: 12),
         TextField(
@@ -84,9 +84,9 @@ class _SyncManualScreenState extends State<SyncManualScreen> {
             errorMaxLines: 3,
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 16),
         Text(l10n.syncManualKey, style: texts.bodyLarge),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         FutureBuilder(
           future: _publicKey,
           builder: (context, key) {
@@ -110,7 +110,7 @@ class _SyncManualScreenState extends State<SyncManualScreen> {
             );
           },
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 8),
         Text(l10n.syncManualConnect, style: texts.bodyLarge),
         const SizedBox(height: 12),
         FilledButton(

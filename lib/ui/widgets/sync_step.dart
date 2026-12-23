@@ -23,21 +23,24 @@ class SyncStep extends StatelessWidget {
     final texts = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.syncSetupTitle)),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.syncStepOf(number), style: texts.bodyMedium),
-                const SizedBox(height: 8),
-                Text(title, style: texts.headlineSmall),
-                const SizedBox(height: 24),
-                ...children,
-              ],
+      // La page ne passe pas sous la barre de navigation du téléphone.
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.syncStepOf(number), style: texts.bodyMedium),
+                  const SizedBox(height: 8),
+                  Text(title, style: texts.headlineSmall),
+                  const SizedBox(height: 24),
+                  ...children,
+                ],
+              ),
             ),
           ),
         ),
