@@ -4,7 +4,7 @@ Notium est une application de prise de notes simple, sans distraction et respect
 
 Plateformes, par ordre de priorité : **Android**, puis **Linux** (Ubuntu 26.04 LTS), puis **Windows 11**. Langues : **français** (par défaut) et **anglais (US)**. Thème : **sombre uniquement**.
 
-> État : versions publiées pour Android et Linux ([releases](https://github.com/notium/notium/releases)). La synchronisation par SSH est vérifiée sur ces deux plateformes ; Windows n'a pas encore été essayé. Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
+> État : versions publiées pour Android, Linux et Windows ([releases](https://github.com/notium/notium/releases)). La synchronisation par SSH est vérifiée sur ces trois plateformes. Le dépôt des notes doit être au format SHA-1 : `git2dart` ne synchronise pas encore le format SHA-256.
 >
 > Pour développer, avec ou sans assistant IA : lire [`AGENTS.md`](AGENTS.md).
 
@@ -192,3 +192,7 @@ Les logos et icônes sont dans `logos/` (voir `logos/README.md`). Après un remp
 Copyright © 2026 les auteurs de Notium.
 
 Notium est un logiciel libre distribué sous la licence **CeCILL v2.1** (texte dans [`LICENSE`](LICENSE), version anglaise ; les versions française et anglaise font également foi, voir https://cecill.info). Les composants tiers conservent leur propre licence : voir `SBOM.csv` et `licenses/`.
+
+**Le nom « Notium » et le logo (la vague, sous toutes ses formes et couleurs) ne sont pas couverts par cette licence : tous droits réservés.** Ils peuvent servir à désigner Notium, par exemple dans un article, et être redistribués avec une copie non modifiée du logiciel. Une version modifiée doit porter un autre nom et un autre logo.
+
+*The name “Notium” and the logo (the wave, in all its forms and colors) are not covered by the CeCILL license: all rights reserved. They may be used to refer to Notium and redistributed with unmodified copies of the software. Modified versions must use another name and another logo.*
