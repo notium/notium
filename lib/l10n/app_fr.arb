@@ -538,7 +538,7 @@
   "@syncManualAddress": {
     "description": "Configuration manuelle S13"
   },
-  "syncManualKey": "3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d'écriture. Sans ce droit, vos notes ne pourraient pas être envoyées.",
+  "syncManualKey": "3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d'écriture. Sans ce droit, vos notes ne seront pas synchronisées.",
   "@syncManualKey": {
     "description": "Configuration manuelle S13 (CA-S13-3)"
   },
@@ -583,7 +583,11 @@
   "@syncAddressLabel": {
     "description": "Assistant S13"
   },
-  "syncAddressInvalid": "Cette adresse n'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git",
+  "syncAddressExample": "git@example.org:moi/notes.git",
+  "@syncAddressExample": {
+    "description": "Configuration manuelle (S13) : exemple dans le champ vide"
+  },
+  "syncAddressInvalid": "Cette adresse n'est pas une adresse SSH. Exemple : git@example.org:moi/notes.git",
   "@syncAddressInvalid": {
     "description": "Assistant S13 (CA-S13-1)"
   },

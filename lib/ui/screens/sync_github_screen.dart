@@ -97,6 +97,7 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
       onPressed: () => _open(url),
       child: Text(l10n.syncOpenGitHub),
     );
+    // Le bouton principal est à droite, comme dans le reste de Notium.
     Widget buttons(List<Widget> children) => Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Wrap(spacing: 12, runSpacing: 12, children: children),
@@ -136,15 +137,15 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
           ],
           message(l10n.syncAccountTitle),
           buttons([
-            FilledButton(
-              key: const Key('sync-account-yes'),
-              onPressed: _setup.askCode,
-              child: Text(l10n.syncAccountYes),
-            ),
             OutlinedButton(
               key: const Key('sync-account-create'),
               onPressed: _createAccount,
               child: Text(l10n.syncAccountCreate),
+            ),
+            FilledButton(
+              key: const Key('sync-account-yes'),
+              onPressed: _setup.askCode,
+              child: Text(l10n.syncAccountYes),
             ),
           ]),
         ],
@@ -176,7 +177,7 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
         GitHubStep.install => [
           message(l10n.syncInstallTitle),
           const SizedBox(height: 16),
-          Text(l10n.syncInstallHelp, style: texts.bodyMedium),
+          Text(l10n.syncInstallHelp, style: texts.bodyLarge),
           buttons([openGitHub(githubInstallUrl)]),
           waiting,
         ],
@@ -188,35 +189,35 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
         GitHubStep.confirmCreate => [
           message(l10n.syncSpaceGone),
           buttons([
-            FilledButton(
-              key: const Key('sync-recreate'),
-              onPressed: _setup.createSpace,
-              child: Text(l10n.syncSpaceRecreate),
-            ),
             OutlinedButton(
               key: const Key('sync-cancel'),
               onPressed: () => Navigator.of(context).pop(),
               child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
             ),
+            FilledButton(
+              key: const Key('sync-recreate'),
+              onPressed: _setup.createSpace,
+              child: Text(l10n.syncSpaceRecreate),
+            ),
           ]),
         ],
         GitHubStep.publicSpace => [
           message(l10n.syncSpacePublic),
-          buttons([openGitHub(_setup.spaceSettingsPage), retry()]),
+          buttons([retry(), openGitHub(_setup.spaceSettingsPage)]),
         ],
         GitHubStep.unreachableSpace => [
           message(l10n.syncSpaceUnreachable),
-          buttons([openGitHub(githubInstallUrl), retry()]),
+          buttons([retry(), openGitHub(githubInstallUrl)]),
         ],
         GitHubStep.foreignSpace => [
           message(l10n.syncSpaceForeign),
           buttons([
+            retry(),
             FilledButton(
               key: const Key('sync-manual'),
               onPressed: _manual,
               child: Text(l10n.syncServiceManual),
             ),
-            retry(),
           ]),
         ],
         GitHubStep.failed => [

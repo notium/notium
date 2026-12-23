@@ -154,7 +154,7 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                   else
                     Text(
                       l10n.syncAccessLostManual,
-                      style: Theme.of(context).textTheme.bodyMedium,
+                      style: Theme.of(context).textTheme.bodyLarge,
                     ),
                 ],
               ),

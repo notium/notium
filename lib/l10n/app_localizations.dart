@@ -818,7 +818,7 @@ abstract class AppLocalizations {
   /// Configuration manuelle S13 (CA-S13-3)
   ///
   /// In fr, this message translates to:
-  /// **'3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d\'écriture. Sans ce droit, vos notes ne pourraient pas être envoyées.'**
+  /// **'3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d\'écriture. Sans ce droit, vos notes ne seront pas synchronisées.'**
   String get syncManualKey;
 
   /// Configuration manuelle S13
@@ -875,10 +875,16 @@ abstract class AppLocalizations {
   /// **'Adresse SSH'**
   String get syncAddressLabel;
 
+  /// Configuration manuelle (S13) : exemple dans le champ vide
+  ///
+  /// In fr, this message translates to:
+  /// **'git@example.org:moi/notes.git'**
+  String get syncAddressExample;
+
   /// Assistant S13 (CA-S13-1)
   ///
   /// In fr, this message translates to:
-  /// **'Cette adresse n\'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git'**
+  /// **'Cette adresse n\'est pas une adresse SSH. Exemple : git@example.org:moi/notes.git'**
   String get syncAddressInvalid;
 
   /// Assistant S13

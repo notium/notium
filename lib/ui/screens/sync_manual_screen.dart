@@ -69,9 +69,12 @@ class _SyncManualScreenState extends State<SyncManualScreen> {
           controller: _address,
           autocorrect: false,
           keyboardType: TextInputType.url,
+          style: texts.bodyMedium?.copyWith(fontFamily: 'AppCode'),
           decoration: InputDecoration(
             labelText: l10n.syncAddressLabel,
-            hintText: 'git@github.com:nom/notes.git',
+            // L'exemple reste visible tant que rien n'est saisi.
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            hintText: l10n.syncAddressExample,
             errorText: _invalid ? l10n.syncAddressInvalid : null,
             errorMaxLines: 3,
           ),

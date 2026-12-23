@@ -20,10 +20,7 @@ class SyncSetupScreen extends StatelessWidget {
       children: [
         Text(l10n.syncIntroBody, style: texts.bodyLarge),
         const SizedBox(height: 16),
-        Text(
-          l10n.syncIntroGit,
-          style: texts.bodyLarge?.copyWith(color: Colors.white70),
-        ),
+        Text(l10n.syncIntroGit, style: texts.bodyLarge),
         const SizedBox(height: 32),
         FilledButton(
           key: const Key('sync-continue'),

@@ -467,7 +467,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncManualKey =>
-      '3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d\'écriture. Sans ce droit, vos notes ne pourraient pas être envoyées.';
+      '3. Dans les réglages du dépôt, ajoutez cette clé de déploiement, avec le droit d\'écriture. Sans ce droit, vos notes ne seront pas synchronisées.';
 
   @override
   String get syncManualConnect => '4. Lancez la première synchronisation.';
@@ -501,8 +501,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncAddressLabel => 'Adresse SSH';
 
   @override
+  String get syncAddressExample => 'git@example.org:moi/notes.git';
+
+  @override
   String get syncAddressInvalid =>
-      'Cette adresse n\'est pas une adresse SSH. Exemple : git@github.com:nom/notes.git';
+      'Cette adresse n\'est pas une adresse SSH. Exemple : git@example.org:moi/notes.git';
 
   @override
   String get syncCopyKey => 'Copier la clé';

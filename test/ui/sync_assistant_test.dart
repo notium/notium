@@ -1,5 +1,6 @@
 // Assistant de synchronisation en trois étapes (S13, D-57 à D-59) et accès
 // perdu (S12, D-60).
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +60,18 @@ void main() {
     }
   }
 
+  /// Le bouton principal est à droite, comme dans le reste de Notium
+  /// (Bertrand, 23/12/2026).
+  void expectMainOnRight(WidgetTester tester, String other, String main) {
+    final right = find.byKey(Key(main));
+    expect(tester.widget(right), isA<FilledButton>());
+    // Largeur suffisante : les deux boutons sont sur la même ligne.
+    expect(
+      tester.getCenter(find.byKey(Key(other))).dx,
+      lessThan(tester.getCenter(right).dx),
+    );
+  }
+
   testWidgets('étape 1 : ce que la personne y gagne, puis Git', (tester) async {
     await pumpScreen(tester, const SyncSetupScreen());
     expect(find.text(fr.syncStepOf(1)), findsOneWidget);
@@ -66,11 +79,12 @@ void main() {
       find.text('Retrouvez vos notes sur tous vos appareils'),
       findsOneWidget,
     );
-    // Les deux paragraphes ont la même taille (Bertrand, 23/12/2026).
-    double? size(String text) =>
-        tester.widget<Text>(find.text(text)).style?.fontSize;
-    expect(size(fr.syncIntroGit), isNotNull);
-    expect(size(fr.syncIntroGit), size(fr.syncIntroBody));
+    // Les deux paragraphes ont la même taille et la même couleur (Bertrand,
+    // 23/12/2026).
+    TextStyle? style(String text) =>
+        tester.renderObject<RenderParagraph>(find.text(text)).text.style;
+    expect(style(fr.syncIntroGit)?.fontSize, isNotNull);
+    expect(style(fr.syncIntroGit), style(fr.syncIntroBody));
     await tester.tap(find.byKey(const Key('sync-continue')));
     await tester.pumpAndSettle();
     expect(find.byType(SyncServiceScreen), findsOneWidget);
@@ -96,12 +110,31 @@ void main() {
     await tester.tap(find.byKey(const Key('sync-service-github')));
     await tester.pumpAndSettle();
     expect(find.text(fr.syncAccountTitle), findsOneWidget);
+    expectMainOnRight(tester, 'sync-account-create', 'sync-account-yes');
   });
 
   testWidgets('CA-S13-3 : la configuration manuelle rappelle le droit '
       'd\'écriture, et va jusqu\'à la synchronisation', (tester) async {
     final notes = await pumpScreen(tester, const SyncManualScreen());
     expect(find.textContaining('avec le droit d\'écriture'), findsOneWidget);
+    expect(
+      find.textContaining('vos notes ne seront pas synchronisées'),
+      findsOneWidget,
+    );
+    // Un exemple d'adresse est visible dans le champ vide, avant même de le
+    // toucher (Bertrand, 23/12/2026).
+    final example = find.text('git@example.org:moi/notes.git');
+    expect(example, findsOneWidget);
+    expect(
+      tester
+          .widget<AnimatedOpacity>(
+            find
+                .ancestor(of: example, matching: find.byType(AnimatedOpacity))
+                .first,
+          )
+          .opacity,
+      1,
+    );
     await tester.enterText(
       find.byKey(const Key('sync-address')),
       'git@example.org:moi/notes.git',
@@ -122,7 +155,11 @@ void main() {
     await tap(tester, 'sync-connect');
     await tester.pumpAndSettle();
     expect(find.text(fr.syncConnectFailed), findsOneWidget);
-    expect(find.text(address), findsOneWidget);
+    // Dans le champ, et non l'exemple, qui a le même texte.
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('sync-address')),
+    );
+    expect(field.controller!.text, address);
   });
 
   testWidgets('GitHub, du code à la synchronisation (CA-S13-13 : en mots '
@@ -156,6 +193,10 @@ void main() {
     await tester.pump();
     expect(find.text(fr.syncInstallTitle), findsOneWidget);
     expect(find.textContaining('All repositories'), findsOneWidget);
+    // Même taille que le texte au-dessus (Bertrand, 23/12/2026).
+    TextStyle? style(String text) =>
+        tester.renderObject<RenderParagraph>(find.text(text)).text.style;
+    expect(style(fr.syncInstallHelp), style(fr.syncInstallTitle));
     // L'aide s'arrête à « Install » (Bertrand, 23/12/2026).
     expect(find.textContaining('Only select repositories'), findsNothing);
     expectPlainWords();
@@ -223,10 +264,46 @@ void main() {
       expect(find.text(text), findsOneWidget);
       expect(find.byKey(const Key('sync-retry')), findsOneWidget);
       expect(find.byKey(Key(button)), findsOneWidget);
+      expectMainOnRight(tester, 'sync-retry', button);
       expect(notes.connected, isEmpty);
       expectPlainWords();
     });
   }
+
+  testWidgets('demande du 23/12/2026 : le texte des boutons est en gras sur '
+      'les écrans de synchronisation', (tester) async {
+    void expectBold(int count) {
+      final labels = find.descendant(
+        of: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+        matching: find.byType(Text),
+      );
+      expect(labels, findsNWidgets(count));
+      for (final label in labels.evaluate()) {
+        final text = find.descendant(
+          of: find.byWidget(label.widget),
+          matching: find.byType(RichText),
+        );
+        expect(
+          tester.renderObject<RenderParagraph>(text).text.style?.fontWeight,
+          FontWeight.bold,
+          reason: (label.widget as Text).data,
+        );
+      }
+    }
+
+    await pumpScreen(tester, const SyncSetupScreen());
+    expectBold(1);
+    await pumpScreen(tester, const SyncManualScreen());
+    expectBold(2);
+    await pumpScreen(tester, const SyncSettingsScreen(), syncConfigured: true);
+    expectBold(2);
+    github.answers.add(const CodePending());
+    await pumpGitHub(tester);
+    expectBold(2);
+    await tap(tester, 'sync-account-yes');
+    expectBold(1);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   group('accès perdu', () {
     testWidgets('CA-S12-4 : l\'icône de la liste mène au message et à '
@@ -290,6 +367,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
       await tester.pumpAndSettle();
       expect(find.text(fr.syncSpaceGone), findsOneWidget);
+      expectMainOnRight(tester, 'sync-cancel', 'sync-recreate');
       expect(github.calls, isNot(contains('créer')));
       await tap(tester, 'sync-recreate');
       await tester.pumpAndSettle();
