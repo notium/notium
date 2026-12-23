@@ -25,7 +25,7 @@ Bertrand est le propriétaire et le product manager : il décide du comportement
 - **Travailler sur une branche**, ouvrir une pull request, attendre la CI. Ne fusionner dans `main` et ne publier une version que si Bertrand le demande.
 - **Ne jamais** afficher, copier ou committer `android/key.properties`, un fichier `.jks` ou une clé SSH.
 - **Ne jamais** sauter, désactiver ou affaiblir un test pour le faire passer.
-- **`git add` fichier par fichier**, jamais `git add -A` ni `git add .` : le dossier local `docs/` n'est pas suivi et ce dépôt est public.
+- **`git add` fichier par fichier**, jamais `git add -A` ni `git add .` : des fichiers locaux ne sont ni suivis ni ignorés (`android/build/`, par exemple) et ce dépôt est public.
 - En cas de doute sur le comportement attendu, poser la question à Bertrand, avec des options et une recommandation, au lieu de deviner.
 - **Dire ce qui n'a pas été vérifié.** Ne jamais écrire qu'un test passe sans l'avoir lancé.
 - **Pas de code copié** d'un autre projet sans l'accord de Bertrand : sa licence doit être compatible avec la CeCILL v2.1.
@@ -165,16 +165,16 @@ flutter build linux --release --dart-define=NOTIUM_VERSION=x.y.z
 
 ## 7. Spécification
 
-La spécification (`notium-specifications-ecrans.md`), le brief et `PASSATION.md` ne sont pas dans ce dépôt public. Bertrand les garde dans le dossier local `docs/`, non suivi par Git. S'ils manquent, les lui demander.
+La spécification (`notium-specifications-ecrans.md`), le brief et `PASSATION.md` ne sont pas dans ce dépôt public. Ils sont dans un dépôt privé, cloné à côté de celui-ci : `../notium-docs/notium-docs/`, chemin donné depuis la racine de ce dépôt. S'ils manquent, demander à Bertrand. Ne jamais les copier ici.
 
 La spécification est longue : chercher la section utile au lieu de tout lire.
 
 ```sh
-grep -n '^##' docs/notium-specifications-ecrans.md          # sommaire
-grep -n 'CA-S03-7\|D-47' docs/notium-specifications-ecrans.md
+grep -n '^##' ../notium-docs/notium-docs/notium-specifications-ecrans.md          # sommaire
+grep -n 'CA-S03-7\|D-47' ../notium-docs/notium-docs/notium-specifications-ecrans.md
 ```
 
-En cas d'écart entre la spécification et le code, lire d'abord la liste des écarts connus dans `docs/PASSATION.md`. Si l'écart n'y est pas, demander à Bertrand. Une décision nouvelle s'ajoute à la spécification sous le numéro `D-` suivant.
+En cas d'écart entre la spécification et le code, lire d'abord la liste des écarts connus dans `../notium-docs/notium-docs/PASSATION.md`. Si l'écart n'y est pas, demander à Bertrand. Une décision nouvelle s'ajoute à la spécification sous le numéro `D-` suivant.
 
 ## 8. Terminé quand
 
