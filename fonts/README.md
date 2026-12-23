@@ -7,13 +7,13 @@ Les fichiers sont nommés par **rôle** (et non par nom de police) : pour change
 
 | Fichier | Rôle | Contenu actuel | Cible | Statut |
 |---|---|---|---|---|
-| `text/app-text-regular.ttf` | Texte de l'application, droit | IBM Plex Sans **ExtraLight** v3.1 (graisse 200) | IBM Plex Sans **Light** (graisse 300) | **placeholder** |
-| `text/app-text-italic.ttf` | Texte de l'application, italique | IBM Plex Sans **ExtraLight Italic** v3.1 | IBM Plex Sans Light Italic | **placeholder** |
+| `text/app-text-regular.ttf` | Texte de l'application, droit | IBM Plex Sans **ExtraLight** v3.1 (graisse 200) | identique | définitif |
+| `text/app-text-italic.ttf` | Texte de l'application, italique | IBM Plex Sans **ExtraLight Italic** v3.1 | identique | définitif |
 | `code/app-code-regular.ttf` | Texte à chasse fixe (code), droit | IBM Plex Mono Light v2.000 | identique | définitif |
 | `code/app-code-italic.ttf` | Texte à chasse fixe (code), italique | IBM Plex Mono Light Italic v2.000 | identique | définitif |
 | `OFL.txt` | Licence des polices IBM Plex (SIL Open Font License 1.1) | — | — | définitif |
 
-La police ExtraLight est celle utilisée par l'application existante.
+La police ExtraLight est celle de la première version de Notium. Elle est définitive (D-55).
 
 ## Comment remplacer un fichier
 1. Prenez le vrai fichier de police au format **TrueType (`.ttf`)**.

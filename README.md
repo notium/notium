@@ -183,7 +183,7 @@ La source de chaque fork est écrite dans `tool/forks/sources.yaml`, à complét
 
 ## Polices et logos
 
-Les polices de `fonts/` sont provisoires pour le texte (IBM Plex Sans ExtraLight, cible : Light). Pour les remplacer, suivez `fonts/README.md`. Un test affiche un avertissement tant qu'une police est provisoire, sans jamais faire échouer la construction.
+Les polices de `fonts/` sont IBM Plex Sans ExtraLight pour le texte et IBM Plex Mono Light pour le code. Pour en remplacer une, suivez `fonts/README.md`. Un test affiche un avertissement tant qu'une police est provisoire, sans jamais faire échouer la construction.
 
 Les logos et icônes sont dans `logos/` (voir `logos/README.md`). Après un remplacement, lancer `tool/update_icons.sh`, et `tool/make_dev_icons.py` pour les icônes de Notium dev.
 
