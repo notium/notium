@@ -123,6 +123,7 @@
   "syncManualKey": "3. In the repository settings, add this deploy key, with write access. Without it, your notes could not be sent.",
   "syncManualConnect": "4. Start the first sync.",
   "syncAccessLost": "Notium no longer has access to your notes online. They are still on this device.",
+  "syncAccessLostManual": "Check that the key below is still authorized on your host.",
   "syncReconnect": "Reconnect",
   "syncChangeService": "Change service",
   "syncRemoveKeyTitle": "Remove this device's key",

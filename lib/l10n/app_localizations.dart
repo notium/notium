@@ -833,6 +833,12 @@ abstract class AppLocalizations {
   /// **'Notium n\'a plus accès à vos notes en ligne. Elles sont toujours sur cet appareil.'**
   String get syncAccessLost;
 
+  /// Accès perdu en configuration manuelle (CA-S12-7)
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez que la clé ci-dessous est toujours autorisée chez votre hébergeur.'**
+  String get syncAccessLostManual;
+
   /// Accès perdu (CA-S12-4) : bouton
   ///
   /// In fr, this message translates to:

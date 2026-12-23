@@ -232,6 +232,10 @@ void main() {
         const NotesListScreen(),
         syncConfigured: true,
       );
+      await notes.settings.setSyncRemote(
+        'git@github.com:moi/notium-notes.git',
+        withGitHub: true,
+      );
       notes.loseAccess();
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(fr.syncAccessLost));
@@ -249,6 +253,10 @@ void main() {
         const SyncSettingsScreen(),
         syncConfigured: true,
       );
+      await notes.settings.setSyncRemote(
+        'git@github.com:moi/notium-notes.git',
+        withGitHub: true,
+      );
       notes.loseAccess();
       notes.syncError = null;
       notes.notifyListeners();
@@ -256,8 +264,8 @@ void main() {
       expect(find.byKey(const Key('sync-reconnect')), findsNothing);
     });
 
-    testWidgets('CA-S12-7 : en configuration manuelle, l\'adresse est déjà '
-        'remplie', (tester) async {
+    testWidgets('CA-S12-7 : en configuration manuelle, le message renvoie à '
+        'la clé, sans « Reconnecter »', (tester) async {
       final notes = await pumpScreen(
         tester,
         const SyncSettingsScreen(),
@@ -265,10 +273,10 @@ void main() {
       );
       notes.loseAccess();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('sync-reconnect')));
-      await tester.pumpAndSettle();
-      expect(find.byType(SyncManualScreen), findsOneWidget);
-      expect(find.text('git@example.org:moi/notes.git'), findsOneWidget);
+      expect(find.text(fr.syncAccessLost), findsOneWidget);
+      expect(find.text(fr.syncAccessLostManual), findsOneWidget);
+      expect(find.byKey(const Key('sync-reconnect')), findsNothing);
+      expect(find.byKey(const Key('sync-settings-public-key')), findsOneWidget);
     });
 
     testWidgets('CA-S12-6 : un espace disparu demande confirmation', (

@@ -472,6 +472,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notium no longer has access to your notes online. They are still on this device.';
 
   @override
+  String get syncAccessLostManual =>
+      'Check that the key below is still authorized on your host.';
+
+  @override
   String get syncReconnect => 'Reconnect';
 
   @override

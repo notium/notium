@@ -550,6 +550,10 @@
   "@syncAccessLost": {
     "description": "Accès perdu (CA-S12-4)"
   },
+  "syncAccessLostManual": "Vérifiez que la clé ci-dessous est toujours autorisée chez votre hébergeur.",
+  "@syncAccessLostManual": {
+    "description": "Accès perdu en configuration manuelle (CA-S12-7)"
+  },
   "syncReconnect": "Reconnecter",
   "@syncReconnect": {
     "description": "Accès perdu (CA-S12-4) : bouton"

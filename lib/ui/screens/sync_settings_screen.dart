@@ -139,17 +139,23 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 12),
-                  FilledButton(
-                    key: const Key('sync-reconnect'),
-                    onPressed: _busy
-                        ? null
-                        : () => _push(
-                            settings.syncWithGitHub
-                                ? const SyncGitHubScreen(reconnecting: true)
-                                : SyncManualScreen(initialAddress: address),
-                          ),
-                    child: Text(l10n.syncReconnect),
-                  ),
+                  // En configuration manuelle, la réparation se fait chez
+                  // l'hébergeur : la clé à y remettre est plus bas.
+                  if (settings.syncWithGitHub)
+                    FilledButton(
+                      key: const Key('sync-reconnect'),
+                      onPressed: _busy
+                          ? null
+                          : () => _push(
+                              const SyncGitHubScreen(reconnecting: true),
+                            ),
+                      child: Text(l10n.syncReconnect),
+                    )
+                  else
+                    Text(
+                      l10n.syncAccessLostManual,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                 ],
               ),
             ),
