@@ -299,7 +299,10 @@ void main() {
         findsOneWidget,
       );
       expect(picked(tester), '');
-      expect(find.text('Un espace privé nommé notium-notes'), findsOneWidget);
+      expect(
+        find.text('Crée un espace privé nommé notium-notes'),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('sync-space-name')), findsNothing);
       expect(find.byKey(const Key('sync-choose-others')), findsNothing);
       expect(find.text(fr.syncChooseCreate), findsOneWidget);
@@ -405,6 +408,8 @@ void main() {
       'CA-S13-19 : un espace autorisé sur GitHub apparaît au retour',
       (tester) async {
         await pumpChoice(tester);
+        // Le texte du lien dépend de la liste (Bertrand, 24/12/2026).
+        expect(find.text('Choisir un espace existant'), findsOneWidget);
         await tap(tester, 'sync-choose-missing');
         expect(device.pages.last, githubInstallUrl);
         github.spaces['travail'] = GitHubSpaceState.usable;
@@ -416,6 +421,12 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(find.text(fr.syncChooseOthers(1)), findsOneWidget);
+        const allow = 'Autoriser d\'autres espaces sur GitHub';
+        expect(find.text(allow), findsOneWidget);
+        await tap(tester, 'sync-choose-others');
+        await tester.pumpAndSettle();
+        expect(find.text(allow), findsOneWidget);
+        expect(find.text('Choisir un espace existant'), findsNothing);
       },
     );
 

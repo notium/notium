@@ -491,7 +491,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String syncChooseNewDetail(String name) {
-    return 'Un espace privé nommé $name';
+    return 'Crée un espace privé nommé $name';
   }
 
   @override
@@ -503,7 +503,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get syncChooseMissing => 'Mon espace n\'est pas dans la liste';
+  String get syncChooseExisting => 'Choisir un espace existant';
+
+  @override
+  String get syncChooseMissing => 'Autoriser d\'autres espaces sur GitHub';
 
   @override
   String get syncChooseCreate => 'Créer cet espace';

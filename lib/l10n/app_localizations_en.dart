@@ -485,7 +485,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String syncChooseNewDetail(String name) {
-    return 'A private space named $name';
+    return 'Creates a private space named $name';
   }
 
   @override
@@ -497,7 +497,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get syncChooseMissing => 'My space is not in the list';
+  String get syncChooseExisting => 'Choose an existing space';
+
+  @override
+  String get syncChooseMissing => 'Allow more spaces on GitHub';
 
   @override
   String get syncChooseCreate => 'Create this space';

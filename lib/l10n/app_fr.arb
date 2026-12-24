@@ -588,7 +588,7 @@
   "@syncChooseNew": {
     "description": "Choix de l'espace"
   },
-  "syncChooseNewDetail": "Un espace privé nommé {name}",
+  "syncChooseNewDetail": "Crée un espace privé nommé {name}",
   "@syncChooseNewDetail": {
     "description": "Choix de l'espace, sous « Créer un nouvel espace »",
     "placeholders": {
@@ -610,7 +610,11 @@
       }
     }
   },
-  "syncChooseMissing": "Mon espace n'est pas dans la liste",
+  "syncChooseExisting": "Choisir un espace existant",
+  "@syncChooseExisting": {
+    "description": "Choix de l'espace : même lien vers GitHub, quand aucun espace n'est dans la liste"
+  },
+  "syncChooseMissing": "Autoriser d'autres espaces sur GitHub",
   "@syncChooseMissing": {
     "description": "Choix de l'espace : lien vers GitHub (CA-S13-19)"
   },

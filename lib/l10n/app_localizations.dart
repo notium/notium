@@ -848,7 +848,7 @@ abstract class AppLocalizations {
   /// Choix de l'espace, sous « Créer un nouvel espace »
   ///
   /// In fr, this message translates to:
-  /// **'Un espace privé nommé {name}'**
+  /// **'Crée un espace privé nommé {name}'**
   String syncChooseNewDetail(String name);
 
   /// Choix de l'espace : champ (CA-S13-16)
@@ -863,10 +863,16 @@ abstract class AppLocalizations {
   /// **'Voir mes autres espaces ({count})'**
   String syncChooseOthers(int count);
 
+  /// Choix de l'espace : même lien vers GitHub, quand aucun espace n'est dans la liste
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un espace existant'**
+  String get syncChooseExisting;
+
   /// Choix de l'espace : lien vers GitHub (CA-S13-19)
   ///
   /// In fr, this message translates to:
-  /// **'Mon espace n\'est pas dans la liste'**
+  /// **'Autoriser d\'autres espaces sur GitHub'**
   String get syncChooseMissing;
 
   /// Choix de l'espace : bouton

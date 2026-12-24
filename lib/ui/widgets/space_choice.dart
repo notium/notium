@@ -168,7 +168,11 @@ class _SpaceChoiceState extends State<SpaceChoice> {
             child: TextButton(
               key: const Key('sync-choose-missing'),
               onPressed: widget.onOpenGitHub,
-              child: Text(l10n.syncChooseMissing),
+              child: Text(
+                setup.usualSpace == null && others.isEmpty
+                    ? l10n.syncChooseExisting
+                    : l10n.syncChooseMissing,
+              ),
             ),
           ),
         ],
