@@ -21,6 +21,10 @@ jobs:
           printf '%s\n' "$ANNOUNCE_KEY" > "$RUNNER_TEMP/key"
           trap 'rm -f "$RUNNER_TEMP/key"' EXIT
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          # Lignes BEGIN et END oubliées à la copie : les remettre pour l'essai.
+          if ! grep -q BEGIN "$RUNNER_TEMP/key"; then
+            printf '%s\n' '-----BEGIN OPENSSH PRIVATE KEY-----' "$ANNOUNCE_KEY" '-----END OPENSSH PRIVATE KEY-----' > "$RUNNER_TEMP/key"
+          fi
           # Forme de la clé, sans rien en montrer.
           k="$RUNNER_TEMP/key"
           q() { if grep -q -- "$1" "$k"; then echo "$2 : oui"; else echo "$2 : non"; fi; }
