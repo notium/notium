@@ -119,6 +119,13 @@ class SettingsScreen extends StatelessWidget {
               title: Text(l10n.settingsVersion),
               subtitle: const Text(appVersion),
             ),
+            SwitchListTile(
+              key: const Key('settings-check-updates'),
+              title: Text(l10n.settingsCheckUpdates),
+              subtitle: Text(l10n.settingsCheckUpdatesHelp),
+              value: settings.checkUpdates,
+              onChanged: settings.setCheckUpdates,
+            ),
             ListTile(
               title: Text(l10n.settingsLicenses),
               onTap: () => showLicensePage(

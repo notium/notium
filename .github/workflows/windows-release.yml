@@ -1,8 +1,8 @@
 # Binaire Windows de Notium : un zip prêt à décompresser, joint à la release
 # GitHub. Demandé par Bertrand le 18/12/2026 (binaires de la version 1.0).
 #
-# - À la publication d'une release : construit le zip et le joint à la
-#   release.
+# - À la publication d'une release : construit le zip, le joint à la release,
+#   puis annonce la version aux applications installées.
 # - À la main (onglet Actions) : construit le zip, et le joint à la release
 #   indiquée si un tag est donné.
 # - Sur une pull request qui modifie ce fichier ou la construction Windows
@@ -38,6 +38,8 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     defaults:
       run:
         shell: bash
@@ -101,3 +103,48 @@ jobs:
         run: >
           gh release upload "$TAG" "${{ steps.version.outputs.zip }}"
           --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Annonce la version aux applications installées : écrit son numéro dans le
+  # dépôt du site (tool/announce.py de notium-web), une fois tous les fichiers
+  # de la release en ligne. Rien pour une « pre-release ». Peut être relancé
+  # sans danger. La clé d'accès est décrite dans le README de notium-web.
+  announce:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Vérifier les fichiers de la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for file in "notium-$VERSION.apk" \
+            "notium-$VERSION-linux-x64.tar.gz" \
+            "notium-$VERSION-windows-x64.zip"; do
+            if ! grep -Fxq -- "$file" <<< "$assets"; then
+              echo "::error::$file manque dans la release : la version n'est pas annoncée."
+              exit 1
+            fi
+          done
+      - name: Annoncer sur notium.org
+        env:
+          ANNOUNCE_KEY: ${{ secrets.ANNOUNCE_KEY }}
+        run: |
+          if [ -z "$ANNOUNCE_KEY" ]; then
+            echo "::error::Le secret ANNOUNCE_KEY manque : voir le README de notium-web."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$ANNOUNCE_KEY" > "$RUNNER_TEMP/key"
+          trap 'rm -f "$RUNNER_TEMP/key"' EXIT
+          # Clé publique de GitHub, donnée par https://api.github.com/meta.
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          git clone git@github.com:notium/notium-web.git site
+          git -C site config user.name Notium
+          git -C site config user.email notium@notium.org
+          python3 site/tool/announce.py notium "$VERSION"
