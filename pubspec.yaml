@@ -23,8 +23,6 @@ dependencies:
   cryptography: 2.9.0
   flutter:
     sdk: flutter
-  # Rendu Markdown du mode lecture (C.4) ; suite de flutter_markdown.
-  flutter_markdown_plus: 1.1.0
   flutter_secure_storage: 11.2.0
   git2dart: 0.5.6
   # Compression des photos JPEG à l'import (demande de Bertrand du
@@ -77,10 +75,6 @@ dependency_overrides:
       url: https://github.com/notium/flutter-packages
       ref: 6eebe72ca3975373a5fab06a009ec5ffeabdb495
       path: packages/flutter_lints
-  flutter_markdown_plus:
-    git:
-      url: https://github.com/notium/flutter_markdown_plus
-      ref: 6a230d9ff6e32e301fd3cfa8d133d59321602cdc
   flutter_secure_storage:
     git:
       url: https://github.com/notium/flutter_secure_storage

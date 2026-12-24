@@ -25,7 +25,6 @@ file_selector_windows,0.9.3+6,BSD-3-Clause
 fixnum,1.1.1,BSD-3-Clause
 flutter,3.50.3,BSD-3-Clause
 flutter_localizations,3.50.3,BSD-3-Clause
-flutter_markdown_plus,1.1.0@6a230d9ff6e32e301fd3cfa8d133d59321602cdc,BSD-3-Clause
 flutter_plugin_android_lifecycle,2.0.35,BSD-3-Clause
 flutter_secure_storage,11.2.0@805638be8ab37d1a08c3bc54c9e61b48555c6c3f,BSD-3-Clause
 flutter_secure_storage_darwin,0.4.3,BSD-3-Clause

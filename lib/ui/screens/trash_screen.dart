@@ -2,16 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/notes_controller.dart';
 import '../../app/theme.dart';
+import '../../app/voice.dart';
+import '../../app/voice_device.dart';
 import '../../core/notes/checklist.dart';
 import '../../core/notes/front_matter.dart';
+import '../../core/notes/live_markdown.dart';
 import '../../core/notes/note_preview.dart';
 import '../../core/notes/note_store.dart';
+import '../../core/notes/note_voices.dart';
 import '../../core/notes/trash_purge.dart';
 import '../../l10n/app_localizations.dart';
 import '../shortcuts.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_state.dart';
-import '../widgets/note_markdown.dart';
+import '../widgets/live_markdown_controller.dart';
+import '../widgets/voice_widgets.dart';
 
 /// Jours restants avant la purge d'une note supprimée le [deleted], arrondis
 /// au jour supérieur : une note supprimée à l'instant a encore 30 jours.
@@ -238,16 +243,55 @@ class _TrashTile extends StatelessWidget {
 }
 
 /// Une note de la corbeille, en lecture seule, avec ses deux actions (S16).
-class TrashNoteScreen extends StatelessWidget {
-  const TrashNoteScreen({super.key, required this.note});
+/// Elle a le même rendu que dans l'éditeur, lecteurs des enregistrements
+/// vocaux compris (demande de Bertrand du 24/12/2026).
+class TrashNoteScreen extends StatefulWidget {
+  const TrashNoteScreen({
+    super.key,
+    required this.note,
+    this.voice = deviceVoiceServices,
+  });
 
   final Note note;
+  final VoiceServices voice;
+
+  @override
+  State<TrashNoteScreen> createState() => _TrashNoteScreenState();
+}
+
+class _TrashNoteScreenState extends State<TrashNoteScreen> {
+  Note get note => widget.note;
+
+  late final _text = LiveMarkdownController(
+    text: FrontMatter.split(note.text).body,
+    embedBuilder: _embed,
+  );
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Widget _embed(BuildContext context, LiveEmbed embed) {
+    switch (embed) {
+      case LiveImage(:final source, :final alt):
+        return _image(context, source, alt);
+      case LiveVoice(:final source):
+        final file = NotesScope.read(context).voiceFile(source);
+        if (file == null) return Text('${NoteVoices.marker}($source)');
+        return VoicePlayerTile(file: file, player: widget.voice.player);
+      case LiveRule() || LiveCheckbox() || LiveQuoteBar() || LiveNumber():
+        // Dessinés par le contrôleur du texte.
+        return const SizedBox.shrink();
+    }
+  }
 
   /// Les images restent à leur place tant que la note est dans la corbeille
   /// (§8.1) : elles se résolvent depuis le dossier d'origine de la note.
-  Widget _image(BuildContext context, Uri uri, String? alt) {
+  Widget _image(BuildContext context, String source, String alt) {
     final file = NotesScope.read(context)
-        .imageFile(uri.toString(), notePath: note.path);
+        .imageFile(source, notePath: note.path);
     final missing = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -300,10 +344,14 @@ class TrashNoteScreen extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: NoteMarkdown(
+            child: TextField(
               key: const Key('trash-note-text'),
-              text: FrontMatter.split(note.text).body,
-              imageBuilder: (uri, alt) => _image(context, uri, alt),
+              controller: _text,
+              readOnly: true,
+              maxLines: null,
+              style: Theme.of(context).textTheme.bodyLarge,
+              strutStyle: StrutStyle.disabled,
+              decoration: const InputDecoration.collapsed(hintText: ''),
             ),
           ),
         ),

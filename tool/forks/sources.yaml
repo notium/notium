@@ -10,7 +10,6 @@ dart-lang-native: https://github.com/dart-lang/native
 dart-lang-tools: https://github.com/dart-lang/tools
 dart_pdf: https://github.com/DavBfr/dart_pdf
 flutter-packages: https://github.com/flutter/packages
-flutter_markdown_plus: https://github.com/foresightmobile/flutter_markdown_plus
 flutter_secure_storage: https://github.com/mogol/flutter_secure_storage
 git2dart: https://github.com/DartGit-dev/git2dart
 image: https://github.com/brendan-duncan/image

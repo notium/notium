@@ -7,6 +7,8 @@ import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/ui/screens/trash_screen.dart';
+import 'package:notium/ui/widgets/live_markdown_controller.dart';
+import 'package:notium/ui/widgets/voice_widgets.dart';
 
 import '../fakes.dart';
 import 'helpers.dart';
@@ -176,6 +178,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(fr.trashActionFailed), findsOneWidget);
     expect(find.text(fr.trashSelected(1)), findsOneWidget);
+  });
+
+  testWidgets('bug du 24/12/2026 : une note de la corbeille s\'affiche avec '
+      'son rendu, pas en texte brut', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('notium_trash_voice');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/.notium_voice/2026/12/24/a.ogg')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('x');
+    const text =
+        '# Titre\n\nMot **gras**\nsuite\n\n- [ ] Pain\n\n'
+        '{{Voice}}({{notium_voice}}/2026/12/24/a.ogg)\n';
+    final notes = await pumpScreen(
+      tester,
+      const TrashScreen(),
+      notes: [('v.md', text)],
+    );
+    notes.voiceRoot = dir;
+    await notes.moveToTrash('v.md');
+    await tester.pumpAndSettle();
+    await tester.tap(_tile('v.md'));
+    await tester.pumpAndSettle();
+
+    void expectRendered() {
+      expect(find.byType(VoicePlayerTile), findsOneWidget);
+      expect(find.byType(TaskCheckbox), findsOneWidget);
+      final field = find.byKey(const Key('trash-note-text'));
+      final shown = StringBuffer();
+      tester
+          .state<EditableTextState>(
+            find.descendant(of: field, matching: find.byType(EditableText)),
+          )
+          .renderEditable
+          .text!
+          .visitChildren((span) {
+            // Les marques masquées sont écrites en caractères minuscules.
+            if (span is TextSpan &&
+                span.style?.fontSize != LiveMarkdownController.hiddenFontSize) {
+              shown.write(span.text ?? '');
+            }
+            return true;
+          });
+      expect('$shown', contains('Titre'));
+      expect('$shown', contains('gras'));
+      for (final mark in ['# ', '**', '[ ]', '{{Voice}}']) {
+        expect('$shown', isNot(contains(mark)));
+      }
+    }
+
+    expectRendered();
+    // Un clic dans le texte ne montre pas les marques et n'ouvre pas la
+    // saisie.
+    await tester.tapAt(
+      tester.getTopLeft(find.byKey(const Key('trash-note-text'))) +
+          const Offset(20, 10),
+    );
+    await tester.pumpAndSettle();
+    expectRendered();
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
   testWidgets('une note supprimée montre ses images en lecture', (

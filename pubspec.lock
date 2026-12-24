@@ -235,15 +235,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_markdown_plus:
-    dependency: "direct main"
-    description:
-      path: "."
-      ref: "6a230d9ff6e32e301fd3cfa8d133d59321602cdc"
-      resolved-ref: "6a230d9ff6e32e301fd3cfa8d133d59321602cdc"
-      url: "https://github.com/notium/flutter_markdown_plus"
-    source: git
-    version: "1.1.0"
   flutter_plugin_android_lifecycle:
     dependency: transitive
     description:
