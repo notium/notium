@@ -1,0 +1,22 @@
+Bibliothèques d'exécution Microsoft Visual C++ (version Windows seulement)
+
+Le zip Windows contient msvcp140.dll, vcruntime140.dll et vcruntime140_1.dll,
+sans lesquelles l'application ne se lance pas. Ce sont des composants
+propriétaires de Microsoft, livrés sans modification. Ils ne sont pas couverts
+par la licence CeCILL de Notium. Les versions Android et Linux ne les
+contiennent pas.
+
+Ils viennent de l'installation de Visual Studio qui construit l'application.
+Leur redistribution est régie par les termes du contrat de licence de Visual
+Studio et par sa liste de fichiers redistribuables (« REDIST list ») :
+- https://visualstudio.microsoft.com/license-terms/
+- https://learn.microsoft.com/visualstudio/releases/2022/redistribution
+
+Ce fichier ne recopie pas ce contrat.
+
+
+=============================================================
+Droits d'auteur des dépendances sous cette licence
+=============================================================
+
+Microsoft Visual C++ Runtime, version 14 : Copyright (c) Microsoft Corporation. All rights reserved.

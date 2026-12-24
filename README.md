@@ -28,11 +28,11 @@ flutter run -d linux     # lancer sur Linux (ou -d windows, ou un appareil Andro
 # APK publié, arm64 seulement : voir « APK publié » plus bas
 flutter build apk --release --split-per-abi --target-platform android-arm64 \
   -P force-version-code-ignoring-abi=true \
-  --dart-define=NOTIUM_VERSION=2.1.0
-cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-2.1.0.apk
-flutter build linux --dart-define=NOTIUM_VERSION=2.1.0
+  --dart-define=NOTIUM_VERSION=2.1.1
+cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-2.1.1.apk
+flutter build linux --dart-define=NOTIUM_VERSION=2.1.1
 build/linux/x64/release/bundle/install-desktop-entry.sh  # menu et logo dans le dock (Linux)
-flutter build windows --dart-define=NOTIUM_VERSION=2.1.0
+flutter build windows --dart-define=NOTIUM_VERSION=2.1.1
 ```
 
 ### Notium dev
@@ -51,8 +51,8 @@ et son chemin est le même :
 ```sh
 flutter build apk --release --split-per-abi --target-platform android-arm64 \
   -P force-version-code-ignoring-abi=true \
-  --dart-define=NOTIUM_CHANNEL=dev --dart-define=NOTIUM_VERSION=2.1.0-dev
-cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-dev-2.1.0.apk
+  --dart-define=NOTIUM_CHANNEL=dev --dart-define=NOTIUM_VERSION=2.1.1-dev
+cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk notium-dev-2.1.1.apk
 ```
 
 ## Éditeur de note : rendu en direct

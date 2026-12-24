@@ -104,6 +104,28 @@ install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
 install(FILES "$<TARGET_FILE:opus>" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+# Bibliothèques d'exécution Visual C++, livrées à côté de notium.exe : un PC où
+# elles ne sont pas installées ne peut pas lancer Notium sans elles (bug du
+# 24/12/2026). Liste donnée par la documentation de Flutter ; elles viennent de
+# Visual Studio, qui en autorise la redistribution.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+include(InstallRequiredSystemLibraries)
+foreach(VC_RUNTIME_DLL msvcp140.dll vcruntime140.dll vcruntime140_1.dll)
+  set(VC_RUNTIME_PATH "")
+  foreach(CANDIDATE ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
+    get_filename_component(CANDIDATE_NAME "${CANDIDATE}" NAME)
+    string(TOLOWER "${CANDIDATE_NAME}" CANDIDATE_NAME)
+    if(CANDIDATE_NAME STREQUAL VC_RUNTIME_DLL)
+      set(VC_RUNTIME_PATH "${CANDIDATE}")
+    endif()
+  endforeach()
+  if(NOT VC_RUNTIME_PATH)
+    message(FATAL_ERROR "${VC_RUNTIME_DLL} introuvable dans Visual Studio")
+  endif()
+  install(FILES "${VC_RUNTIME_PATH}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+endforeach()
+
 if(PLUGIN_BUNDLED_LIBRARIES)
   install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
