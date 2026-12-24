@@ -98,6 +98,10 @@ class _SyncManualScreenState extends State<SyncManualScreen> {
                 SelectableText(
                   key.data!,
                   key: const Key('sync-public-key'),
+                  // Une seule ligne, qui défile : sinon la hauteur dépend de
+                  // la clé (le texte se coupe à ses « / »), et le bouton du
+                  // bas peut sortir de l'écran.
+                  maxLines: 1,
                   style: const TextStyle(fontFamily: 'AppCode'),
                 ),
                 TextButton.icon(

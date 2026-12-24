@@ -18,10 +18,11 @@ class FakeNotesController extends NotesController {
   FakeNotesController(
     this.settings, [
     List<(String path, String text)> initial = const [],
+    SshKeyPair? keys,
   ]) : super(
          store: NoteStore(Directory('inutilisé')),
          git: FakeGit(),
-         keys: MemoryKeyStore(),
+         keys: MemoryKeyStore()..pair = keys,
          settings: settings,
        ) {
     notes = [for (final (path, text) in initial) _note(path, text)];
