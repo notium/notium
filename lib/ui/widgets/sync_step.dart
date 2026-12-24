@@ -11,11 +11,15 @@ class SyncStep extends StatelessWidget {
     required this.number,
     required this.title,
     required this.children,
+    this.footer,
   });
 
   final int number;
   final String title;
   final List<Widget> children;
+
+  /// Reste visible en bas, quelle que soit la longueur de la page.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -29,18 +33,34 @@ class SyncStep extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l10n.syncStepOf(number), style: texts.bodyMedium),
-                  const SizedBox(height: 8),
-                  Text(title, style: texts.headlineSmall),
-                  const SizedBox(height: 24),
-                  ...children,
-                ],
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(l10n.syncStepOf(number), style: texts.bodyMedium),
+                        const SizedBox(height: 8),
+                        Text(title, style: texts.headlineSmall),
+                        const SizedBox(height: 24),
+                        ...children,
+                      ],
+                    ),
+                  ),
+                ),
+                if (footer case final footer?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: footer,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

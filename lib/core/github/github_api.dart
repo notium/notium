@@ -1,4 +1,4 @@
-/// The name of the space that holds the notes on GitHub (D-59).
+/// The name given to a new space on GitHub, unless it is taken (D-59, D-65).
 const githubSpaceName = 'notium-notes';
 
 /// Where a person allows Notium on their account. Once Notium is there, the
@@ -68,16 +68,27 @@ abstract interface class GitHubAccess {
   /// Whether Notium is installed on the account.
   Future<bool> isInstalled();
 
-  /// Looks for [githubSpaceName] in the account.
-  Future<GitHubSpace> findSpace();
+  /// Login of the account.
+  Future<String> account();
 
-  /// Creates the space, private and empty. Returns
-  /// [GitHubSpaceState.unreachable] if the name is taken by a repository that
-  /// Notium cannot see.
-  Future<GitHubSpace> createSpace();
+  /// The repositories of the person's own account that Notium may reach, not
+  /// those of an organization (CA-S13-18). Their content is not looked at:
+  /// [findSpace] tells whether a space that looks usable really is.
+  ///
+  /// `complete` is true when Notium was allowed on the whole account, so that
+  /// no space can be missing from the list.
+  Future<({List<GitHubSpace> spaces, bool complete})> listSpaces();
 
-  /// Allows [publicKey] to read and write the space, and only it.
-  Future<AddKeyResult> addKey({
+  /// Looks for the space [name] in the account, and at what it holds.
+  Future<GitHubSpace> findSpace(String name);
+
+  /// Creates the space [name], private and empty. Returns
+  /// [GitHubSpaceState.unreachable] if the name is taken already.
+  Future<GitHubSpace> createSpace(String name);
+
+  /// Allows [publicKey] to read and write [space], and only it.
+  Future<AddKeyResult> addKey(
+    GitHubSpace space, {
     required String title,
     required String publicKey,
   });
@@ -87,14 +98,24 @@ abstract interface class GitHubAccess {
 }
 
 class GitHubSpace {
-  const GitHubSpace(this.state, {required this.owner});
+  const GitHubSpace(
+    this.state, {
+    required this.owner,
+    this.name = githubSpaceName,
+    this.hasNotes = false,
+  });
 
   final GitHubSpaceState state;
 
   /// Login of the account.
   final String owner;
+  final String name;
 
-  String get address => 'git@github.com:$owner/$githubSpaceName.git';
+  /// Whether it holds notes already, the trash aside. Known only from
+  /// [GitHubAccess.findSpace].
+  final bool hasNotes;
+
+  String get address => 'git@github.com:$owner/$name.git';
 }
 
 enum GitHubSpaceState {
@@ -106,7 +127,10 @@ enum GitHubSpaceState {
   /// Anyone could read the notes: nothing may be sent (CA-S13-7).
   public,
 
-  /// Holds something else than notes, or is archived (CA-S13-8).
+  /// Read-only on GitHub (CA-S13-17).
+  archived,
+
+  /// Holds something else than notes (CA-S13-8).
   foreign,
 
   /// Exists, but Notium was not given access to it.
@@ -140,8 +164,25 @@ class GitHubFailure implements Exception {
 /// The page where the keys of the space at [address] are managed, or null if
 /// it is not a GitHub SSH address.
 String? githubKeysPage(String address) {
+  final space = githubSpaceAt(address);
+  if (space == null) return null;
+  return 'https://github.com/${space.owner}/${space.name}/settings/keys';
+}
+
+/// The account and the name of the space at [address], or null if it is not a
+/// GitHub SSH address.
+({String owner, String name})? githubSpaceAt(String address) {
   final match = RegExp(r'^git@github\.com:([\w.-]+)/([\w.-]+?)(?:\.git)?$')
       .firstMatch(address);
   if (match == null) return null;
-  return 'https://github.com/${match[1]}/${match[2]}/settings/keys';
+  return (owner: match[1]!, name: match[2]!);
 }
+
+/// GitHub does not tell upper case from lower case in names.
+bool sameGitHubName(String a, String b) => a.toLowerCase() == b.toLowerCase();
+
+/// Whether GitHub keeps [name] as it is. It replaces other characters, and
+/// drops a final `.git`.
+bool isGitHubSpaceName(String name) =>
+    RegExp(r'^[A-Za-z0-9._-]{1,100}$').hasMatch(name) &&
+    !RegExp(r'^\.+$|\.(git|wiki)$', caseSensitive: false).hasMatch(name);

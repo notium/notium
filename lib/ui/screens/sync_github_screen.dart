@@ -10,6 +10,7 @@ import '../../core/github/github_api.dart';
 import '../../core/github/github_client.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/open_page.dart';
+import '../widgets/space_choice.dart';
 import '../widgets/sync_step.dart';
 import 'sync_manual_screen.dart';
 
@@ -40,6 +41,9 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
   /// La page d'inscription de GitHub a été ouverte.
   bool _creatingAccount = false;
 
+  /// Nom saisi pour un nouvel espace, gardé d'une étape à l'autre.
+  final _name = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +59,7 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _name.dispose();
     _setup.dispose();
     super.dispose();
   }
@@ -62,8 +67,16 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
   void _changed() {
     if (!mounted) return;
     if (_setup.step == GitHubStep.done) return showSynced(context);
+    if (_setup.step == GitHubStep.choose &&
+        _setup.nameNeeded &&
+        _name.text.isEmpty &&
+        _setup.problem != GitHubChoiceProblem.invalidName) {
+      _name.text = _setup.suggestedName;
+    }
     setState(() {});
   }
+
+  void _useSelected() => _setup.useSelected(name: _name.text);
 
   Future<void> _open(String url) => openPage(context, _device, url);
 
@@ -118,7 +131,18 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
 
     return SyncStep(
       number: 3,
-      title: 'GitHub',
+      title: _setup.step == GitHubStep.choose ? l10n.syncChooseTitle : 'GitHub',
+      footer: _setup.step == GitHubStep.choose
+          ? FilledButton(
+              key: const Key('sync-choose-use'),
+              onPressed: _useSelected,
+              child: Text(
+                _setup.selected == null
+                    ? l10n.syncChooseCreate
+                    : l10n.syncChooseUse,
+              ),
+            )
+          : null,
       children: switch (_setup.step) {
         GitHubStep.account when _creatingAccount && !_setup.refused => [
           message(l10n.syncAccountCreated),
@@ -186,8 +210,35 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
           const SizedBox(height: 24),
           const LinearProgressIndicator(),
         ],
+        GitHubStep.choose => [
+          SpaceChoice(
+            setup: _setup,
+            name: _name,
+            onOpenGitHub: () => _open(githubInstallUrl),
+            onSubmitted: _useSelected,
+          ),
+        ],
+        GitHubStep.confirmMerge => [
+          message(l10n.syncMergeConfirm(_setup.noteCount, _setup.spaceName)),
+          buttons([
+            OutlinedButton(
+              key: const Key('sync-merge-cancel'),
+              onPressed: _setup.backToChoice,
+              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+            ),
+            FilledButton(
+              key: const Key('sync-merge'),
+              onPressed: _setup.merge,
+              child: Text(l10n.syncMerge),
+            ),
+          ]),
+        ],
+        GitHubStep.otherAccount => [
+          message(l10n.syncOtherAccount(_setup.linkedAccount)),
+          buttons([retry()]),
+        ],
         GitHubStep.confirmCreate => [
-          message(l10n.syncSpaceGone),
+          message(l10n.syncSpaceGone(_setup.spaceName)),
           buttons([
             OutlinedButton(
               key: const Key('sync-cancel'),
@@ -196,21 +247,21 @@ class _SyncGitHubScreenState extends State<SyncGitHubScreen> {
             ),
             FilledButton(
               key: const Key('sync-recreate'),
-              onPressed: _setup.createSpace,
+              onPressed: _setup.recreateSpace,
               child: Text(l10n.syncSpaceRecreate),
             ),
           ]),
         ],
         GitHubStep.publicSpace => [
-          message(l10n.syncSpacePublic),
+          message(l10n.syncSpacePublic(_setup.spaceName)),
           buttons([retry(), openGitHub(_setup.spaceSettingsPage)]),
         ],
         GitHubStep.unreachableSpace => [
-          message(l10n.syncSpaceUnreachable),
+          message(l10n.syncSpaceUnreachable(_setup.spaceName)),
           buttons([retry(), openGitHub(githubInstallUrl)]),
         ],
         GitHubStep.foreignSpace => [
-          message(l10n.syncSpaceForeign),
+          message(l10n.syncSpaceForeign(_setup.spaceName)),
           buttons([
             retry(),
             FilledButton(

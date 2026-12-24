@@ -155,7 +155,8 @@ class _Access implements GitHubAccess {
     );
   }
 
-  Future<String> _owner() async {
+  @override
+  Future<String> account() async {
     if (_login case final login?) return login;
     final (status, body) = await _call('account', 'GET', '/user');
     if (status == 200 && body is Map) {
@@ -165,7 +166,10 @@ class _Access implements GitHubAccess {
   }
 
   @override
-  Future<bool> isInstalled() async {
+  Future<bool> isInstalled() async => await _installation() != null;
+
+  /// Where Notium is installed on the person's own account, or null.
+  Future<({int id, bool everywhere})?> _installation() async {
     const step = 'installations';
     final (status, body) = await _call(
       step,
@@ -173,49 +177,88 @@ class _Access implements GitHubAccess {
       '/user/installations?per_page=100',
     );
     if (status != 200 || body is! Map) throw GitHubFailure(step, status);
-    final owner = await _owner();
+    final owner = await account();
     final installations = body['installations'];
     if (installations is! List) throw GitHubFailure(step, status);
-    // Being installed on an organization of the person is not enough: the
-    // space goes to their own account.
-    return installations.whereType<Map<String, Object?>>().any(
-      (one) =>
-          one['suspended_at'] == null &&
-          switch (one['account']) {
-            {'login': final String login} => login == owner,
-            _ => false,
-          },
-    );
+    for (final one in installations) {
+      // Being installed on an organization of the person is not enough: the
+      // space goes to their own account.
+      if (one
+          case {'id': final int id, 'account': {'login': final String login}}
+          when one['suspended_at'] == null && login == owner) {
+        return (id: id, everywhere: one['repository_selection'] == 'all');
+      }
+    }
+    return null;
   }
 
-  Future<String> _path() async => '/repos/${await _owner()}/$githubSpaceName';
+  static GitHubSpaceState _state(Map<Object?, Object?> repository) =>
+      repository['private'] != true
+      ? GitHubSpaceState.public
+      : repository['archived'] == true
+      ? GitHubSpaceState.archived
+      : GitHubSpaceState.usable;
 
   @override
-  Future<GitHubSpace> findSpace() async {
-    const step = 'space';
-    final owner = await _owner();
-    GitHubSpace space(GitHubSpaceState state) =>
-        GitHubSpace(state, owner: owner);
+  Future<({List<GitHubSpace> spaces, bool complete})> listSpaces() async {
+    const step = 'space list';
+    const perPage = 100;
+    final owner = await account();
+    final installation = await _installation();
+    if (installation == null) throw const GitHubFailure(step);
+    final spaces = <GitHubSpace>[];
+    for (var page = 1; ; page++) {
+      final (status, body) = await _call(
+        step,
+        'GET',
+        '/user/installations/${installation.id}/repositories'
+            '?per_page=$perPage&page=$page',
+      );
+      if (status != 200 || body is! Map || body['repositories'] is! List) {
+        throw GitHubFailure(step, status);
+      }
+      final repositories = body['repositories'] as List;
+      for (final one in repositories) {
+        if (one
+            case {
+              'name': final String name,
+              'owner': {'login': final String login},
+            }
+            when login == owner) {
+          spaces.add(GitHubSpace(_state(one), owner: owner, name: name));
+        }
+      }
+      if (repositories.length < perPage) {
+        return (spaces: spaces, complete: installation.everywhere);
+      }
+    }
+  }
 
-    final path = await _path();
+  @override
+  Future<GitHubSpace> findSpace(String name) async {
+    const step = 'space';
+    final owner = await account();
+    GitHubSpace space(GitHubSpaceState state, {bool hasNotes = false}) =>
+        GitHubSpace(state, owner: owner, name: name, hasNotes: hasNotes);
+
+    final path = '/repos/$owner/$name';
     final (status, repository) = await _call(step, 'GET', path);
     // 301: it was renamed or moved, so the name is free again.
     if (status == 404 || status == 301) return space(GitHubSpaceState.missing);
     if (status != 200 || repository is! Map) throw GitHubFailure(step, status);
-    if (repository['private'] != true) return space(GitHubSpaceState.public);
-    if (repository['archived'] == true) return space(GitHubSpaceState.foreign);
-    return space(
-      await _holdsNotesOnly(path, repository['default_branch'])
-          ? GitHubSpaceState.usable
-          : GitHubSpaceState.foreign,
-    );
+    final state = _state(repository);
+    if (state != GitHubSpaceState.usable) return space(state);
+    final files = await _files(path, repository['default_branch']);
+    return isNotiumSpace(files)
+        ? space(GitHubSpaceState.usable, hasNotes: holdsNotes(files))
+        : space(GitHubSpaceState.foreign);
   }
 
-  Future<bool> _holdsNotesOnly(String path, Object? branch) async {
+  Future<List<String>> _files(String path, Object? branch) async {
     const step = 'space content';
     // 404 when nothing was ever sent (checked with GitHub on 23/12/2026).
     final (status, _) = await _call(step, 'GET', '$path/contents/');
-    if (status == 404) return true;
+    if (status == 404) return const [];
     if (status != 200 || branch is! String) throw GitHubFailure(step, status);
     final (treeStatus, tree) = await _call(
       step,
@@ -225,18 +268,18 @@ class _Access implements GitHubAccess {
     if (treeStatus != 200 || tree is! Map || tree['tree'] is! List) {
       throw GitHubFailure(step, treeStatus);
     }
-    return isNotiumSpace([
+    return [
       for (final entry in tree['tree'] as List)
         if (entry case {'type': 'blob', 'path': final String file}) file,
-    ]);
+    ];
   }
 
   @override
-  Future<GitHubSpace> createSpace() async {
+  Future<GitHubSpace> createSpace(String name) async {
     const step = 'space creation';
-    final owner = await _owner();
+    final owner = await account();
     final (status, body) = await _call(step, 'POST', '/user/repos', {
-      'name': githubSpaceName,
+      'name': name,
       'private': true,
       'auto_init': false,
     });
@@ -246,21 +289,27 @@ class _Access implements GitHubAccess {
             ? GitHubSpaceState.usable
             : GitHubSpaceState.public,
         owner: owner,
+        name: name,
       );
     }
     if (status == 422 && '$body'.contains('already exists')) {
-      return GitHubSpace(GitHubSpaceState.unreachable, owner: owner);
+      return GitHubSpace(
+        GitHubSpaceState.unreachable,
+        owner: owner,
+        name: name,
+      );
     }
     throw GitHubFailure(step, status);
   }
 
   @override
-  Future<AddKeyResult> addKey({
+  Future<AddKeyResult> addKey(
+    GitHubSpace space, {
     required String title,
     required String publicKey,
   }) async {
     const step = 'key';
-    final path = '${await _path()}/keys';
+    final path = '/repos/${space.owner}/${space.name}/keys';
     // GitHub drops the comment at the end of the key.
     final key = publicKey.trim().split(' ').take(2).join(' ');
     final (listStatus, keys) = await _call(step, 'GET', '$path?per_page=100');
@@ -297,3 +346,9 @@ bool isNotiumSpace(List<String> files) =>
           }.contains(parts.first);
     }) ||
     files.every((file) => file.split('/').any((part) => part.startsWith('.')));
+
+/// Whether [files] hold at least one note, the trash aside.
+bool holdsNotes(List<String> files) => files.any((file) {
+  final parts = file.split('/');
+  return parts.first != '.trash' && NoteFilename.pattern.hasMatch(parts.last);
+});
