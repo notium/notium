@@ -300,6 +300,19 @@
   "@drawerSetupSync": {
     "description": "Menu latéral"
   },
+  "drawerUpdateAvailable": "Version {version} disponible",
+  "@drawerUpdateAvailable": {
+    "description": "Bas du menu latéral : une version plus récente existe (§8.5)",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "drawerUpdateCheckFailed": "Vérification des mises à jour impossible",
+  "@drawerUpdateCheckFailed": {
+    "description": "Bas du menu latéral : échecs pendant 7 jours différents (§8.5)"
+  },
   "settingsTitle": "Réglages",
   "@settingsTitle": {
     "description": "Titre"
@@ -359,6 +372,14 @@
   "settingsVersion": "Version",
   "@settingsVersion": {
     "description": "Réglage"
+  },
+  "settingsCheckUpdates": "Vérifier les nouvelles versions",
+  "@settingsCheckUpdates": {
+    "description": "Réglage (§8.5)"
+  },
+  "settingsCheckUpdatesHelp": "Une fois par jour, Notium consulte notium.org. Aucune donnée sur vous ou vos notes n'est envoyée.",
+  "@settingsCheckUpdatesHelp": {
+    "description": "Explication du réglage (§8.5), texte choisi par Bertrand le 24/12/2026"
   },
   "settingsLicenses": "Licences",
   "@settingsLicenses": {

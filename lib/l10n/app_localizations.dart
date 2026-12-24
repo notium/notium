@@ -473,6 +473,18 @@ abstract class AppLocalizations {
   /// **'Configurer la sauvegarde et la synchronisation'**
   String get drawerSetupSync;
 
+  /// Bas du menu latéral : une version plus récente existe (§8.5)
+  ///
+  /// In fr, this message translates to:
+  /// **'Version {version} disponible'**
+  String drawerUpdateAvailable(String version);
+
+  /// Bas du menu latéral : échecs pendant 7 jours différents (§8.5)
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification des mises à jour impossible'**
+  String get drawerUpdateCheckFailed;
+
   /// Titre
   ///
   /// In fr, this message translates to:
@@ -562,6 +574,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Version'**
   String get settingsVersion;
+
+  /// Réglage (§8.5)
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier les nouvelles versions'**
+  String get settingsCheckUpdates;
+
+  /// Explication du réglage (§8.5), texte choisi par Bertrand le 24/12/2026
+  ///
+  /// In fr, this message translates to:
+  /// **'Une fois par jour, Notium consulte notium.org. Aucune donnée sur vous ou vos notes n\'est envoyée.'**
+  String get settingsCheckUpdatesHelp;
 
   /// Écran des licences
   ///

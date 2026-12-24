@@ -270,6 +270,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get drawerSetupSync => 'Set up backup and sync';
 
   @override
+  String drawerUpdateAvailable(String version) {
+    return 'Version $version available';
+  }
+
+  @override
+  String get drawerUpdateCheckFailed => 'Unable to check for updates';
+
+  @override
   String get settingsTitle => 'Settings';
 
   @override
@@ -313,6 +321,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsVersion => 'Version';
+
+  @override
+  String get settingsCheckUpdates => 'Check for new versions';
+
+  @override
+  String get settingsCheckUpdatesHelp =>
+      'Once a day, Notium checks notium.org. No data about you or your notes is sent.';
 
   @override
   String get settingsLicenses => 'Licenses';

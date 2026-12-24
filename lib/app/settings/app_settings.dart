@@ -1,11 +1,55 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/updates/version_number.dart';
 import 'preferences_store.dart';
 
 /// Écran affiché à l'ouverture de l'application (réglage « écran
 /// d'accueil », §4.2 et S11).
 enum HomeScreen { newNote, notes, folders }
+
+/// Résultat des dernières vérifications de version (§8.5).
+class UpdateCheckState {
+  const UpdateCheckState({
+    this.lastAttempt,
+    this.latest,
+    this.failedDays = const {},
+  });
+
+  /// Une valeur illisible est ignorée.
+  factory UpdateCheckState._fromJson(Object? json) {
+    if (json is! Map) return const UpdateCheckState();
+    return UpdateCheckState(
+      lastAttempt: switch (json['lastAttempt']) {
+        final String date => DateTime.tryParse(date),
+        _ => null,
+      },
+      latest: switch (json['latest']) {
+        final String version => VersionNumber.tryParse(version),
+        _ => null,
+      },
+      failedDays: {
+        if (json['failedDays'] case final List<Object?> days)
+          ...days.whereType<String>(),
+      },
+    );
+  }
+
+  /// Dernière tentative, réussie ou non.
+  final DateTime? lastAttempt;
+
+  /// Dernière version lue.
+  final VersionNumber? latest;
+
+  /// Jours d'échec (`AAAA-MM-JJ`) depuis la dernière réussite.
+  final Set<String> failedDays;
+
+  Map<String, Object?> _toJson() => {
+    'lastAttempt': lastAttempt?.toUtc().toIso8601String(),
+    'latest': latest?.toString(),
+    'failedDays': [...failedDays],
+  };
+}
 
 /// Réglages de l'application. Les écrans les lisent via [SettingsScope].
 class AppSettings extends ChangeNotifier {
@@ -20,6 +64,8 @@ class AppSettings extends ChangeNotifier {
   static const _authorNameKey = 'authorName';
   static const _authorEmailKey = 'authorEmail';
   static const _filesToDeleteKey = 'filesToDelete';
+  static const _checkUpdatesKey = 'checkUpdates';
+  static const _updateCheckKey = 'updateCheck';
 
   /// Identité utilisée pour les commits quand l'utilisateur n'en a pas
   /// saisi (D-28).
@@ -118,6 +164,21 @@ class AppSettings extends ChangeNotifier {
     _values[_filesToDeleteKey] = files.isEmpty ? null : [...files];
     await _store.save({..._values});
   }
+
+  /// Vérification des nouvelles versions, activée par défaut (D-62).
+  bool get checkUpdates => _values[_checkUpdatesKey] != false;
+
+  /// Désactiver oublie aussi ce que les vérifications ont gardé (CA-8.5-7).
+  Future<void> setCheckUpdates(bool value) async {
+    if (!value) await _set(_updateCheckKey, null);
+    await _set(_checkUpdatesKey, value ? null : false);
+  }
+
+  UpdateCheckState get updateCheck =>
+      UpdateCheckState._fromJson(_values[_updateCheckKey]);
+
+  Future<void> setUpdateCheck(UpdateCheckState state) =>
+      _set(_updateCheckKey, state._toJson());
 
   Future<void> _set(String key, Object? value) async {
     if (_values[key] == value) return;

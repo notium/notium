@@ -10,6 +10,7 @@ import 'app/notes_controller.dart';
 import 'app/notium_app.dart';
 import 'app/settings/app_settings.dart';
 import 'app/settings/preferences_store.dart';
+import 'app/update_check.dart';
 import 'core/git/git2dart_engine.dart';
 import 'core/git/git_engine.dart';
 import 'core/index/sqlite_note_index.dart';
@@ -17,6 +18,7 @@ import 'core/log/app_log.dart';
 import 'core/notes/note_store.dart';
 import 'core/ssh/reachability.dart';
 import 'core/ssh/ssh_key_store.dart';
+import 'core/updates/latest_version.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +52,19 @@ Future<void> main() async {
     index: SqliteNoteIndex(File(p.join(support.path, 'index', 'notes.sqlite'))),
   );
   unawaited(notes.start());
+  // Au plus une fois par jour, sans retarder l'ouverture (§8.5).
+  final updates = UpdateChecker(
+    settings: settings,
+    source: WebLatestVersionSource(),
+    installed: publishedVersion(),
+  );
+  unawaited(updates.check());
   // Purge de la corbeille relancée au retour au premier plan (D-32).
-  AppLifecycleListener(onResume: () => unawaited(notes.resumed()));
+  AppLifecycleListener(
+    onResume: () {
+      unawaited(notes.resumed());
+      unawaited(updates.check());
+    },
+  );
   runApp(NotiumApp(settings: settings, notes: notes));
 }

@@ -78,6 +78,7 @@ flutter run -d linux --dart-define=NOTIUM_CHANNEL=dev
 | Emplacement d'une image ou d'un vocal ajouté | `lib/core/notes/embed_insertion.dart` | `test/core/embed_insertion_test.dart` |
 | Enregistrements vocaux | `lib/app/voice*.dart`, `lib/app/opus.dart`, `lib/core/audio/`, `lib/ui/widgets/voice_widgets.dart` | `test/ui/voice_test.dart`, `test/core/voice_linux_test.dart` |
 | Partage en PDF | `lib/core/pdf/note_pdf.dart`, `lib/app/note_sharing.dart` | `test/core/note_pdf_test.dart`, `test/app/note_sharing_test.dart` |
+| Annonce des nouvelles versions (§8.5) | `lib/core/updates/`, `lib/app/update_check.dart`, `lib/ui/widgets/app_drawer.dart` ; fichier lu : dépôt `notium-web` | `test/core/latest_version_test.dart`, `test/app/update_check_test.dart`, `test/ui/update_notice_test.dart` |
 | Couleurs, thème | `lib/app/theme.dart` | `test/app/accent_color_test.dart`, `test/ui/button_text_test.dart` |
 | Raccourcis clavier | `lib/ui/shortcuts.dart` | `test/ui/shortcuts_test.dart` |
 | Dépendances, SBOM, licences | `pubspec.yaml`, `SBOM.csv`, `licenses/`, `tool/generate_sbom.dart`, `tool/sbom/`, `tool/forks/` | `test/repo/` |
@@ -153,7 +154,7 @@ cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/notium-x.y.z.ap
 flutter build linux --release --dart-define=NOTIUM_VERSION=x.y.z
 ```
 
-4. Bertrand publie la release sur GitHub.
+4. Bertrand publie la release sur GitHub, avec l'APK et l'archive Linux. GitHub ajoute le zip Windows, puis écrit le numéro dans le site : les applications installées l'annoncent (`windows-release.yml`, §8.5). Une « pre-release » n'est pas annoncée.
 
 ## 6. Pièges connus
 

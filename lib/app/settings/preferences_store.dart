@@ -57,8 +57,18 @@ class JsonFilePreferencesStore implements PreferencesStore {
     }
   }
 
+  Future<void> _lastSave = Future.value();
+
+  /// Un enregistrement à la fois : deux en même temps se disputeraient le
+  /// fichier temporaire.
   @override
-  Future<void> save(Map<String, Object?> values) async {
+  Future<void> save(Map<String, Object?> values) {
+    final done = _lastSave.then((_) => _write(values));
+    _lastSave = done.catchError((Object _) {});
+    return done;
+  }
+
+  Future<void> _write(Map<String, Object?> values) async {
     final file = await _file();
     final tmp = File('${file.path}.tmp');
     await tmp.writeAsString(jsonEncode(values), flush: true);

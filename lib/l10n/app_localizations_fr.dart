@@ -275,6 +275,15 @@ class AppLocalizationsFr extends AppLocalizations {
       'Configurer la sauvegarde et la synchronisation';
 
   @override
+  String drawerUpdateAvailable(String version) {
+    return 'Version $version disponible';
+  }
+
+  @override
+  String get drawerUpdateCheckFailed =>
+      'Vérification des mises à jour impossible';
+
+  @override
   String get settingsTitle => 'Réglages';
 
   @override
@@ -318,6 +327,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsVersion => 'Version';
+
+  @override
+  String get settingsCheckUpdates => 'Vérifier les nouvelles versions';
+
+  @override
+  String get settingsCheckUpdatesHelp =>
+      'Une fois par jour, Notium consulte notium.org. Aucune donnée sur vous ou vos notes n\'est envoyée.';
 
   @override
   String get settingsLicenses => 'Licences';
