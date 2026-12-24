@@ -77,51 +77,115 @@ void main() {
     expect(setup!.step, step);
   }
 
-  test('CA-S13-5 : sans espace, Notium le crée, y dépose la clé de l\'appareil '
-      'et synchronise', () async {
-    await notes.save('un');
+  /// Se connecte et va jusqu'au choix de l'espace (D-65).
+  Future<void> toChoice() async {
     await start().askCode();
-    expect(setup!.code!.userCode, 'ABCD-0001');
-    await until(GitHubStep.done);
+    await until(GitHubStep.choose);
+  }
 
-    expect(github.calls, ['code', 'chercher', 'créer', 'clé']);
-    expect(github.keys.single, ('Notium, Galaxy A54', keys.pair!.publicKey));
-    expect(settings.syncAddress, 'git@github.com:moi/notium-notes.git');
-    expect(settings.syncWithGitHub, isTrue);
-    expect(git.remotes.last.keys.publicKey, keys.pair!.publicKey);
-  });
+  test(
+    'CA-S13-5, CA-S13-14 : sans aucun espace, rien n\'est créé avant '
+    'l\'accord, puis Notium crée notium-notes sans demander de nom',
+    () async {
+      await notes.save('un');
+      await start().askCode();
+      expect(setup!.code!.userCode, 'ABCD-0001');
+      await until(GitHubStep.choose);
+      expect(setup!.account, 'moi');
+      expect(setup!.selected, isNull);
+      expect(setup!.nameNeeded, isFalse);
+      expect(github.calls, ['code', 'lister']);
+      expect(git.remotes, isEmpty);
 
-  test('CA-S13-6 : un espace déjà là est repris, pas recréé', () async {
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.done);
+      expect(github.calls, ['code', 'lister', 'créer notium-notes', 'clé']);
+      expect(github.keys.single, ('Notium, Galaxy A54', keys.pair!.publicKey));
+      expect(settings.syncAddress, 'git@github.com:moi/notium-notes.git');
+      expect(settings.syncWithGitHub, isTrue);
+      expect(git.remotes.last.keys.publicKey, keys.pair!.publicKey);
+    },
+  );
+
+  test('CA-S13-6 : notium-notes est choisi d\'avance, et repris', () async {
     github.space = GitHubSpaceState.usable;
-    await start().askCode();
-    await until(GitHubStep.done);
-    expect(github.calls, ['code', 'chercher', 'clé']);
+    await toChoice();
+    expect(setup!.selected, 'notium-notes');
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.done);
+    expect(github.calls.where((c) => c.startsWith('créer')), isEmpty);
     expect(git.remotes, hasLength(1));
   });
 
-  for (final (state, step, name) in [
-    (GitHubSpaceState.public, GitHubStep.publicSpace, 'CA-S13-7 : public'),
-    (GitHubSpaceState.foreign, GitHubStep.foreignSpace, 'CA-S13-8 : autre'),
-  ]) {
-    test('$name : rien n\'est déposé ni envoyé, et réessayer suffit', () async {
-      github.space = state;
-      await start().askCode();
-      await until(step);
+  test('CA-S13-15 : un autre espace peut être choisi', () async {
+    github.spaces.addAll({
+      'notium-notes': GitHubSpaceState.usable,
+      'Travail': GitHubSpaceState.usable,
+      'école': GitHubSpaceState.usable,
+      'archives': GitHubSpaceState.usable,
+    });
+    await toChoice();
+    expect(
+      [for (final space in setup!.otherSpaces) space.name],
+      ['archives', 'école', 'Travail'],
+    );
+    setup!.select('Travail');
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.done);
+    expect(github.keySpaces, ['Travail']);
+    expect(settings.syncAddress, 'git@github.com:moi/Travail.git');
+  });
+
+  for (final state in [GitHubSpaceState.public, GitHubSpaceState.archived]) {
+    test('CA-S13-7, CA-S13-17 : un espace ${state.name} ne peut pas être '
+        'choisi', () async {
+      github.spaces.addAll({'notium-notes': state, 'autre': state});
+      await toChoice();
+      expect(setup!.usualSpace!.state, state);
+      expect(setup!.selected, isNull, reason: 'en créer un autre');
+      setup!.select('autre');
+      setup!.select('notium-notes');
+      expect(setup!.selected, isNull);
       expect(github.keys, isEmpty);
       expect(git.remotes, isEmpty);
-      expect(notes.syncConfigured, isFalse);
-
-      github.space = GitHubSpaceState.usable;
-      await setup!.prepare();
-      expect(setup!.step, GitHubStep.done);
-      expect(github.codes, 1, reason: 'pas de nouveau code');
     });
   }
 
+  test('CA-S13-8 : un espace qui contient autre chose est refusé', () async {
+    github.spaces.addAll({
+      'notium-notes': GitHubSpaceState.foreign,
+      'code': GitHubSpaceState.foreign,
+    });
+    await toChoice();
+    // notium-notes est vérifié d'avance, les autres quand on les choisit.
+    expect(setup!.usualSpace!.state, GitHubSpaceState.foreign);
+    expect(setup!.selected, isNull);
+    setup!.select('code');
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.choose);
+    expect(setup!.problem, GitHubChoiceProblem.foreign);
+    expect(github.keys, isEmpty);
+    expect(git.remotes, isEmpty);
+    expect(notes.syncConfigured, isFalse);
+  });
+
+  test('un espace rendu public après l\'affichage est refusé', () async {
+    github.spaces['travail'] = GitHubSpaceState.usable;
+    await toChoice();
+    setup!.select('travail');
+    github.spaces['travail'] = GitHubSpaceState.public;
+    await setup!.useSelected();
+    expect(setup!.problem, GitHubChoiceProblem.unavailable);
+    expect(setup!.otherSpaces.single.state, GitHubSpaceState.public);
+    expect(setup!.selected, isNull);
+    expect(github.keys, isEmpty);
+  });
+
   test('CA-S13-7 : un espace créé public ne reçoit rien', () async {
     github.created = GitHubSpaceState.public;
-    await start().askCode();
-    await until(GitHubStep.publicSpace);
+    await toChoice();
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.publicSpace);
     expect(
       setup!.spaceSettingsPage,
       'https://github.com/moi/notium-notes/settings',
@@ -130,11 +194,136 @@ void main() {
     expect(git.remotes, isEmpty);
   });
 
-  test('un espace que Notium ne voit pas est signalé à part', () async {
-    github.created = GitHubSpaceState.unreachable;
-    await start().askCode();
-    await until(GitHubStep.unreachableSpace);
+  group('CA-S13-16 : nom d\'un nouvel espace', () {
+    setUp(() {
+      github.spaces.addAll({
+        'notium-notes': GitHubSpaceState.usable,
+        'notium-notes-2': GitHubSpaceState.usable,
+      });
+    });
+
+    test('demandé si notium-notes existe, avec un nom libre', () async {
+      await toChoice();
+      expect(setup!.nameNeeded, isTrue);
+      expect(setup!.suggestedName, 'notium-notes-3');
+      setup!.select(null);
+      await setup!.useSelected(name: ' travail ');
+      expect(setup!.step, GitHubStep.done);
+      expect(settings.syncAddress, 'git@github.com:moi/travail.git');
+    });
+
+    test('refusé s\'il est pris ou si GitHub le changerait', () async {
+      await toChoice();
+      setup!.select(null);
+      for (final name in ['', 'mes notes', 'école', '..', 'notes.git']) {
+        await setup!.useSelected(name: name);
+        expect(setup!.problem, GitHubChoiceProblem.invalidName, reason: name);
+      }
+      await setup!.useSelected(name: 'Notium-Notes-2');
+      expect(setup!.problem, GitHubChoiceProblem.takenName);
+      expect(github.calls.where((c) => c.startsWith('créer')), isEmpty);
+      // Pris par un espace que Notium ne voit pas.
+      github.hidden.add('perso');
+      await setup!.useSelected(name: 'perso');
+      expect(setup!.step, GitHubStep.choose);
+      expect(setup!.problem, GitHubChoiceProblem.takenName);
+      expect(github.keys, isEmpty);
+    });
+  });
+
+  test('CA-S13-16, CA-S13-19 : notium-notes caché à Notium est signalé, puis '
+      'proposé une fois autorisé', () async {
+    github.hidden.add('notium-notes');
+    await toChoice();
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.choose);
+    expect(setup!.problem, GitHubChoiceProblem.hiddenSpace);
+    expect(setup!.nameNeeded, isTrue);
     expect(github.keys, isEmpty);
+
+    github.hidden.clear();
+    github.space = GitHubSpaceState.usable;
+    setup!.resumed();
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(setup!.selected, 'notium-notes');
+    expect(setup!.problem, isNull);
+  });
+
+  test('CA-S13-19 : au retour de GitHub, la liste est relue sans perdre le '
+      'choix, même après une coupure', () async {
+    github.spaces.addAll({
+      'notium-notes': GitHubSpaceState.usable,
+      'travail': GitHubSpaceState.usable,
+    });
+    await toChoice();
+    setup!.select('travail');
+    github.failures['lister'] = const GitHubFailure('space list');
+    setup!.resumed();
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(setup!.step, GitHubStep.choose);
+
+    github.spaces['nouveau'] = GitHubSpaceState.usable;
+    setup!.resumed();
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    expect(
+      [for (final space in setup!.otherSpaces) space.name],
+      ['nouveau', 'travail'],
+    );
+    expect(setup!.selected, 'travail');
+  });
+
+  group('CA-S13-20, CA-S13-21 : notes des deux côtés', () {
+    setUp(() {
+      github.space = GitHubSpaceState.usable;
+      github.withNotes.add('notium-notes');
+    });
+
+    test('rien ne part avant la confirmation', () async {
+      await notes.save('locale');
+      await toChoice();
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.confirmMerge);
+      expect(setup!.noteCount, 1);
+      expect(setup!.spaceName, 'notium-notes');
+      expect(github.keys, isEmpty);
+      expect(git.remotes, isEmpty);
+
+      setup!.backToChoice();
+      expect(setup!.step, GitHubStep.choose);
+      expect(setup!.selected, 'notium-notes');
+      expect(github.keys, isEmpty);
+
+      await setup!.useSelected();
+      await setup!.merge();
+      expect(setup!.step, GitHubStep.done);
+      expect(git.remotes, hasLength(1));
+      expect(notes.notes.single.text, 'locale');
+    });
+
+    test('pas de question si l\'appareil est sans note', () async {
+      await toChoice();
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.done);
+    });
+
+    test('pas de question si l\'espace est vide', () async {
+      github.withNotes.clear();
+      await notes.save('locale');
+      await toChoice();
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.done);
+    });
+
+    test('pas de question pour l\'espace déjà relié', () async {
+      await notes.save('locale');
+      await settings.setSyncRemote(
+        'git@github.com:moi/notium-notes.git',
+        withGitHub: true,
+      );
+      await toChoice();
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.done);
+    });
   });
 
   test(
@@ -146,7 +335,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 40));
       expect(setup!.step, GitHubStep.install);
       github.installed = true;
-      await until(GitHubStep.done);
+      await until(GitHubStep.choose);
     },
   );
 
@@ -154,8 +343,9 @@ void main() {
     test(
       'réussite : avant la première synchronisation, et sans trace',
       () async {
-        await start().askCode();
-        await until(GitHubStep.done);
+        await toChoice();
+        await setup!.useSelected();
+        expect(setup!.step, GitHubStep.done);
         expect(github.forgotten, isTrue);
         expect('${prefs.values}', isNot(contains('secret')));
         final logged = [for (final e in log.entries) '${e.toJson()}'].join();
@@ -165,18 +355,20 @@ void main() {
     );
 
     test('abandon : en quittant l\'écran', () async {
-      github.space = GitHubSpaceState.foreign;
-      await start().askCode();
-      await until(GitHubStep.foreignSpace);
+      await toChoice();
       setup!.dispose();
       setup = null;
       expect(github.forgotten, isTrue);
     });
 
     test('échec : en quittant l\'écran, sans rien dans le journal', () async {
-      github.failures['créer'] = const GitHubFailure('space creation', 500);
-      await start().askCode();
-      await until(GitHubStep.failed);
+      github.failures['créer notium-notes'] = const GitHubFailure(
+        'space creation',
+        500,
+      );
+      await toChoice();
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.failed);
       setup!.dispose();
       setup = null;
       expect(github.forgotten, isTrue);
@@ -195,7 +387,7 @@ void main() {
     await until(GitHubStep.code);
     expect(setup!.code!.userCode, 'ABCD-0002');
     github.answers.clear();
-    await until(GitHubStep.done);
+    await until(GitHubStep.choose);
   });
 
   test('CA-S13-11 : un refus ramène au début, sans rien créer', () async {
@@ -208,20 +400,40 @@ void main() {
     expect(github.calls, ['code']);
     await setup!.askCode();
     expect(setup!.refused, isFalse);
-    await until(GitHubStep.done);
+    await until(GitHubStep.choose);
   });
 
   test('CA-S13-12 : interrompue après la création, la mise en place reprend le '
       'même espace', () async {
     github.failures['clé'] = const GitHubFailure('key', 502);
-    await start().askCode();
-    await until(GitHubStep.failed);
+    await toChoice();
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.failed);
+    // Réessayer propose l'espace qui vient d'être créé…
+    await setup!.prepare();
+    expect(setup!.step, GitHubStep.choose);
+    expect(setup!.selected, 'notium-notes');
     setup!.dispose();
 
-    await start().askCode();
-    await until(GitHubStep.done);
-    expect(github.calls.where((c) => c == 'créer'), hasLength(1));
+    // … et recommencer l'assistant aussi.
+    await toChoice();
+    expect(setup!.selected, 'notium-notes');
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.done);
+    expect(github.calls.where((c) => c.startsWith('créer')), hasLength(1));
     expect(github.keys, hasLength(1));
+  });
+
+  test('CA-S13-12 : créé malgré une réponse perdue, l\'espace est proposé, au '
+      'lieu d\'en créer un second', () async {
+    github.failures['créer notium-notes'] = const GitHubFailure('coupure');
+    await toChoice();
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.failed);
+    github.space = GitHubSpaceState.usable;
+    await setup!.prepare();
+    expect(setup!.step, GitHubStep.choose);
+    expect(setup!.selected, 'notium-notes');
   });
 
   test(
@@ -229,31 +441,32 @@ void main() {
     () async {
       github.failures['attente'] = const GitHubFailure('access');
       await start().askCode();
-      await until(GitHubStep.done);
+      await until(GitHubStep.choose);
       expect(github.codeChecks, 2);
     },
   );
 
   test('un accès expiré redemande un code', () async {
-    github.failures['chercher'] = const GitHubFailure('space', 401);
+    github.failures['lister'] = const GitHubFailure('space list', 401);
     await start().askCode();
     await until(GitHubStep.failed);
     expect(github.forgotten, isTrue);
     await setup!.prepare();
-    await until(GitHubStep.done);
+    await until(GitHubStep.choose);
     expect(github.codes, 2);
   });
 
   test('CA-S13-2 : si la première synchronisation échoue, réessayer ne '
       'redemande ni code ni clé', () async {
     git.failure = const GitFailure('coupure');
-    await start().askCode();
-    await until(GitHubStep.failed);
+    await toChoice();
+    await setup!.useSelected();
+    expect(setup!.step, GitHubStep.failed);
     expect(notes.syncConfigured, isFalse);
     git.failure = null;
     await setup!.prepare();
     expect(setup!.step, GitHubStep.done);
-    expect(github.calls, ['code', 'chercher', 'créer', 'clé']);
+    expect(github.calls, ['code', 'lister', 'créer notium-notes', 'clé']);
   });
 
   group('clé déjà utilisée par un autre espace', () {
@@ -264,25 +477,33 @@ void main() {
     });
 
     test('une nouvelle clé la remplace après la synchronisation', () async {
-      await start().askCode();
-      await until(GitHubStep.done);
+      await toChoice();
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.done);
       expect(keys.pair!.publicKey, isNot(old));
       expect(github.keys.single.$2, keys.pair!.publicKey);
     });
 
     test('l\'ancienne est gardée si la synchronisation échoue', () async {
       git.failure = const GitFailure('coupure');
-      await start().askCode();
-      await until(GitHubStep.failed);
+      await toChoice();
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.failed);
       expect(keys.pair!.publicKey, old);
     });
   });
 
   group('accès perdu (D-60)', () {
     setUp(() async {
-      github.space = GitHubSpaceState.usable;
-      await start().askCode();
-      await until(GitHubStep.done);
+      // Un autre nom, alors qu'un notium-notes existe aussi (CA-S12-9).
+      github.spaces.addAll({
+        'notium-notes': GitHubSpaceState.usable,
+        'travail': GitHubSpaceState.usable,
+      });
+      await toChoice();
+      setup!.select('travail');
+      await setup!.useSelected();
+      expect(setup!.step, GitHubStep.done);
       setup!.dispose();
       setup = null;
       github.calls.clear();
@@ -305,36 +526,91 @@ void main() {
       expect(notes.accessLost, isFalse);
     });
 
-    test('reconnecter demande tout de suite un code et remet la clé', () async {
-      await notes.sync();
+    test('CA-S12-9 : reconnecter demande tout de suite un code et remet la '
+        'clé sur l\'espace relié, sans redemander lequel', () async {
+      await notes.save('locale');
+      await syncSettled(notes);
+      github.withNotes.add('travail');
       github.keys.clear();
+      github.keySpaces.clear();
       git.failure = null;
       start(reconnecting: true);
       await until(GitHubStep.done);
-      expect(github.calls, ['code', 'chercher', 'clé']);
-      expect(github.keys, hasLength(1));
+      expect(github.calls, ['code', 'chercher travail', 'clé']);
+      expect(github.keySpaces, ['travail']);
+      expect(settings.syncAddress, 'git@github.com:moi/travail.git');
       expect(notes.accessLost, isFalse);
+    });
+
+    test('un autre compte GitHub ne relie rien, et réessayer redemande un '
+        'code', () async {
+      github
+        ..login = 'quelqu-un'
+        ..installed = false;
+      github.keys.clear();
+      start(reconnecting: true);
+      await until(GitHubStep.otherAccount);
+      expect(setup!.linkedAccount, 'moi');
+      expect(github.calls, ['code']);
+      expect(github.forgotten, isTrue);
+      github
+        ..login = 'Moi'
+        ..installed = true;
+      git.failure = null;
+      await setup!.prepare();
+      await until(GitHubStep.done);
+      expect(github.codes, 3);
+    });
+
+    for (final (state, step) in [
+      (GitHubSpaceState.public, GitHubStep.publicSpace),
+      (GitHubSpaceState.foreign, GitHubStep.foreignSpace),
+      (GitHubSpaceState.archived, GitHubStep.foreignSpace),
+    ]) {
+      test('l\'espace relié est devenu ${state.name} : aucune clé', () async {
+        github.spaces['travail'] = state;
+        github.keys.clear();
+        git.failure = null;
+        start(reconnecting: true);
+        await until(step);
+        expect(setup!.spaceName, 'travail');
+        expect(github.keys, isEmpty);
+        github.spaces['travail'] = GitHubSpaceState.usable;
+        await setup!.prepare();
+        expect(setup!.step, GitHubStep.done);
+      });
+    }
+
+    test('CA-S12-10 : après une dissociation, un autre espace peut être '
+        'relié', () async {
+      git.failure = null;
+      await notes.disconnect();
+      await toChoice();
+      expect(setup!.selected, 'notium-notes');
+      await setup!.useSelected();
+      expect(settings.syncAddress, 'git@github.com:moi/notium-notes.git');
+      expect(github.spaces, contains('travail'));
     });
 
     test(
       'CA-S12-6 : un espace disparu n\'est recréé qu\'après confirmation',
       () async {
-        github.space = GitHubSpaceState.missing;
+        github.spaces.remove('travail');
         github.keys.clear();
         git.failure = null;
         start(reconnecting: true);
         await until(GitHubStep.confirmCreate);
-        expect(github.calls, ['code', 'chercher']);
-        await setup!.createSpace();
+        expect(github.calls, ['code', 'chercher travail']);
+        await setup!.recreateSpace();
         expect(setup!.step, GitHubStep.done);
-        expect(github.calls, contains('créer'));
+        expect(github.calls, contains('créer travail'));
       },
     );
   });
 
   test('dissocier oublie que GitHub était relié', () async {
-    await start().askCode();
-    await until(GitHubStep.done);
+    await toChoice();
+    await setup!.useSelected();
     await notes.disconnect();
     expect(settings.syncWithGitHub, isFalse);
   });

@@ -37,9 +37,16 @@ void main() {
   Future<FakeNotesController> pumpGitHub(
     WidgetTester tester, {
     bool reconnecting = false,
+    List<(String, String)> local = const [],
   }) async {
     // Un indicateur d'attente tourne : pumpAndSettle n'aboutirait pas.
-    final notes = await pumpScreen(tester, const SizedBox());
+    final notes = await pumpScreen(tester, const SizedBox(), notes: local);
+    if (reconnecting) {
+      await notes.settings.setSyncRemote(
+        'git@github.com:moi/travail.git',
+        withGitHub: true,
+      );
+    }
     tester
         .state<NavigatorState>(find.byType(Navigator))
         .push(
@@ -55,6 +62,24 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     return notes;
   }
+
+  /// Se connecte, jusqu'au choix de l'espace (D-65).
+  Future<FakeNotesController> pumpChoice(
+    WidgetTester tester, {
+    List<(String, String)> local = const [],
+  }) async {
+    final notes = await pumpGitHub(tester, local: local);
+    await tap(tester, 'sync-account-yes');
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.syncChooseTitle), findsOneWidget);
+    return notes;
+  }
+
+  Finder radio(String name) => find.byKey(Key('sync-space-$name'));
+  String? picked(WidgetTester tester) => tester
+      .widget<RadioGroup<String>>(find.byType(RadioGroup<String>))
+      .groupValue;
 
   /// Aucun terme technique à l'écran (CA-S13-13).
   void expectPlainWords() {
@@ -218,6 +243,10 @@ void main() {
     github.installed = true;
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
+    expect(find.text(fr.syncChooseTitle), findsOneWidget);
+    expectPlainWords();
+    await tap(tester, 'sync-choose-use');
+    await tester.pumpAndSettle();
     expect(notes.connected, ['git@github.com:moi/notium-notes.git']);
     expect(notes.settings.syncWithGitHub, isTrue);
     expect(find.byType(NotesListScreen), findsOneWidget);
@@ -261,26 +290,221 @@ void main() {
     expect(find.byKey(const Key('sync-account-yes')), findsOneWidget);
   });
 
+  group('choix de l\'espace (D-65)', () {
+    testWidgets('CA-S13-14 : sans aucun espace, l\'écran s\'affiche avec la '
+        'création choisie d\'avance', (tester) async {
+      final notes = await pumpChoice(tester);
+      expect(
+        find.textContaining('Compte GitHub : moi', findRichText: true),
+        findsOneWidget,
+      );
+      expect(picked(tester), '');
+      expect(find.text('Un espace privé nommé notium-notes'), findsOneWidget);
+      expect(find.byKey(const Key('sync-space-name')), findsNothing);
+      expect(find.byKey(const Key('sync-choose-others')), findsNothing);
+      expect(find.text(fr.syncChooseCreate), findsOneWidget);
+      expect(github.spaces, isEmpty);
+      expectPlainWords();
+      await tap(tester, 'sync-choose-use');
+      await tester.pumpAndSettle();
+      expect(notes.connected, ['git@github.com:moi/notium-notes.git']);
+    });
+
+    testWidgets('CA-S13-6, CA-S13-15 : notium-notes choisi d\'avance, les '
+        'autres repliés', (tester) async {
+      github.spaces.addAll({
+        'notium-notes': GitHubSpaceState.usable,
+        'travail': GitHubSpaceState.usable,
+        'code': GitHubSpaceState.usable,
+      });
+      final notes = await pumpChoice(tester);
+      expect(picked(tester), 'notium-notes');
+      expect(find.text(fr.syncChooseUse), findsOneWidget);
+      expect(radio('travail'), findsNothing);
+      await tester.tap(find.text('Voir mes autres espaces (2)'));
+      await tester.pumpAndSettle();
+      await tester.tap(radio('travail'));
+      await tester.pumpAndSettle();
+      expect(picked(tester), 'travail');
+      expectPlainWords();
+      await tap(tester, 'sync-choose-use');
+      await tester.pumpAndSettle();
+      expect(notes.connected, ['git@github.com:moi/travail.git']);
+    });
+
+    testWidgets('CA-S13-7, CA-S13-8, CA-S13-17 : les espaces inutilisables '
+        'sont montrés avec leur raison', (tester) async {
+      github.spaces.addAll({
+        'notium-notes': GitHubSpaceState.foreign,
+        'public': GitHubSpaceState.public,
+        'vieux': GitHubSpaceState.archived,
+        'code': GitHubSpaceState.foreign,
+      });
+      final notes = await pumpChoice(tester);
+      expect(picked(tester), '');
+      expect(find.text(fr.syncChooseForeign), findsOneWidget);
+      await tap(tester, 'sync-choose-others');
+      await tester.pumpAndSettle();
+      expect(find.text(fr.syncChoosePublic), findsOneWidget);
+      expect(find.text(fr.syncChooseArchived), findsOneWidget);
+      for (final name in ['notium-notes', 'public', 'vieux']) {
+        await tester.ensureVisible(radio(name));
+        await tester.tap(radio(name));
+        await tester.pumpAndSettle();
+        expect(picked(tester), '', reason: name);
+      }
+      await tester.ensureVisible(radio('code'));
+      await tester.tap(radio('code'));
+      await tester.pumpAndSettle();
+      await tap(tester, 'sync-choose-use');
+      await tester.pumpAndSettle();
+      expect(find.text(fr.syncChooseForeignPicked), findsOneWidget);
+      expect(notes.connected, isEmpty);
+      expect(github.keys, isEmpty);
+    });
+
+    testWidgets('CA-S13-16 : le nom n\'est demandé que si notium-notes existe, '
+        'et un refus garde la saisie', (tester) async {
+      github.space = GitHubSpaceState.usable;
+      final notes = await pumpChoice(tester);
+      final field = find.byKey(const Key('sync-space-name'));
+      expect(field, findsNothing);
+      await tester.tap(radio('new'));
+      await tester.pumpAndSettle();
+      String text() => tester.widget<TextField>(field).controller!.text;
+      expect(text(), 'notium-notes-2');
+      for (final (name, message) in [
+        ('mes notes', fr.syncChooseNameInvalid),
+        ('notium-notes', fr.syncChooseNameTaken),
+      ]) {
+        await tester.enterText(field, name);
+        await tap(tester, 'sync-choose-use');
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(text(), name);
+      }
+      await tester.enterText(field, 'travail');
+      await tap(tester, 'sync-choose-use');
+      await tester.pumpAndSettle();
+      expect(notes.connected, ['git@github.com:moi/travail.git']);
+    });
+
+    testWidgets('CA-S13-16 : notium-notes sans accès : message, lien et '
+        'champ du nom', (tester) async {
+      github.hidden.add('notium-notes');
+      await pumpChoice(tester);
+      await tap(tester, 'sync-choose-use');
+      await tester.pumpAndSettle();
+      expect(find.text(fr.syncChooseHidden('notium-notes')), findsOneWidget);
+      expect(find.byKey(const Key('sync-space-name')), findsOneWidget);
+      await tap(tester, 'sync-open-github');
+      expect(device.pages.last, githubInstallUrl);
+    });
+
+    testWidgets(
+      'CA-S13-19 : un espace autorisé sur GitHub apparaît au retour',
+      (tester) async {
+        await pumpChoice(tester);
+        await tap(tester, 'sync-choose-missing');
+        expect(device.pages.last, githubInstallUrl);
+        github.spaces['travail'] = GitHubSpaceState.usable;
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.pumpAndSettle();
+        expect(find.text(fr.syncChooseOthers(1)), findsOneWidget);
+      },
+    );
+
+    testWidgets('CA-S13-20 : des notes des deux côtés demandent confirmation', (
+      tester,
+    ) async {
+      github.spaces['notium-notes'] = GitHubSpaceState.usable;
+      github.withNotes.add('notium-notes');
+      final notes = await pumpChoice(
+        tester,
+        local: const [('a.md', 'un'), ('b.md', 'deux')],
+      );
+      await tap(tester, 'sync-choose-use');
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Les 2 notes de cet appareil seront ajoutées à « notium-notes », '
+          'qui contient déjà des notes. Rien ne sera supprimé.',
+        ),
+        findsOneWidget,
+      );
+      expectMainOnRight(tester, 'sync-merge-cancel', 'sync-merge');
+      expectPlainWords();
+      await tap(tester, 'sync-merge-cancel');
+      await tester.pumpAndSettle();
+      expect(picked(tester), 'notium-notes');
+      expect(notes.connected, isEmpty);
+      expect(github.keys, isEmpty);
+      await tap(tester, 'sync-choose-use');
+      await tester.pumpAndSettle();
+      await tap(tester, 'sync-merge');
+      await tester.pumpAndSettle();
+      expect(notes.connected, hasLength(1));
+    });
+
+    testWidgets('avec beaucoup d\'espaces, le bouton reste visible, même en '
+        'grands caractères', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      github.spaces.addAll({
+        'notium-notes': GitHubSpaceState.usable,
+        for (var i = 0; i < 60; i++) 'espace-$i': GitHubSpaceState.usable,
+      });
+      await pumpChoice(tester);
+      await tap(tester, 'sync-choose-others');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.byKey(const Key('sync-choose-use'))).bottom,
+        lessThanOrEqualTo(640),
+      );
+    });
+  });
+
   for (final (state, text, button) in [
-    (GitHubSpaceState.public, fr.syncSpacePublic, 'sync-open-github'),
-    (GitHubSpaceState.foreign, fr.syncSpaceForeign, 'sync-manual'),
-    (GitHubSpaceState.unreachable, fr.syncSpaceUnreachable, 'sync-open-github'),
+    (
+      GitHubSpaceState.public,
+      fr.syncSpacePublic('travail'),
+      'sync-open-github',
+    ),
+    (GitHubSpaceState.foreign, fr.syncSpaceForeign('travail'), 'sync-manual'),
   ]) {
-    testWidgets('CA-S13-7, CA-S13-8 : espace ${state.name}, message et '
-        'boutons', (tester) async {
-      github.space = state;
-      final notes = await pumpGitHub(tester);
-      await tap(tester, 'sync-account-yes');
+    testWidgets('CA-S13-7, CA-S13-8 : l\'espace relié est devenu '
+        '${state.name}, message et boutons', (tester) async {
+      github.spaces['travail'] = state;
+      final notes = await pumpGitHub(tester, reconnecting: true);
       await tester.pump(const Duration(milliseconds: 20));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text(text), findsOneWidget);
-      expect(find.byKey(const Key('sync-retry')), findsOneWidget);
-      expect(find.byKey(Key(button)), findsOneWidget);
       expectMainOnRight(tester, 'sync-retry', button);
       expect(notes.connected, isEmpty);
       expectPlainWords();
     });
   }
+
+  testWidgets('reconnexion avec un autre compte GitHub : message', (
+    tester,
+  ) async {
+    github.login = 'quelqu-un';
+    final notes = await pumpGitHub(tester, reconnecting: true);
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.syncOtherAccount('moi')), findsOneWidget);
+    expect(find.byKey(const Key('sync-retry')), findsOneWidget);
+    expect(notes.connected, isEmpty);
+  });
 
   testWidgets('demande du 23/12/2026 : le texte des boutons est en gras sur '
       'les écrans de synchronisation', (tester) async {
@@ -378,12 +602,12 @@ void main() {
       final notes = await pumpGitHub(tester, reconnecting: true);
       await tester.pump(const Duration(milliseconds: 20));
       await tester.pumpAndSettle();
-      expect(find.text(fr.syncSpaceGone), findsOneWidget);
+      expect(find.text(fr.syncSpaceGone('travail')), findsOneWidget);
       expectMainOnRight(tester, 'sync-cancel', 'sync-recreate');
-      expect(github.calls, isNot(contains('créer')));
+      expect(github.calls, isNot(contains('créer travail')));
       await tap(tester, 'sync-recreate');
       await tester.pumpAndSettle();
-      expect(github.calls, contains('créer'));
+      expect(github.calls, contains('créer travail'));
       expect(notes.connected, hasLength(1));
     });
 

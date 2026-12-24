@@ -367,7 +367,21 @@ class FakeGitHub implements GitHubApi, GitHubAccess {
   /// Réponses à venir de [checkCode] ; ensuite, le code est accepté.
   final answers = <CodeAnswer>[];
   bool installed = true;
-  GitHubSpaceState space = GitHubSpaceState.missing;
+
+  /// Espaces du compte, par nom.
+  final spaces = <String, GitHubSpaceState>{};
+
+  /// Espaces qui contiennent déjà des notes.
+  final withNotes = <String>{};
+
+  /// Espaces que Notium n'est pas autorisé à voir.
+  final hidden = <String>{};
+  String login = 'moi';
+
+  /// Raccourci pour `notium-notes`.
+  set space(GitHubSpaceState state) => state == GitHubSpaceState.missing
+      ? spaces.remove(githubSpaceName)
+      : spaces[githubSpaceName] = state;
 
   /// État rendu par la création de l'espace.
   GitHubSpaceState created = GitHubSpaceState.usable;
@@ -381,6 +395,9 @@ class FakeGitHub implements GitHubApi, GitHubAccess {
   /// Appels reçus, dans l'ordre, sauf les attentes.
   final calls = <String>[];
   final keys = <(String title, String publicKey)>[];
+
+  /// Espace de chaque clé de [keys].
+  final keySpaces = <String>[];
   int codes = 0;
   int codeChecks = 0;
   bool forgotten = false;
@@ -421,20 +438,51 @@ class FakeGitHub implements GitHubApi, GitHubAccess {
   }
 
   @override
-  Future<GitHubSpace> findSpace() async {
-    _use('chercher');
-    return GitHubSpace(space, owner: 'moi');
+  Future<String> account() async {
+    if (forgotten) throw StateError('accès oublié');
+    return login;
   }
 
   @override
-  Future<GitHubSpace> createSpace() async {
-    _use('créer');
-    space = created;
-    return GitHubSpace(space, owner: 'moi');
+  Future<List<GitHubSpace>> listSpaces() async {
+    _use('lister');
+    return [
+      for (final MapEntry(key: name, value: state) in spaces.entries)
+        GitHubSpace(
+          // Le contenu n'est pas connu à ce moment.
+          state == GitHubSpaceState.foreign ? GitHubSpaceState.usable : state,
+          owner: login,
+          name: name,
+        ),
+    ];
   }
 
   @override
-  Future<AddKeyResult> addKey({
+  Future<GitHubSpace> findSpace(String name) async {
+    _use('chercher $name');
+    return GitHubSpace(
+      spaces[name] ?? GitHubSpaceState.missing,
+      owner: login,
+      name: name,
+      hasNotes: withNotes.contains(name),
+    );
+  }
+
+  @override
+  Future<GitHubSpace> createSpace(String name) async {
+    _use('créer $name');
+    final taken = hidden.contains(name) || spaces.containsKey(name);
+    if (!taken) spaces[name] = created;
+    return GitHubSpace(
+      taken ? GitHubSpaceState.unreachable : created,
+      owner: login,
+      name: name,
+    );
+  }
+
+  @override
+  Future<AddKeyResult> addKey(
+    GitHubSpace space, {
     required String title,
     required String publicKey,
   }) async {
@@ -444,6 +492,7 @@ class FakeGitHub implements GitHubApi, GitHubAccess {
       return AddKeyResult.alreadyThere;
     }
     keys.add((title, publicKey));
+    keySpaces.add(space.name);
     return AddKeyResult.added;
   }
 

@@ -117,6 +117,9 @@ class NotesController extends ChangeNotifier {
 
   bool get syncConfigured => _settings.syncAddress != null;
 
+  /// Adresse du service relié, ou null.
+  String? get syncAddress => _settings.syncAddress;
+
   /// Vrai quand l'hébergeur refuse la clé de cet appareil (D-60) : il faut
   /// reconnecter, réessayer ne suffit pas.
   bool get accessLost =>

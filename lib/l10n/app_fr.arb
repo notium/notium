@@ -527,21 +527,153 @@
   "@syncRetry": {
     "description": "Assistant S13 : bouton"
   },
-  "syncSpacePublic": "Votre espace notium-notes est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.",
+  "syncSpacePublic": "Votre espace {name} est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.",
   "@syncSpacePublic": {
-    "description": "Assistant S13 (CA-S13-7)"
+    "description": "Assistant S13 (CA-S13-7)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-  "syncSpaceForeign": "Un espace notium-notes existe déjà, mais Notium ne peut pas l'utiliser.",
+  "syncSpaceForeign": "Votre espace {name} existe toujours, mais Notium ne peut pas l'utiliser.",
   "@syncSpaceForeign": {
-    "description": "Assistant S13 (CA-S13-8)"
+    "description": "Accès perdu (S12) : espace archivé, ou qui contient autre chose",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-  "syncSpaceUnreachable": "Votre espace notium-notes existe déjà, mais Notium n'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.",
+  "syncSpaceUnreachable": "Votre espace {name} existe, mais Notium n'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.",
   "@syncSpaceUnreachable": {
-    "description": "Assistant S13 : espace non autorisé à l'installation"
+    "description": "Accès perdu (S12) : espace non autorisé à l'installation",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
-  "syncSpaceGone": "Votre espace notium-notes n'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?",
+  "syncSpaceGone": "Votre espace {name} n'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?",
   "@syncSpaceGone": {
-    "description": "Accès perdu (CA-S12-6)"
+    "description": "Accès perdu (CA-S12-6)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncOtherAccount": "Cet appareil est relié à un espace du compte {account}. Connectez-vous avec ce compte.",
+  "@syncOtherAccount": {
+    "description": "Accès perdu (S12, D-65) : autre compte GitHub",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "syncChooseTitle": "Où garder vos notes ?",
+  "@syncChooseTitle": {
+    "description": "Assistant S13, choix de l'espace (D-65) : titre"
+  },
+  "syncChooseAccount": "Compte GitHub :",
+  "@syncChooseAccount": {
+    "description": "Choix de l'espace, suivi du nom du compte"
+  },
+  "syncChooseHelp": "Vous utilisez déjà Notium sur un autre appareil ? Choisissez le même espace.",
+  "@syncChooseHelp": {
+    "description": "Choix de l'espace : aide"
+  },
+  "syncChooseNew": "Créer un nouvel espace",
+  "@syncChooseNew": {
+    "description": "Choix de l'espace"
+  },
+  "syncChooseNewDetail": "Un espace privé nommé {name}",
+  "@syncChooseNewDetail": {
+    "description": "Choix de l'espace, sous « Créer un nouvel espace »",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncChooseName": "Nom du nouvel espace",
+  "@syncChooseName": {
+    "description": "Choix de l'espace : champ (CA-S13-16)"
+  },
+  "syncChooseOthers": "Voir mes autres espaces ({count})",
+  "@syncChooseOthers": {
+    "description": "Choix de l'espace : lien",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncChooseMissing": "Mon espace n'est pas dans la liste",
+  "@syncChooseMissing": {
+    "description": "Choix de l'espace : lien vers GitHub (CA-S13-19)"
+  },
+  "syncChooseCreate": "Créer cet espace",
+  "@syncChooseCreate": {
+    "description": "Choix de l'espace : bouton"
+  },
+  "syncChooseUse": "Utiliser cet espace",
+  "@syncChooseUse": {
+    "description": "Choix de l'espace : bouton"
+  },
+  "syncChoosePublic": "Public : tout le monde pourrait lire vos notes",
+  "@syncChoosePublic": {
+    "description": "Choix de l'espace : raison (CA-S13-17)"
+  },
+  "syncChooseArchived": "Archivé",
+  "@syncChooseArchived": {
+    "description": "Choix de l'espace : raison (CA-S13-17)"
+  },
+  "syncChooseForeign": "Contient autre chose que des notes Notium",
+  "@syncChooseForeign": {
+    "description": "Choix de l'espace : raison, pour notium-notes (CA-S13-8)"
+  },
+  "syncChooseForeignPicked": "Cet espace contient autre chose que des notes Notium. Choisissez-en un autre.",
+  "@syncChooseForeignPicked": {
+    "description": "Choix de l'espace (CA-S13-8)"
+  },
+  "syncChooseUnavailable": "Cet espace ne peut plus être utilisé. Choisissez-en un autre.",
+  "@syncChooseUnavailable": {
+    "description": "Choix de l'espace : supprimé, archivé ou rendu public entre-temps"
+  },
+  "syncChooseNameInvalid": "Utilisez seulement des lettres sans accent, des chiffres et des tirets.",
+  "@syncChooseNameInvalid": {
+    "description": "Choix de l'espace : nom refusé (CA-S13-16)"
+  },
+  "syncChooseNameTaken": "Vous avez déjà un espace de ce nom.",
+  "@syncChooseNameTaken": {
+    "description": "Choix de l'espace : nom déjà pris (CA-S13-16)"
+  },
+  "syncChooseHidden": "Un espace {name} existe déjà, mais Notium n'y a pas accès. Autorisez-le sur GitHub pour l'utiliser, ou donnez un autre nom au nouvel espace.",
+  "@syncChooseHidden": {
+    "description": "Choix de l'espace : notium-notes non autorisé (CA-S13-16)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncMergeConfirm": "{count, plural, =1{La note de cet appareil sera ajoutée à « {name} », qui contient déjà des notes. Rien ne sera supprimé.} other{Les {count} notes de cet appareil seront ajoutées à « {name} », qui contient déjà des notes. Rien ne sera supprimé.}}",
+  "@syncMergeConfirm": {
+    "description": "Assistant S13 (CA-S13-20)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncMerge": "Réunir les notes",
+  "@syncMerge": {
+    "description": "Assistant S13 (CA-S13-20) : bouton"
   },
   "syncSpaceRecreate": "Recréer",
   "@syncSpaceRecreate": {

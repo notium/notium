@@ -115,6 +115,7 @@ void main() {
       expect(await github.isInstalled(), isFalse);
       installations([
         {
+          'id': 1,
           'account': {'login': 'son-entreprise'},
           'suspended_at': null,
         },
@@ -122,6 +123,15 @@ void main() {
       expect(await github.isInstalled(), isFalse);
       installations([
         {
+          'id': 2,
+          'account': {'login': 'moi'},
+          'suspended_at': '2026-12-24T10:00:00Z',
+        },
+      ]);
+      expect(await github.isInstalled(), isFalse, reason: 'suspendu');
+      installations([
+        {
+          'id': 2,
           'account': {'login': 'moi'},
           'suspended_at': null,
         },
@@ -130,9 +140,75 @@ void main() {
     },
   );
 
+  test('CA-S13-17, CA-S13-18 : liste des espaces du compte, sur plusieurs '
+      'pages, sans ceux des autres', () async {
+    answers['GET /user/installations?per_page=100'] = (
+      200,
+      {
+        'installations': [
+          {
+            'id': 1,
+            'account': {'login': 'son-entreprise'},
+            'suspended_at': null,
+          },
+          {
+            'id': 2,
+            'account': {'login': 'moi'},
+            'suspended_at': null,
+          },
+        ],
+      },
+    );
+    Map<String, Object> one(
+      String name, {
+      String owner = 'moi',
+      bool private = true,
+      bool archived = false,
+    }) => {
+      'name': name,
+      'owner': {'login': owner},
+      'private': private,
+      'archived': archived,
+    };
+    const list = 'GET /user/installations/2/repositories?per_page=100&page=';
+    answers['${list}1'] = (
+      200,
+      {
+        'repositories': [for (var i = 0; i < 100; i++) one('n$i')],
+      },
+    );
+    answers['${list}2'] = (
+      200,
+      {
+        'repositories': [
+          one('travail'),
+          one('vitrine', private: false),
+          one('vieux', archived: true),
+          one('ailleurs', owner: 'son-entreprise'),
+        ],
+      },
+    );
+    final spaces = await (await access()).listSpaces();
+    expect(spaces, hasLength(103));
+    expect(
+      [for (final space in spaces.skip(100)) (space.name, space.state)],
+      [
+        ('travail', GitHubSpaceState.usable),
+        ('vitrine', GitHubSpaceState.public),
+        ('vieux', GitHubSpaceState.archived),
+      ],
+    );
+    expect(spaces[100].address, 'git@github.com:moi/travail.git');
+
+    // Une page en erreur ne passe pas pour la fin de la liste.
+    answers['${list}2'] = (500, {'message': 'panne'});
+    final github = await access();
+    await expectLater(github.listSpaces(), throwsA(isA<GitHubFailure>()));
+  });
+
   group('espace existant', () {
     Future<GitHubSpaceState> state() async =>
-        (await (await access()).findSpace()).state;
+        (await (await access()).findSpace('notium-notes')).state;
 
     test('absent, ou renommé', () async {
       expect(await state(), GitHubSpaceState.missing);
@@ -161,7 +237,7 @@ void main() {
       files(['lib/main.dart', 'README.md']);
       expect(await state(), GitHubSpaceState.foreign);
       repository(archived: true);
-      expect(await state(), GitHubSpaceState.foreign);
+      expect(await state(), GitHubSpaceState.archived);
     });
 
     test(
@@ -176,6 +252,35 @@ void main() {
     );
   });
 
+  test('CA-S13-20 : l\'espace dit s\'il contient déjà des notes', () async {
+    Future<bool> hasNotes() async =>
+        (await (await access()).findSpace('notium-notes')).hasNotes;
+    repository();
+    expect(await hasNotes(), isFalse);
+    files(['.trash/20261223_180000_123456.md']);
+    expect(await hasNotes(), isFalse, reason: 'corbeille');
+    files(['Boîte/20261223_180000_123456.md']);
+    expect(await hasNotes(), isTrue);
+  });
+
+  test('noms que GitHub garde tels quels', () {
+    for (final name in ['notium-notes-2', 'Mes_notes.perso', 'a']) {
+      expect(isGitHubSpaceName(name), isTrue, reason: name);
+    }
+    for (final name in [
+      '',
+      'a b',
+      'été',
+      'a/b',
+      '.',
+      '..',
+      'a.git',
+      'a' * 101,
+    ]) {
+      expect(isGitHubSpaceName(name), isFalse, reason: name);
+    }
+  });
+
   test('espace Notium reconnu à ses fichiers', () {
     expect(isNotiumSpace([]), isTrue);
     expect(isNotiumSpace(['.gitattributes']), isTrue);
@@ -188,7 +293,7 @@ void main() {
   group('création', () {
     test('CA-S13-5 : l\'espace est demandé privé et vide', () async {
       answers['POST /user/repos'] = (201, {'private': true});
-      final created = await (await access()).createSpace();
+      final created = await (await access()).createSpace('notium-notes');
       expect(created.state, GitHubSpaceState.usable);
       expect(created.address, 'git@github.com:moi/notium-notes.git');
       expect(requests.last.$3, {
@@ -202,7 +307,7 @@ void main() {
       'CA-S13-7 : créé public malgré tout, il n\'est pas utilisable',
       () async {
         answers['POST /user/repos'] = (201, {'private': false});
-        final created = await (await access()).createSpace();
+        final created = await (await access()).createSpace('notium-notes');
         expect(created.state, GitHubSpaceState.public);
       },
     );
@@ -217,15 +322,18 @@ void main() {
           ],
         },
       );
-      final created = await (await access()).createSpace();
+      final created = await (await access()).createSpace('notium-notes');
       expect(created.state, GitHubSpaceState.unreachable);
     });
   });
 
   group('clé', () {
     const key = 'ssh-ed25519 AAAA notium';
-    Future<AddKeyResult> add() async =>
-        (await access()).addKey(title: 'Notium, A54', publicKey: key);
+    Future<AddKeyResult> add() async => (await access()).addKey(
+      const GitHubSpace(GitHubSpaceState.usable, owner: 'moi'),
+      title: 'Notium, A54',
+      publicKey: key,
+    );
 
     test('déposée avec le droit d\'écriture', () async {
       answers['GET $space/keys?per_page=100'] = (200, <Object>[]);
@@ -265,11 +373,14 @@ void main() {
 
   test('CA-S13-9 : une fois oublié, l\'accès ne sert plus', () async {
     final github = await access();
-    await github.findSpace();
+    await github.findSpace('notium-notes');
     expect(requests.last.$2, 'Bearer TOKEN');
     github.forget();
     final before = requests.length;
-    await expectLater(github.findSpace(), throwsA(isA<GitHubFailure>()));
+    await expectLater(
+      github.findSpace('notium-notes'),
+      throwsA(isA<GitHubFailure>()),
+    );
     expect(requests, hasLength(before));
   });
 

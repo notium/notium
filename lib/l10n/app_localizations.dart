@@ -794,26 +794,152 @@ abstract class AppLocalizations {
   /// Assistant S13 (CA-S13-7)
   ///
   /// In fr, this message translates to:
-  /// **'Votre espace notium-notes est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.'**
-  String get syncSpacePublic;
+  /// **'Votre espace {name} est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.'**
+  String syncSpacePublic(String name);
 
-  /// Assistant S13 (CA-S13-8)
+  /// Accès perdu (S12) : espace archivé, ou qui contient autre chose
   ///
   /// In fr, this message translates to:
-  /// **'Un espace notium-notes existe déjà, mais Notium ne peut pas l\'utiliser.'**
-  String get syncSpaceForeign;
+  /// **'Votre espace {name} existe toujours, mais Notium ne peut pas l\'utiliser.'**
+  String syncSpaceForeign(String name);
 
-  /// Assistant S13 : espace non autorisé à l'installation
+  /// Accès perdu (S12) : espace non autorisé à l'installation
   ///
   /// In fr, this message translates to:
-  /// **'Votre espace notium-notes existe déjà, mais Notium n\'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.'**
-  String get syncSpaceUnreachable;
+  /// **'Votre espace {name} existe, mais Notium n\'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.'**
+  String syncSpaceUnreachable(String name);
 
   /// Accès perdu (CA-S12-6)
   ///
   /// In fr, this message translates to:
-  /// **'Votre espace notium-notes n\'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?'**
-  String get syncSpaceGone;
+  /// **'Votre espace {name} n\'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?'**
+  String syncSpaceGone(String name);
+
+  /// Accès perdu (S12, D-65) : autre compte GitHub
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet appareil est relié à un espace du compte {account}. Connectez-vous avec ce compte.'**
+  String syncOtherAccount(String account);
+
+  /// Assistant S13, choix de l'espace (D-65) : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Où garder vos notes ?'**
+  String get syncChooseTitle;
+
+  /// Choix de l'espace, suivi du nom du compte
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte GitHub :'**
+  String get syncChooseAccount;
+
+  /// Choix de l'espace : aide
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous utilisez déjà Notium sur un autre appareil ? Choisissez le même espace.'**
+  String get syncChooseHelp;
+
+  /// Choix de l'espace
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer un nouvel espace'**
+  String get syncChooseNew;
+
+  /// Choix de l'espace, sous « Créer un nouvel espace »
+  ///
+  /// In fr, this message translates to:
+  /// **'Un espace privé nommé {name}'**
+  String syncChooseNewDetail(String name);
+
+  /// Choix de l'espace : champ (CA-S13-16)
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du nouvel espace'**
+  String get syncChooseName;
+
+  /// Choix de l'espace : lien
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir mes autres espaces ({count})'**
+  String syncChooseOthers(int count);
+
+  /// Choix de l'espace : lien vers GitHub (CA-S13-19)
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon espace n\'est pas dans la liste'**
+  String get syncChooseMissing;
+
+  /// Choix de l'espace : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer cet espace'**
+  String get syncChooseCreate;
+
+  /// Choix de l'espace : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Utiliser cet espace'**
+  String get syncChooseUse;
+
+  /// Choix de l'espace : raison (CA-S13-17)
+  ///
+  /// In fr, this message translates to:
+  /// **'Public : tout le monde pourrait lire vos notes'**
+  String get syncChoosePublic;
+
+  /// Choix de l'espace : raison (CA-S13-17)
+  ///
+  /// In fr, this message translates to:
+  /// **'Archivé'**
+  String get syncChooseArchived;
+
+  /// Choix de l'espace : raison, pour notium-notes (CA-S13-8)
+  ///
+  /// In fr, this message translates to:
+  /// **'Contient autre chose que des notes Notium'**
+  String get syncChooseForeign;
+
+  /// Choix de l'espace (CA-S13-8)
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet espace contient autre chose que des notes Notium. Choisissez-en un autre.'**
+  String get syncChooseForeignPicked;
+
+  /// Choix de l'espace : supprimé, archivé ou rendu public entre-temps
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet espace ne peut plus être utilisé. Choisissez-en un autre.'**
+  String get syncChooseUnavailable;
+
+  /// Choix de l'espace : nom refusé (CA-S13-16)
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisez seulement des lettres sans accent, des chiffres et des tirets.'**
+  String get syncChooseNameInvalid;
+
+  /// Choix de l'espace : nom déjà pris (CA-S13-16)
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez déjà un espace de ce nom.'**
+  String get syncChooseNameTaken;
+
+  /// Choix de l'espace : notium-notes non autorisé (CA-S13-16)
+  ///
+  /// In fr, this message translates to:
+  /// **'Un espace {name} existe déjà, mais Notium n\'y a pas accès. Autorisez-le sur GitHub pour l\'utiliser, ou donnez un autre nom au nouvel espace.'**
+  String syncChooseHidden(String name);
+
+  /// Assistant S13 (CA-S13-20)
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{La note de cet appareil sera ajoutée à « {name} », qui contient déjà des notes. Rien ne sera supprimé.} other{Les {count} notes de cet appareil seront ajoutées à « {name} », qui contient déjà des notes. Rien ne sera supprimé.}}'**
+  String syncMergeConfirm(int count, String name);
+
+  /// Assistant S13 (CA-S13-20) : bouton
+  ///
+  /// In fr, this message translates to:
+  /// **'Réunir les notes'**
+  String get syncMerge;
 
   /// Accès perdu (CA-S12-6) : bouton
   ///

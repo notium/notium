@@ -452,20 +452,110 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncRetry => 'Réessayer';
 
   @override
-  String get syncSpacePublic =>
-      'Votre espace notium-notes est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.';
+  String syncSpacePublic(String name) {
+    return 'Votre espace $name est public : tout le monde pourrait lire vos notes. Rendez-le privé sur GitHub, puis réessayez.';
+  }
 
   @override
-  String get syncSpaceForeign =>
-      'Un espace notium-notes existe déjà, mais Notium ne peut pas l\'utiliser.';
+  String syncSpaceForeign(String name) {
+    return 'Votre espace $name existe toujours, mais Notium ne peut pas l\'utiliser.';
+  }
 
   @override
-  String get syncSpaceUnreachable =>
-      'Votre espace notium-notes existe déjà, mais Notium n\'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.';
+  String syncSpaceUnreachable(String name) {
+    return 'Votre espace $name existe, mais Notium n\'y a pas accès. Sur GitHub, ajoutez-le aux espaces autorisés pour Notium, puis réessayez.';
+  }
 
   @override
-  String get syncSpaceGone =>
-      'Votre espace notium-notes n\'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?';
+  String syncSpaceGone(String name) {
+    return 'Votre espace $name n\'existe plus sur GitHub. Le recréer avec les notes de cet appareil ?';
+  }
+
+  @override
+  String syncOtherAccount(String account) {
+    return 'Cet appareil est relié à un espace du compte $account. Connectez-vous avec ce compte.';
+  }
+
+  @override
+  String get syncChooseTitle => 'Où garder vos notes ?';
+
+  @override
+  String get syncChooseAccount => 'Compte GitHub :';
+
+  @override
+  String get syncChooseHelp =>
+      'Vous utilisez déjà Notium sur un autre appareil ? Choisissez le même espace.';
+
+  @override
+  String get syncChooseNew => 'Créer un nouvel espace';
+
+  @override
+  String syncChooseNewDetail(String name) {
+    return 'Un espace privé nommé $name';
+  }
+
+  @override
+  String get syncChooseName => 'Nom du nouvel espace';
+
+  @override
+  String syncChooseOthers(int count) {
+    return 'Voir mes autres espaces ($count)';
+  }
+
+  @override
+  String get syncChooseMissing => 'Mon espace n\'est pas dans la liste';
+
+  @override
+  String get syncChooseCreate => 'Créer cet espace';
+
+  @override
+  String get syncChooseUse => 'Utiliser cet espace';
+
+  @override
+  String get syncChoosePublic =>
+      'Public : tout le monde pourrait lire vos notes';
+
+  @override
+  String get syncChooseArchived => 'Archivé';
+
+  @override
+  String get syncChooseForeign => 'Contient autre chose que des notes Notium';
+
+  @override
+  String get syncChooseForeignPicked =>
+      'Cet espace contient autre chose que des notes Notium. Choisissez-en un autre.';
+
+  @override
+  String get syncChooseUnavailable =>
+      'Cet espace ne peut plus être utilisé. Choisissez-en un autre.';
+
+  @override
+  String get syncChooseNameInvalid =>
+      'Utilisez seulement des lettres sans accent, des chiffres et des tirets.';
+
+  @override
+  String get syncChooseNameTaken => 'Vous avez déjà un espace de ce nom.';
+
+  @override
+  String syncChooseHidden(String name) {
+    return 'Un espace $name existe déjà, mais Notium n\'y a pas accès. Autorisez-le sur GitHub pour l\'utiliser, ou donnez un autre nom au nouvel espace.';
+  }
+
+  @override
+  String syncMergeConfirm(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Les $count notes de cet appareil seront ajoutées à « $name », qui contient déjà des notes. Rien ne sera supprimé.',
+      one:
+          'La note de cet appareil sera ajoutée à « $name », qui contient déjà des notes. Rien ne sera supprimé.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncMerge => 'Réunir les notes';
 
   @override
   String get syncSpaceRecreate => 'Recréer';
