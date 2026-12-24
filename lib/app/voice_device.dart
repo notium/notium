@@ -169,6 +169,7 @@ class DecodedVoicePlayer implements VoicePlayer {
   PcmPlayback? _playing;
   Timer? _tick;
   Duration _offset = Duration.zero;
+  bool _disposed = false;
 
   Duration get _duration => _audio?.duration ?? Duration.zero;
 
@@ -205,6 +206,9 @@ class DecodedVoicePlayer implements VoicePlayer {
 
   Future<void> _startAt(Duration from) async {
     await _stop();
+    // Lecteur retiré de l'écran pendant le décodage : plus rien ne pourrait
+    // arrêter ce son (bug du 24/12/2026).
+    if (_disposed) return;
     final audio = _audio!;
     _offset = from < Duration.zero
         ? Duration.zero
@@ -213,6 +217,7 @@ class DecodedVoicePlayer implements VoicePlayer {
       audio,
       _offset.inMicroseconds * 48000 ~/ 1000000,
     );
+    if (_disposed) return playing.stop();
     _clock
       ..reset()
       ..start();
@@ -273,6 +278,7 @@ class DecodedVoicePlayer implements VoicePlayer {
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
     await _stop();
     await _controller.close();
   }

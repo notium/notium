@@ -369,7 +369,11 @@ class _EditorScreenState extends State<EditorScreen> {
       case LiveVoice(:final source):
         final file = NotesScope.read(context).voiceFile(source);
         if (file == null) return Text('${NoteVoices.marker}($source)');
-        return VoicePlayerTile(file: file, player: widget.voice.player);
+        return VoicePlayerTile(
+          file: file,
+          player: widget.voice.player,
+          onControlPressed: (pressed) => _text.embedPressed = pressed,
+        );
       case LiveRule() || LiveCheckbox() || LiveQuoteBar() || LiveNumber():
         // Dessinés par le contrôleur du texte.
         return const SizedBox.shrink();

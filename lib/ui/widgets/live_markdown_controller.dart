@@ -37,6 +37,12 @@ class LiveMarkdownController extends TextEditingController {
   /// Couleur des marques montrées sur la ligne du curseur.
   static const syntaxColor = Color(0x8AFFFFFF);
 
+  /// Vrai tant qu'un bouton d'un lecteur d'enregistrement est appuyé : le
+  /// curseur ne bouge pas. Sur PC, le champ le place dès que l'appui dure ;
+  /// le Markdown remplaçait alors le lecteur sous le bouton (bug du
+  /// 24/12/2026).
+  bool embedPressed = false;
+
   LiveDocument? _document;
 
   /// Note analysée, gardée tant que le texte ne change pas (le curseur seul
@@ -61,6 +67,7 @@ class LiveMarkdownController extends TextEditingController {
   /// librement.
   @override
   set value(TextEditingValue newValue) {
+    if (embedPressed && newValue.text == text) return;
     super.value = _snapToEmbedLineEnd(value, newValue);
   }
 

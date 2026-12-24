@@ -247,4 +247,24 @@ void main() {
     expect(output.starts.last, 0);
     await player.dispose();
   }, skip: skip);
+
+  test('bug du 24/12/2026 : un lecteur fermé pendant le décodage ne lance pas '
+      'un son que rien n\'arrêterait', () async {
+    final voice = File('${temp.path}/v.ogg');
+    final recorder = _FakeCaptureRecorder();
+    await recorder.start(voice);
+    recorder.push(1);
+    await settle();
+    await recorder.stop();
+
+    final output = _FakeOutput();
+    final player = DecodedVoicePlayer(
+      output: output,
+      opusLibrary: 'libopus.so.0',
+    );
+    final starting = player.play(voice);
+    await player.dispose();
+    await starting;
+    expect(output.starts, isEmpty);
+  }, skip: skip);
 }
