@@ -57,6 +57,21 @@ void main() {
     expect(device.pages, ['https://notium.org/']);
   });
 
+  testWidgets('demande du 24/12/2026 : une icône de lien suit le texte', (
+    tester,
+  ) async {
+    await openMenu(tester, latest: '2.2.0');
+    final icon = find.descendant(
+      of: _notice,
+      matching: find.byIcon(Icons.open_in_new),
+    );
+    final text = tester.getRect(find.text('Version 2.2.0 disponible'));
+    expect(tester.getRect(icon).left - text.right, inInclusiveRange(0, 10));
+    await tester.tap(icon);
+    await tester.pumpAndSettle();
+    expect(device.pages, ['https://notium.org/']);
+  });
+
   testWidgets('CA-8.5-1 : rien pour une version égale ou plus ancienne', (
     tester,
   ) async {

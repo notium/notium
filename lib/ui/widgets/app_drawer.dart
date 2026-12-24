@@ -44,6 +44,8 @@ class AppDrawer extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final current = ModalRoute.of(context)?.settings.name;
     final notice = updateNotice(SettingsScope.of(context), installed());
+    final noticeColor = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.7);
 
     Widget entry(IconData icon, String label, String route) => ListTile(
       leading: Icon(icon),
@@ -127,16 +129,19 @@ class AppDrawer extends StatelessWidget {
               ListTile(
                 key: const Key('drawer-update'),
                 dense: true,
-                title: Text(
-                  switch (notice) {
-                    UpdateAvailable(:final version) =>
-                      l10n.drawerUpdateAvailable('$version'),
-                    UpdateCheckFailing() => l10n.drawerUpdateCheckFailed,
-                  },
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface
-                        .withValues(alpha: 0.7),
-                  ),
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(switch (notice) {
+                        UpdateAvailable(:final version) =>
+                          l10n.drawerUpdateAvailable('$version'),
+                        UpdateCheckFailing() => l10n.drawerUpdateCheckFailed,
+                      }, style: TextStyle(color: noticeColor)),
+                    ),
+                    const SizedBox(width: 6),
+                    // Montre que la ligne ouvre une page dans le navigateur.
+                    Icon(Icons.open_in_new, size: 16, color: noticeColor),
+                  ],
                 ),
                 onTap: () {
                   final url = switch (notice) {
