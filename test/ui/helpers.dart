@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:notium/core/ssh/ssh_key.dart';
 import 'package:notium/app/notes_controller.dart';
 import 'package:notium/app/notium_app.dart';
 import 'package:notium/app/routes.dart';
@@ -38,6 +39,7 @@ Future<FakeNotesController> pumpScreen(
   Widget screen, {
   bool syncConfigured = false,
   List<(String, String)> notes = const [],
+  SshKeyPair? keys,
 }) async {
   final settings = await AppSettings.load(
     MemoryPreferencesStore({
@@ -45,7 +47,7 @@ Future<FakeNotesController> pumpScreen(
       if (syncConfigured) 'syncAddress': 'git@example.org:moi/notes.git',
     }),
   );
-  final controller = FakeNotesController(settings, notes);
+  final controller = FakeNotesController(settings, notes, keys);
   await tester.pumpWidget(
     SettingsScope(
       settings: settings,

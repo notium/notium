@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/core/github/github_api.dart';
+import 'package:notium/core/ssh/ssh_key.dart';
 import 'package:notium/l10n/app_localizations.dart';
 import 'package:notium/ui/screens/notes_list_screen.dart';
 import 'package:notium/ui/screens/sync_github_screen.dart';
@@ -472,11 +473,8 @@ void main() {
       );
     });
 
-    // En dernier : la vraie police reste chargée pour les tests suivants.
-    testWidgets('à l\'ouverture, le bouton est entièrement visible', (
-      tester,
-    ) async {
-      await tester.runAsync(() async {
+    Future<void> loadRealFonts(WidgetTester tester) => tester.runAsync(
+      () async {
         for (final (family, path) in [
           ('AppText', 'fonts/text/app-text-regular.ttf'),
           ('AppCode', 'fonts/code/app-code-regular.ttf'),
@@ -487,9 +485,38 @@ void main() {
             );
           await font.load();
         }
-      });
+      },
+    );
+
+    // En dernier : la vraie police reste chargée pour les tests suivants.
+    testWidgets('à l\'ouverture, le bouton est entièrement visible', (
+      tester,
+    ) async {
+      await loadRealFonts(tester);
       usePhone(tester);
       await pumpScreen(tester, const SyncManualScreen());
+      final button = tester.getRect(find.byKey(const Key('sync-connect')));
+      expect(button.bottom, lessThanOrEqualTo(visibleBottom));
+    });
+
+    // Le test précédent, dont la clé est tirée au hasard, échouait environ une
+    // fois sur cinq (24/12/2026) : selon la place des « / », où le texte se
+    // coupait, la clé prenait une ou deux lignes de plus. Celle-ci en prenait
+    // deux.
+    testWidgets('et cela quelle que soit la clé de l\'appareil', (
+      tester,
+    ) async {
+      await loadRealFonts(tester);
+      usePhone(tester);
+      const key =
+          'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBPlmMsk/kqn/'
+          '87eSXMeVFYIpABF2BYdhsem5WN61YHD notium';
+      await pumpScreen(
+        tester,
+        const SyncManualScreen(),
+        keys: const SshKeyPair(publicKey: key, privateKey: 'inutilisée'),
+      );
+      expect(find.text(key), findsOneWidget);
       final button = tester.getRect(find.byKey(const Key('sync-connect')));
       expect(button.bottom, lessThanOrEqualTo(visibleBottom));
     });
