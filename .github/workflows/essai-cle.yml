@@ -21,6 +21,19 @@ jobs:
           printf '%s\n' "$ANNOUNCE_KEY" > "$RUNNER_TEMP/key"
           trap 'rm -f "$RUNNER_TEMP/key"' EXIT
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          # Forme de la clé, sans rien en montrer.
+          k="$RUNNER_TEMP/key"
+          q() { if grep -q -- "$1" "$k"; then echo "$2 : oui"; else echo "$2 : non"; fi; }
+          echo "lignes : $(wc -l < "$k") (7 ou 8 attendues)"
+          q '^-----BEGIN OPENSSH PRIVATE KEY-----' 'première ligne BEGIN'
+          q '^-----END OPENSSH PRIVATE KEY-----' 'dernière ligne END'
+          q '^ssh-ed25519 ' 'clé publique collée à la place'
+          q '^ *cat ' 'commande cat collée'
+          q $'\r' 'retours Windows'
+          q '^[[:space:]]\+[^[:space:]]' 'espaces en début de ligne'
+          q '[^[:space:]][[:space:]]\+$' 'espaces en fin de ligne'
+          q '[^[:space:]]\+@[^[:space:]]*[$~]' 'invite du terminal collée'
+          if ssh-keygen -y -P '' -f "$k" > /dev/null 2>&1; then echo 'clé lisible : oui'; else echo 'clé lisible : non'; fi
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
           git clone git@github.com:notium/notium-web.git site
           git -C site -c user.name=Notium -c user.email=notium@notium.org commit --allow-empty -m "Essai, jamais envoyé"
