@@ -592,6 +592,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncRemoveKeyTitle => 'Remove this device\'s key';
 
   @override
+  String syncRemoveKeyUnnamed(String fingerprint) {
+    return 'Sync disconnected. Your notes are still here. To remove all access from this device, delete its key on GitHub. It is the one showing: $fingerprint';
+  }
+
+  @override
   String syncRemoveKeyBody(String name) {
     return 'Sync disconnected. Your notes are still here. To remove all access from this device, delete its key on GitHub: “$name”.';
   }

@@ -50,10 +50,15 @@ class FakeNotesController extends NotesController {
     SshAddress address, {
     SshKeyPair? keys,
     bool withGitHub = false,
+    String? keyTitle,
   }) async {
     if (connectError case final error?) throw error;
     connected.add(address.url);
-    await settings.setSyncRemote(address.url, withGitHub: withGitHub);
+    await settings.setSyncRemote(
+      address.url,
+      withGitHub: withGitHub,
+      keyTitle: keyTitle,
+    );
     setSyncStatus(SyncStatus.idle);
   }
 
@@ -485,19 +490,23 @@ class FakeGitHub implements GitHubApi, GitHubAccess {
   }
 
   @override
-  Future<AddKeyResult> addKey(
+  Future<({AddKeyResult result, String title})> addKey(
     GitHubSpace space, {
     required String title,
     required String publicKey,
   }) async {
     _use('clé');
-    if (takenKeys.contains(publicKey)) return AddKeyResult.usedElsewhere;
-    if (keys.any((key) => key.$2 == publicKey)) {
-      return AddKeyResult.alreadyThere;
+    if (takenKeys.contains(publicKey)) {
+      return (result: AddKeyResult.usedElsewhere, title: title);
+    }
+    for (final (known, key) in keys) {
+      if (key == publicKey) {
+        return (result: AddKeyResult.alreadyThere, title: known);
+      }
     }
     keys.add((title, publicKey));
     keySpaces.add(space.name);
-    return AddKeyResult.added;
+    return (result: AddKeyResult.added, title: title);
   }
 
   @override

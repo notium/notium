@@ -153,6 +153,7 @@
   "syncReconnect": "Reconnect",
   "syncChangeService": "Change service",
   "syncRemoveKeyTitle": "Remove this device's key",
+  "syncRemoveKeyUnnamed": "Sync disconnected. Your notes are still here. To remove all access from this device, delete its key on GitHub. It is the one showing: {fingerprint}",
   "syncRemoveKeyBody": "Sync disconnected. Your notes are still here. To remove all access from this device, delete its key on GitHub: “{name}”.",
   "syncLater": "Later",
   "syncAddressLabel": "SSH address",

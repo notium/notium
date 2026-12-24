@@ -723,6 +723,15 @@
   "@syncRemoveKeyTitle": {
     "description": "Après la dissociation (CA-S12-8)"
   },
+  "syncRemoveKeyUnnamed": "Synchronisation dissociée. Vos notes sont toujours là. Pour que cet appareil n'ait plus aucun accès, supprimez sa clé sur GitHub. C'est celle qui affiche : {fingerprint}",
+  "@syncRemoveKeyUnnamed": {
+    "description": "Après la dissociation (CA-S12-8), si le nom de la clé n'est pas connu",
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
   "syncRemoveKeyBody": "Synchronisation dissociée. Vos notes sont toujours là. Pour que cet appareil n'ait plus aucun accès, supprimez sa clé sur GitHub : « {name} ».",
   "@syncRemoveKeyBody": {
     "description": "Après la dissociation (CA-S12-8)",

@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notium/app/device_info.dart';
 
+import '../fakes.dart';
+
 void main() {
   const page = 'https://github.com/login/device';
 
@@ -48,5 +50,17 @@ void main() {
     expect(await device.openPage(page), isTrue);
     expect(calls.single.arguments, {'url': page});
     expect(await device.name(), 'Galaxy A54');
+  });
+
+  test('la clé de Notium dev ne porte pas le même nom que celle de Notium '
+      '(24/12/2026)', () async {
+    expect(
+      await deviceKeyTitle(FakeDevice(), channel: ''),
+      'Notium, Galaxy A54',
+    );
+    expect(
+      await deviceKeyTitle(FakeDevice(), channel: 'dev'),
+      'Notium dev, Galaxy A54',
+    );
   });
 }

@@ -5,6 +5,7 @@ import '../../app/device_info.dart';
 import '../../app/notes_controller.dart';
 import '../../app/settings/app_settings.dart';
 import '../../core/github/github_api.dart';
+import '../../core/ssh/ssh_key.dart';
 import '../../l10n/app_localizations.dart';
 import '../widgets/open_page.dart';
 import 'sync_github_screen.dart';
@@ -56,11 +57,12 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
     final keysPage = settings.syncWithGitHub
         ? githubKeysPage(settings.syncAddress ?? '')
         : null;
+    final keyTitle = settings.syncKeyTitle;
     setState(() => _busy = true);
     try {
       await NotesScope.read(context).disconnect();
       if (keysPage != null && mounted) {
-        await _offerKeyRemoval(keysPage);
+        await _offerKeyRemoval(keysPage, keyTitle);
       } else {
         messenger.showSnackBar(SnackBar(content: Text(l10n.syncDisconnected)));
       }
@@ -76,9 +78,14 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
 
   /// Notium n'a plus accès au compte : la personne retire elle-même la clé de
   /// cet appareil, si elle le souhaite (CA-S12-8).
-  Future<void> _offerKeyRemoval(String keysPage) async {
+  ///
+  /// [keyTitle] est le nom de la clé sur GitHub ; s'il n'est pas connu, elle
+  /// est désignée par son empreinte, que GitHub affiche aussi.
+  Future<void> _offerKeyRemoval(String keysPage, String? keyTitle) async {
     final device = widget.device();
-    final name = 'Notium, ${await device.name()}';
+    final fingerprint = keyTitle == null
+        ? await sshFingerprint(await _publicKey)
+        : '';
     if (!mounted) return;
     await showDialog<void>(
       context: context,
@@ -86,7 +93,11 @@ class _SyncSettingsScreenState extends State<SyncSettingsScreen> {
         final l10n = AppLocalizations.of(context);
         return AlertDialog(
           title: Text(l10n.syncRemoveKeyTitle),
-          content: Text(l10n.syncRemoveKeyBody(name)),
+          content: Text(
+            keyTitle == null
+                ? l10n.syncRemoveKeyUnnamed(fingerprint)
+                : l10n.syncRemoveKeyBody(keyTitle),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),

@@ -599,6 +599,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncRemoveKeyTitle => 'Retirer la clé de cet appareil';
 
   @override
+  String syncRemoveKeyUnnamed(String fingerprint) {
+    return 'Synchronisation dissociée. Vos notes sont toujours là. Pour que cet appareil n\'ait plus aucun accès, supprimez sa clé sur GitHub. C\'est celle qui affiche : $fingerprint';
+  }
+
+  @override
   String syncRemoveKeyBody(String name) {
     return 'Synchronisation dissociée. Vos notes sont toujours là. Pour que cet appareil n\'ait plus aucun accès, supprimez sa clé sur GitHub : « $name ».';
   }

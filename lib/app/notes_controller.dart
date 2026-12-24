@@ -584,11 +584,13 @@ class NotesController extends ChangeNotifier {
   /// première synchronisation aboutit.
   ///
   /// Une nouvelle paire [keys] ne remplace l'ancienne qu'à ce moment (S13).
-  /// [withGitHub] : l'assistant a tout préparé chez GitHub (D-58).
+  /// [withGitHub] : l'assistant a tout préparé chez GitHub (D-58), où la clé
+  /// s'appelle [keyTitle].
   Future<void> connect(
     SshAddress address, {
     SshKeyPair? keys,
     bool withGitHub = false,
+    String? keyTitle,
   }) async {
     await _ready;
     _setSync(SyncStatus.running);
@@ -601,6 +603,7 @@ class NotesController extends ChangeNotifier {
         address.url,
         hostKey: result.hostKey,
         withGitHub: withGitHub,
+        keyTitle: keyTitle,
       );
       unawaited(log.info('reliage', result.outcome.name));
       await _finish(result);

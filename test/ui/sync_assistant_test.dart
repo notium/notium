@@ -638,6 +638,74 @@ void main() {
       expect(notes.connected, hasLength(1));
     });
 
+    testWidgets('bug du 24/12/2026 : la clé déjà sur GitHub sous un autre nom '
+        'est annoncée sous ce nom à la dissociation', (tester) async {
+      github.spaces['notium-notes'] = GitHubSpaceState.usable;
+      final notes = await pumpChoice(tester);
+      // Ajoutée à la main, avant l'assistant.
+      github.keys.add((
+        'notium dev android 2026 12 23',
+        (await tester.runAsync(notes.publicKey))!,
+      ));
+      await tap(tester, 'sync-choose-use');
+      await tester.pumpAndSettle();
+      expect(notes.connected, hasLength(1));
+      expect(github.keys, hasLength(1));
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => SyncSettingsScreen(device: () => device),
+            ),
+          );
+      await tester.pumpAndSettle();
+      await tap(tester, 'sync-disconnect');
+      await tester.pumpAndSettle();
+      await tap(tester, 'sync-confirm-disconnect');
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('« notium dev android 2026 12 23 »'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Galaxy A54'), findsNothing);
+    });
+
+    testWidgets('bug du 24/12/2026 : sans nom connu (reliage d\'avant la '
+        'correction), la clé est désignée par son empreinte', (tester) async {
+      // Empreinte donnée par « ssh-keygen -l ».
+      const key =
+          'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBPlmMsk/kqn/'
+          '87eSXMeVFYIpABF2BYdhsem5WN61YHD notium';
+      final notes = await pumpScreen(
+        tester,
+        const SizedBox(),
+        keys: const SshKeyPair(publicKey: key, privateKey: 'inutilisée'),
+      );
+      await notes.settings.setSyncRemote(
+        'git@github.com:moi/notium-notes.git',
+        withGitHub: true,
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => SyncSettingsScreen(device: () => device),
+            ),
+          );
+      await tester.pumpAndSettle();
+      await tap(tester, 'sync-disconnect');
+      await tester.pumpAndSettle();
+      await tap(tester, 'sync-confirm-disconnect');
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(
+          'SHA256:RiOIkZDUj6SAzTkZrYMVqqNevnVJCTvFsUfFCifllH4',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Galaxy A54'), findsNothing);
+    });
+
     testWidgets('CA-S12-8 : dissocier GitHub propose de retirer la clé', (
       tester,
     ) async {
@@ -645,6 +713,7 @@ void main() {
       await notes.settings.setSyncRemote(
         'git@github.com:moi/notium-notes.git',
         withGitHub: true,
+        keyTitle: 'Notium, Galaxy A54',
       );
       tester
           .state<NavigatorState>(find.byType(Navigator))

@@ -117,7 +117,7 @@ class GitHubSetup extends ChangeNotifier {
   GitHubAccess? _access;
 
   /// Reliage prêt, à refaire si la première synchronisation échoue.
-  ({SshAddress address, SshKeyPair keys})? _ready;
+  ({SshAddress address, SshKeyPair keys, String keyTitle})? _ready;
 
   /// Réglages de l'espace trouvé public, pour le rendre privé (CA-S13-7).
   String get spaceSettingsPage =>
@@ -496,7 +496,7 @@ class GitHubSetup extends ChangeNotifier {
   }
 
   Future<void> _addKey(GitHubAccess access, GitHubSpace space) async {
-    final title = 'Notium, ${await _device.name()}';
+    final title = await deviceKeyTitle(_device);
     var keys = await _notes.deviceKeys();
     if (_disposed) return;
     var added = await access.addKey(
@@ -504,7 +504,7 @@ class GitHubSetup extends ChangeNotifier {
       title: title,
       publicKey: keys.publicKey,
     );
-    if (added == AddKeyResult.usedElsewhere) {
+    if (added.result == AddKeyResult.usedElsewhere) {
       keys = await generateEd25519KeyPair();
       if (_disposed) return;
       added = await access.addKey(
@@ -513,21 +513,28 @@ class GitHubSetup extends ChangeNotifier {
         publicKey: keys.publicKey,
       );
     }
-    if (added == AddKeyResult.usedElsewhere) throw const GitHubFailure('key');
+    if (added.result == AddKeyResult.usedElsewhere) {
+      throw const GitHubFailure('key');
+    }
     _forget();
     final address = SshAddress.tryParse(space.address);
     if (address == null) throw const GitHubFailure('address');
-    _ready = (address: address, keys: keys);
+    _ready = (address: address, keys: keys, keyTitle: added.title);
     await _connect();
   }
 
   Future<void> _connect() async {
     if (_disposed) return;
-    final (:address, :keys) = _ready!;
+    final (:address, :keys, :keyTitle) = _ready!;
     _show(GitHubStep.working);
     for (var attempt = 1; ; attempt++) {
       try {
-        await _notes.connect(address, keys: keys, withGitHub: true);
+        await _notes.connect(
+          address,
+          keys: keys,
+          withGitHub: true,
+          keyTitle: keyTitle,
+        );
         _ready = null;
         return _show(GitHubStep.done);
       } on AccessDenied catch (error) {

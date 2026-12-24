@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'app_version.dart';
 import 'note_sharing.dart' show StartProcess;
 
 /// Ce que l'assistant de synchronisation (S13) demande à l'appareil.
@@ -12,6 +13,14 @@ abstract interface class DeviceInfo {
   /// Nom de l'appareil, pour reconnaître sa clé chez l'hébergeur.
   Future<String> name();
 }
+
+/// Nom donné à la clé de [device] chez GitHub (S13). Notium et Notium dev ont
+/// chacun leur clé sur un même appareil : leurs noms diffèrent.
+Future<String> deviceKeyTitle(
+  DeviceInfo device, {
+  String channel = appChannel,
+}) async =>
+    '${appDisplayName('Notium', channel: channel)}, ${await device.name()}';
 
 DeviceInfo currentDeviceInfo() =>
     Platform.isAndroid ? const AndroidDeviceInfo() : const DesktopDeviceInfo();
