@@ -143,6 +143,11 @@ class GitHubSetup extends ChangeNotifier {
   List<GitHubSpace> get otherSpaces => _others;
   List<GitHubSpace> _others = const [];
 
+  /// Notium est autorisé sur tout le compte : aucun espace ne peut manquer, et
+  /// il n'y a rien de plus à autoriser sur GitHub.
+  bool get listComplete => _listComplete;
+  bool _listComplete = false;
+
   /// Nom de l'espace choisi, ou null pour en créer un.
   String? get selected => _selected;
   String? _selected;
@@ -327,7 +332,7 @@ class GitHubSetup extends ChangeNotifier {
 
   Future<void> _loadSpaces() async {
     final access = _access!;
-    final listed = await access.listSpaces();
+    final (spaces: listed, :complete) = await access.listSpaces();
     bool isUsual(GitHubSpace space) =>
         sameGitHubName(space.name, githubSpaceName);
     var usual = listed.where(isUsual).firstOrNull;
@@ -343,6 +348,7 @@ class GitHubSetup extends ChangeNotifier {
       _hidden = false;
       if (_problem == GitHubChoiceProblem.hiddenSpace) _problem = null;
     }
+    _listComplete = complete;
     _usual = usual;
     _others = listed.where((space) => !isUsual(space)).toList()
       ..sort((a, b) => compareNames(a.name, b.name));

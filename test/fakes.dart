@@ -376,6 +376,9 @@ class FakeGitHub implements GitHubApi, GitHubAccess {
 
   /// Espaces que Notium n'est pas autorisé à voir.
   final hidden = <String>{};
+
+  /// Notium est autorisé sur tout le compte (« All repositories »).
+  bool everywhere = false;
   String login = 'moi';
 
   /// Raccourci pour `notium-notes`.
@@ -444,9 +447,9 @@ class FakeGitHub implements GitHubApi, GitHubAccess {
   }
 
   @override
-  Future<List<GitHubSpace>> listSpaces() async {
+  Future<({List<GitHubSpace> spaces, bool complete})> listSpaces() async {
     _use('lister');
-    return [
+    final list = [
       for (final MapEntry(key: name, value: state) in spaces.entries)
         GitHubSpace(
           // Le contenu n'est pas connu à ce moment.
@@ -455,6 +458,7 @@ class FakeGitHub implements GitHubApi, GitHubAccess {
           name: name,
         ),
     ];
+    return (spaces: list, complete: everywhere);
   }
 
   @override

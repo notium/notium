@@ -74,7 +74,10 @@ abstract interface class GitHubAccess {
   /// The repositories of the person's own account that Notium may reach, not
   /// those of an organization (CA-S13-18). Their content is not looked at:
   /// [findSpace] tells whether a space that looks usable really is.
-  Future<List<GitHubSpace>> listSpaces();
+  ///
+  /// `complete` is true when Notium was allowed on the whole account, so that
+  /// no space can be missing from the list.
+  Future<({List<GitHubSpace> spaces, bool complete})> listSpaces();
 
   /// Looks for the space [name] in the account, and at what it holds.
   Future<GitHubSpace> findSpace(String name);

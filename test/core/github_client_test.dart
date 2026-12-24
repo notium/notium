@@ -155,6 +155,7 @@ void main() {
             'id': 2,
             'account': {'login': 'moi'},
             'suspended_at': null,
+            'repository_selection': 'selected',
           },
         ],
       },
@@ -188,7 +189,8 @@ void main() {
         ],
       },
     );
-    final spaces = await (await access()).listSpaces();
+    final (:spaces, :complete) = await (await access()).listSpaces();
+    expect(complete, isFalse, reason: 'seulement certains espaces');
     expect(spaces, hasLength(103));
     expect(
       [for (final space in spaces.skip(100)) (space.name, space.state)],
@@ -199,6 +201,13 @@ void main() {
       ],
     );
     expect(spaces[100].address, 'git@github.com:moi/travail.git');
+
+    // « All repositories » : rien ne peut manquer.
+    ((answers['GET /user/installations?per_page=100']!.$2
+                as Map)['installations']
+            as List)[1]['repository_selection'] =
+        'all';
+    expect((await (await access()).listSpaces()).complete, isTrue);
 
     // Une page en erreur ne passe pas pour la fin de la liste.
     answers['${list}2'] = (500, {'message': 'panne'});

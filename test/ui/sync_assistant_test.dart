@@ -430,6 +430,22 @@ void main() {
       },
     );
 
+    testWidgets('demande du 24/12/2026 : pas de lien vers GitHub si Notium '
+        'voit déjà tous les espaces', (tester) async {
+      github.everywhere = true;
+      await pumpChoice(tester);
+      expect(find.byKey(const Key('sync-choose-missing')), findsNothing);
+      github.spaces.addAll({
+        'notium-notes': GitHubSpaceState.usable,
+        'travail': GitHubSpaceState.usable,
+      });
+      await pumpChoice(tester);
+      await tap(tester, 'sync-choose-others');
+      await tester.pumpAndSettle();
+      expect(radio('travail'), findsOneWidget);
+      expect(find.byKey(const Key('sync-choose-missing')), findsNothing);
+    });
+
     testWidgets('CA-S13-20 : des notes des deux côtés demandent confirmation', (
       tester,
     ) async {

@@ -169,7 +169,7 @@ class _Access implements GitHubAccess {
   Future<bool> isInstalled() async => await _installation() != null;
 
   /// Where Notium is installed on the person's own account, or null.
-  Future<int?> _installation() async {
+  Future<({int id, bool everywhere})?> _installation() async {
     const step = 'installations';
     final (status, body) = await _call(
       step,
@@ -186,7 +186,7 @@ class _Access implements GitHubAccess {
       if (one
           case {'id': final int id, 'account': {'login': final String login}}
           when one['suspended_at'] == null && login == owner) {
-        return id;
+        return (id: id, everywhere: one['repository_selection'] == 'all');
       }
     }
     return null;
@@ -200,7 +200,7 @@ class _Access implements GitHubAccess {
       : GitHubSpaceState.usable;
 
   @override
-  Future<List<GitHubSpace>> listSpaces() async {
+  Future<({List<GitHubSpace> spaces, bool complete})> listSpaces() async {
     const step = 'space list';
     const perPage = 100;
     final owner = await account();
@@ -211,7 +211,7 @@ class _Access implements GitHubAccess {
       final (status, body) = await _call(
         step,
         'GET',
-        '/user/installations/$installation/repositories'
+        '/user/installations/${installation.id}/repositories'
             '?per_page=$perPage&page=$page',
       );
       if (status != 200 || body is! Map || body['repositories'] is! List) {
@@ -228,7 +228,9 @@ class _Access implements GitHubAccess {
           spaces.add(GitHubSpace(_state(one), owner: owner, name: name));
         }
       }
-      if (repositories.length < perPage) return spaces;
+      if (repositories.length < perPage) {
+        return (spaces: spaces, complete: installation.everywhere);
+      }
     }
   }
 

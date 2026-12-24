@@ -163,18 +163,19 @@ class _SpaceChoiceState extends State<SpaceChoice> {
             group([for (final space in others) tile(space)]),
             const SizedBox(height: 8),
           ],
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const Key('sync-choose-missing'),
-              onPressed: widget.onOpenGitHub,
-              child: Text(
-                setup.usualSpace == null && others.isEmpty
-                    ? l10n.syncChooseExisting
-                    : l10n.syncChooseMissing,
+          if (!setup.listComplete)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('sync-choose-missing'),
+                onPressed: widget.onOpenGitHub,
+                child: Text(
+                  setup.usualSpace == null && others.isEmpty
+                      ? l10n.syncChooseExisting
+                      : l10n.syncChooseMissing,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
