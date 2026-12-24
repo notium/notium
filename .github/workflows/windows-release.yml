@@ -5,7 +5,7 @@
 #   puis annonce la version aux applications installées.
 # - À la main (onglet Actions) : construit le zip, et le joint à la release
 #   indiquée si un tag est donné.
-# - Sur une pull request qui modifie ce fichier, le contrôle des bibliothèques
+# - Sur une pull request qui modifie ce fichier, les contrôles du zip
 #   ou la construction Windows (dossier windows/) : construit le zip, sans rien
 #   publier, pour vérifier.
 #
@@ -25,6 +25,7 @@ on:
     paths:
       - .github/workflows/windows-release.yml
       - tool/check_windows_runtime.sh
+      - tool/windows_launch_test.ps1
       - windows/**
 
 permissions:
@@ -86,8 +87,7 @@ jobs:
         run: |
           ls -l build/windows/x64/runner/Release/
           test -s build/windows/x64/runner/Release/opus.dll
-      # Bug du 24/12/2026 : VCRUNTIME140.dll manquait dans le zip. La machine
-      # de GitHub a ces bibliothèques, donc lancer l'application n'y prouve rien.
+      # Bug du 24/12/2026 : VCRUNTIME140.dll manquait dans le zip.
       - name: Vérifier les bibliothèques Visual C++
         run: tool/check_windows_runtime.sh build/windows/x64/runner/Release
       - name: Zip
@@ -101,6 +101,11 @@ jobs:
           name: ${{ steps.version.outputs.zip }}
           path: ${{ steps.version.outputs.zip }}
           if-no-files-found: error
+      # Avant de joindre le zip à la release : un zip qui ne se lance pas n'est
+      # ni publié ni annoncé.
+      - name: Lancer Notium sans les bibliothèques facultatives de Windows
+        shell: pwsh
+        run: tool/windows_launch_test.ps1 -Zip "${{ steps.version.outputs.zip }}"
       - name: Joindre à la release
         if: github.event_name == 'release' || inputs.tag != ''
         env:

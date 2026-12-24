@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
 import 'dart:isolate';
 
@@ -628,15 +629,37 @@ class LinuxVoiceRecorder extends OggOpusVoiceRecorder {
   }
 }
 
+/// Bibliothèques Media Foundation dont le paquet `record` a besoin. Elles sont
+/// absentes des éditions « N » de Windows sans le « Pack de fonctionnalités
+/// multimédias ». `windows/CMakeLists.txt` les charge à la demande : appeler
+/// `record` sans elles arrêterait l'application.
+const windowsMediaLibraries = ['mf.dll', 'mfplat.dll', 'mfreadwrite.dll'];
+
 /// Windows : capture du micro par le paquet `record` (son brut, sans
 /// encodage), encodage par la libopus livrée avec l'application.
 class WindowsVoiceRecorder extends OggOpusVoiceRecorder {
-  WindowsVoiceRecorder({super.opusLibrary = 'opus.dll'});
+  WindowsVoiceRecorder({
+    super.opusLibrary = 'opus.dll',
+    this.mediaLibraries = windowsMediaLibraries,
+  });
+
+  final List<String> mediaLibraries;
 
   rec.AudioRecorder? _recorder;
 
+  bool get _hasMediaLibraries {
+    try {
+      mediaLibraries.forEach(DynamicLibrary.open);
+      return true;
+    } on ArgumentError {
+      return false;
+    }
+  }
+
   @override
   Future<bool> isAvailable() async {
+    // Avant tout appel à `record`.
+    if (!_hasMediaLibraries) return false;
     if (!await super.isAvailable()) return false;
     final recorder = rec.AudioRecorder();
     try {
