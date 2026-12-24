@@ -18,6 +18,10 @@ foreach ($dll in $absent) {
   Rename-Item $path "$dll.absent"
 }
 
+# Java, Python et d'autres outils de la machine ont leurs propres copies de
+# vcruntime140.dll, que Windows trouverait par le PATH.
+$env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+
 # Une bibliothèque manquante arrête le programme au lieu d'ouvrir une fenêtre
 # d'erreur que personne ne fermerait ; les programmes lancés en héritent.
 Add-Type -Namespace Essai -Name Systeme -MemberDefinition @'
@@ -30,6 +34,8 @@ foreach ($dll in $absent) {
   if ([Essai.Systeme]::LoadLibraryExW($dll, [IntPtr]::Zero, 0x800) -ne [IntPtr]::Zero) {
     throw "$dll est encore dans Windows : l'essai ne prouverait rien"
   }
+  # La même, par le PATH.
+  if (where.exe $dll 2>$null) { throw "$dll est encore dans le PATH" }
 }
 
 function Test-Launch {
@@ -43,6 +49,7 @@ function Test-Launch {
   }
   $title = $process.MainWindowTitle
   Write-Host "  en marche, fenêtre « $title »"
+  $process.Modules | Where-Object ModuleName -In $absent | ForEach-Object { Write-Host "  $($_.FileName)" }
   Stop-Process $process
   $process.WaitForExit()
   return $title -eq 'Notium'
@@ -56,3 +63,4 @@ Write-Host 'Notium, sans vcruntime140.dll dans son dossier :'
 Rename-Item (Join-Path $folder 'vcruntime140.dll') 'vcruntime140.dll.absent'
 if (Test-Launch) { throw 'cet essai ne voit pas une bibliothèque manquante' }
 Write-Host 'Essai réussi.'
+exit 0
