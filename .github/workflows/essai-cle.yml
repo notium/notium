@@ -1,0 +1,27 @@
+name: Essai de la clé d'annonce
+# Temporaire : simule l'envoi vers notium-web avec ANNOUNCE_KEY, sans rien écrire.
+on:
+  push:
+    branches: [claude/project-thread-0sudbb]
+permissions: {}
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Simuler l'envoi
+        env:
+          ANNOUNCE_KEY: ${{ secrets.ANNOUNCE_KEY }}
+        run: |
+          if [ -z "$ANNOUNCE_KEY" ]; then
+            echo "::error::Le secret ANNOUNCE_KEY manque."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$ANNOUNCE_KEY" > "$RUNNER_TEMP/key"
+          trap 'rm -f "$RUNNER_TEMP/key"' EXIT
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          git clone git@github.com:notium/notium-web.git site
+          git -C site -c user.name=Notium -c user.email=notium@notium.org commit --allow-empty -m "Essai, jamais envoyé"
+          git -C site push --dry-run origin HEAD:main
