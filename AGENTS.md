@@ -2,7 +2,7 @@
 
 Consignes pour tout agent de développement (Qwen Code, Claude Code ou autre) qui travaille dans ce dépôt. À lire en entier avant la première modification.
 
-Notium est une application de prise de notes en Markdown, en **Flutter**, pour **Android**, puis **Linux**, puis **Windows 11**. Les notes sont des fichiers `.md` dans un dépôt Git local, synchronisable par SSH. Interface en français (par défaut) et en anglais, thème sombre uniquement. Licence CeCILL v2.1.
+Notium est une application de prise de notes en Markdown, en **Flutter**, pour **Android**, puis **Linux**, puis **Windows 11**. Les notes sont des fichiers `.md` dans un dépôt Git local, synchronisable par SSH. Interface en français et en anglais, selon la langue du système (anglais si elle n'est ni l'une ni l'autre), thème sombre uniquement. Licence CeCILL v2.1.
 
 Bertrand est le propriétaire et le product manager : il décide du comportement, l'agent s'occupe de la technique. **Lui répondre en français, simplement, le résultat d'abord.**
 
