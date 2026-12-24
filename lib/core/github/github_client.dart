@@ -303,7 +303,7 @@ class _Access implements GitHubAccess {
   }
 
   @override
-  Future<AddKeyResult> addKey(
+  Future<({AddKeyResult result, String title})> addKey(
     GitHubSpace space, {
     required String title,
     required String publicKey,
@@ -318,16 +318,24 @@ class _Access implements GitHubAccess {
     }
     for (final one in keys.whereType<Map<String, Object?>>()) {
       final same = '${one['key']}'.trim().split(' ').take(2).join(' ') == key;
-      if (same && one['read_only'] == false) return AddKeyResult.alreadyThere;
+      if (same && one['read_only'] == false) {
+        return (
+          result: AddKeyResult.alreadyThere,
+          title: switch (one['title']) {
+            final String known => known,
+            _ => title,
+          },
+        );
+      }
     }
     final (status, body) = await _call(step, 'POST', path, {
       'title': title,
       'key': key,
       'read_only': false,
     });
-    if (status == 201) return AddKeyResult.added;
+    if (status == 201) return (result: AddKeyResult.added, title: title);
     if (status == 422 && '$body'.contains('already in use')) {
-      return AddKeyResult.usedElsewhere;
+      return (result: AddKeyResult.usedElsewhere, title: title);
     }
     throw GitHubFailure(step, status);
   }

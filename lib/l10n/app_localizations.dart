@@ -1013,6 +1013,12 @@ abstract class AppLocalizations {
   /// **'Retirer la clé de cet appareil'**
   String get syncRemoveKeyTitle;
 
+  /// Après la dissociation (CA-S12-8), si le nom de la clé n'est pas connu
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisation dissociée. Vos notes sont toujours là. Pour que cet appareil n\'ait plus aucun accès, supprimez sa clé sur GitHub. C\'est celle qui affiche : {fingerprint}'**
+  String syncRemoveKeyUnnamed(String fingerprint);
+
   /// Après la dissociation (CA-S12-8)
   ///
   /// In fr, this message translates to:

@@ -338,16 +338,17 @@ void main() {
 
   group('clé', () {
     const key = 'ssh-ed25519 AAAA notium';
-    Future<AddKeyResult> add() async => (await access()).addKey(
-      const GitHubSpace(GitHubSpaceState.usable, owner: 'moi'),
-      title: 'Notium, A54',
-      publicKey: key,
-    );
+    Future<({AddKeyResult result, String title})> add() async =>
+        (await access()).addKey(
+          const GitHubSpace(GitHubSpaceState.usable, owner: 'moi'),
+          title: 'Notium, A54',
+          publicKey: key,
+        );
 
     test('déposée avec le droit d\'écriture', () async {
       answers['GET $space/keys?per_page=100'] = (200, <Object>[]);
       answers['POST $space/keys'] = (201, {});
-      expect(await add(), AddKeyResult.added);
+      expect((await add()).result, AddKeyResult.added);
       expect(requests.last.$3, {
         'title': 'Notium, A54',
         'key': 'ssh-ed25519 AAAA',
@@ -359,10 +360,18 @@ void main() {
       answers['GET $space/keys?per_page=100'] = (
         200,
         [
-          {'key': 'ssh-ed25519 AAAA', 'read_only': false},
+          {
+            'title': 'ajoutée à la main',
+            'key': 'ssh-ed25519 AAAA',
+            'read_only': false,
+          },
         ],
       );
-      expect(await add(), AddKeyResult.alreadyThere);
+      // Bug du 24/12/2026 : elle garde son nom, que Notium doit connaître.
+      expect(await add(), (
+        result: AddKeyResult.alreadyThere,
+        title: 'ajoutée à la main',
+      ));
       expect(requests.where((r) => r.$1 == 'POST $space/keys'), isEmpty);
     });
 
@@ -376,7 +385,7 @@ void main() {
           ],
         },
       );
-      expect(await add(), AddKeyResult.usedElsewhere);
+      expect((await add()).result, AddKeyResult.usedElsewhere);
     });
   });
 

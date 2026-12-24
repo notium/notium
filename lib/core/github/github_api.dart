@@ -87,7 +87,10 @@ abstract interface class GitHubAccess {
   Future<GitHubSpace> createSpace(String name);
 
   /// Allows [publicKey] to read and write [space], and only it.
-  Future<AddKeyResult> addKey(
+  ///
+  /// `title` is the name the key has on GitHub: a key that was there already
+  /// keeps its own.
+  Future<({AddKeyResult result, String title})> addKey(
     GitHubSpace space, {
     required String title,
     required String publicKey,

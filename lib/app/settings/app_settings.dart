@@ -60,6 +60,7 @@ class AppSettings extends ChangeNotifier {
   static const _syncAddressKey = 'syncAddress';
   static const _syncHostKeyKey = 'syncHostKey';
   static const _syncWithGitHubKey = 'syncWithGitHub';
+  static const _syncKeyTitleKey = 'syncKeyTitle';
   static const _defaultFolderKey = 'defaultFolder';
   static const _authorNameKey = 'authorName';
   static const _authorEmailKey = 'authorEmail';
@@ -104,14 +105,20 @@ class AppSettings extends ChangeNotifier {
   /// configuration manuelle.
   bool get syncWithGitHub => _values[_syncWithGitHubKey] == true;
 
-  /// [withGitHub] nul garde la valeur actuelle.
+  /// Nom de la clé de cet appareil chez GitHub, à annoncer à la dissociation
+  /// (CA-S12-8). Null s'il n'est pas connu : reliage d'avant ce réglage.
+  String? get syncKeyTitle => _values[_syncKeyTitleKey] as String?;
+
+  /// [withGitHub] nul garde les valeurs actuelles, [keyTitle] compris.
   Future<void> setSyncRemote(
     String address, {
     String? hostKey,
     bool? withGitHub,
+    String? keyTitle,
   }) async {
     if (withGitHub != null) {
       await _set(_syncWithGitHubKey, withGitHub ? true : null);
+      await _set(_syncKeyTitleKey, withGitHub ? keyTitle : null);
     }
     await _set(_syncHostKeyKey, hostKey);
     await _set(_syncAddressKey, address);
@@ -122,6 +129,7 @@ class AppSettings extends ChangeNotifier {
     await _set(_syncAddressKey, null);
     await _set(_syncHostKeyKey, null);
     await _set(_syncWithGitHubKey, null);
+    await _set(_syncKeyTitleKey, null);
   }
 
   /// Dossier des nouvelles notes, en chemin relatif ('' pour la racine, S11).

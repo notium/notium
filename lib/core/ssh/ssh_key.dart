@@ -18,6 +18,13 @@ class SshKeyPair {
   String toString() => 'SshKeyPair(<hidden>)';
 }
 
+/// The fingerprint of [publicKey] as Git hosts show it: `SHA256:…`.
+Future<String> sshFingerprint(String publicKey) async {
+  final blob = base64.decode(publicKey.trim().split(' ')[1]);
+  final digest = await Sha256().hash(blob);
+  return 'SHA256:${base64.encode(digest.bytes).replaceAll('=', '')}';
+}
+
 /// Generates an Ed25519 key pair. Trial S1 must confirm that libssh2 accepts
 /// it on each platform.
 Future<SshKeyPair> generateEd25519KeyPair({String comment = 'notium'}) async {
