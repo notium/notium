@@ -65,6 +65,7 @@ markdown,7.4.0@38a3e384cbe0cba43c98755359d35f13f2639d38,BSD-3-Clause
 material_color_utilities,0.13.0,Apache-2.0
 material_ui,1.14.0@b4455ac12f23c5ae5996c47ff8d51d47b4f5c56c,BSD-3-Clause
 meta,1.19.0,BSD-3-Clause
+Microsoft Visual C++ Runtime,14,LicenseRef-Microsoft-Visual-Cpp-Runtime
 mime,2.1.0,BSD-3-Clause
 native_toolchain_c,0.19.7,BSD-3-Clause
 objective_c,9.6.4,BSD-3-Clause

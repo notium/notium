@@ -5,8 +5,9 @@
 #   puis annonce la version aux applications installées.
 # - À la main (onglet Actions) : construit le zip, et le joint à la release
 #   indiquée si un tag est donné.
-# - Sur une pull request qui modifie ce fichier ou la construction Windows
-#   (dossier windows/) : construit le zip, sans rien publier, pour vérifier.
+# - Sur une pull request qui modifie ce fichier, le contrôle des bibliothèques
+#   ou la construction Windows (dossier windows/) : construit le zip, sans rien
+#   publier, pour vérifier.
 #
 # L'APK et l'archive Linux sont construits sur le PC de Bertrand.
 name: Windows
@@ -23,6 +24,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/windows-release.yml
+      - tool/check_windows_runtime.sh
       - windows/**
 
 permissions:
@@ -84,6 +86,10 @@ jobs:
         run: |
           ls -l build/windows/x64/runner/Release/
           test -s build/windows/x64/runner/Release/opus.dll
+      # Bug du 24/12/2026 : VCRUNTIME140.dll manquait dans le zip. La machine
+      # de GitHub a ces bibliothèques, donc lancer l'application n'y prouve rien.
+      - name: Vérifier les bibliothèques Visual C++
+        run: tool/check_windows_runtime.sh build/windows/x64/runner/Release
       - name: Zip
         shell: pwsh
         run: |
