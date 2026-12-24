@@ -217,10 +217,14 @@ class VoicePlayerTile extends StatefulWidget {
     required this.file,
     required this.player,
     this.compact = false,
+    this.onControlPressed,
   });
 
   final File file;
   final VoicePlayer Function() player;
+
+  /// Reçoit true quand un bouton ou la barre est appuyé, false au relâchement.
+  final ValueChanged<bool>? onControlPressed;
 
   /// Version d'une ligne pour les cartes de la liste : lecture, barre et
   /// temps, sans les sauts de 10 s.
@@ -301,8 +305,25 @@ class _VoicePlayerTileState extends State<VoicePlayerTile> {
     if (_loaded) await _player?.seek(target);
   }
 
+  bool _pressed = false;
+
+  void _setPressed(bool pressed) {
+    if (_pressed == pressed) return;
+    _pressed = pressed;
+    widget.onControlPressed?.call(pressed);
+  }
+
+  /// Un bouton ou la barre, dont l'appui est signalé.
+  Widget _control(Widget child) => Listener(
+    onPointerDown: (_) => _setPressed(true),
+    onPointerUp: (_) => _setPressed(false),
+    onPointerCancel: (_) => _setPressed(false),
+    child: child,
+  );
+
   @override
   void dispose() {
+    _setPressed(false);
     unawaited(_sub?.cancel());
     unawaited(_player?.dispose());
     super.dispose();
@@ -335,23 +356,29 @@ class _VoicePlayerTileState extends State<VoicePlayerTile> {
         thumbColor: NotiumColors.accent,
         overlayShape: widget.compact ? SliderComponentShape.noOverlay : null,
       ),
-      child: Slider(
-        key: ValueKey('voice-seek-$path'),
-        value: _dragging ?? (total == 0 ? 0 : position / total),
-        onChanged: total == 0 ? null : (v) => setState(() => _dragging = v),
-        onChangeEnd: total == 0
-            ? null
-            : (v) {
-                setState(() => _dragging = null);
-                unawaited(_seekTo(Duration(milliseconds: (v * total).round())));
-              },
+      child: _control(
+        Slider(
+          key: ValueKey('voice-seek-$path'),
+          value: _dragging ?? (total == 0 ? 0 : position / total),
+          onChanged: total == 0 ? null : (v) => setState(() => _dragging = v),
+          onChangeEnd: total == 0
+              ? null
+              : (v) {
+                  setState(() => _dragging = null);
+                  unawaited(
+                    _seekTo(Duration(milliseconds: (v * total).round())),
+                  );
+                },
+        ),
       ),
     );
-    final play = IconButton(
-      key: ValueKey('voice-play-$path'),
-      tooltip: _playing ? l10n.voicePause : l10n.voicePlay,
-      icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-      onPressed: _toggle,
+    final play = _control(
+      IconButton(
+        key: ValueKey('voice-play-$path'),
+        tooltip: _playing ? l10n.voicePause : l10n.voicePlay,
+        icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+        onPressed: _toggle,
+      ),
     );
     if (widget.compact) {
       // Sur une carte étroite : le temps écoulé pendant la lecture, sinon la
@@ -390,18 +417,22 @@ class _VoicePlayerTileState extends State<VoicePlayerTile> {
             bar,
             Row(
               children: [
-                IconButton(
-                  key: ValueKey('voice-back-$path'),
-                  tooltip: l10n.voiceBack,
-                  icon: const Icon(Icons.replay_10),
-                  onPressed: () => _seekTo(_position - _jump),
+                _control(
+                  IconButton(
+                    key: ValueKey('voice-back-$path'),
+                    tooltip: l10n.voiceBack,
+                    icon: const Icon(Icons.replay_10),
+                    onPressed: () => _seekTo(_position - _jump),
+                  ),
                 ),
                 play,
-                IconButton(
-                  key: ValueKey('voice-forward-$path'),
-                  tooltip: l10n.voiceForward,
-                  icon: const Icon(Icons.forward_10),
-                  onPressed: () => _seekTo(_position + _jump),
+                _control(
+                  IconButton(
+                    key: ValueKey('voice-forward-$path'),
+                    tooltip: l10n.voiceForward,
+                    icon: const Icon(Icons.forward_10),
+                    onPressed: () => _seekTo(_position + _jump),
+                  ),
                 ),
                 const Spacer(),
                 Text(

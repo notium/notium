@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
 import 'dart:isolate';
 
@@ -168,6 +169,7 @@ class DecodedVoicePlayer implements VoicePlayer {
   PcmPlayback? _playing;
   Timer? _tick;
   Duration _offset = Duration.zero;
+  bool _disposed = false;
 
   Duration get _duration => _audio?.duration ?? Duration.zero;
 
@@ -204,6 +206,9 @@ class DecodedVoicePlayer implements VoicePlayer {
 
   Future<void> _startAt(Duration from) async {
     await _stop();
+    // Lecteur retiré de l'écran pendant le décodage : plus rien ne pourrait
+    // arrêter ce son (bug du 24/12/2026).
+    if (_disposed) return;
     final audio = _audio!;
     _offset = from < Duration.zero
         ? Duration.zero
@@ -212,6 +217,7 @@ class DecodedVoicePlayer implements VoicePlayer {
       audio,
       _offset.inMicroseconds * 48000 ~/ 1000000,
     );
+    if (_disposed) return playing.stop();
     _clock
       ..reset()
       ..start();
@@ -272,6 +278,7 @@ class DecodedVoicePlayer implements VoicePlayer {
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
     await _stop();
     await _controller.close();
   }
@@ -628,15 +635,37 @@ class LinuxVoiceRecorder extends OggOpusVoiceRecorder {
   }
 }
 
+/// Bibliothèques Media Foundation dont le paquet `record` a besoin. Elles sont
+/// absentes des éditions « N » de Windows sans le « Pack de fonctionnalités
+/// multimédias ». `windows/CMakeLists.txt` les charge à la demande : appeler
+/// `record` sans elles arrêterait l'application.
+const windowsMediaLibraries = ['mf.dll', 'mfplat.dll', 'mfreadwrite.dll'];
+
 /// Windows : capture du micro par le paquet `record` (son brut, sans
 /// encodage), encodage par la libopus livrée avec l'application.
 class WindowsVoiceRecorder extends OggOpusVoiceRecorder {
-  WindowsVoiceRecorder({super.opusLibrary = 'opus.dll'});
+  WindowsVoiceRecorder({
+    super.opusLibrary = 'opus.dll',
+    this.mediaLibraries = windowsMediaLibraries,
+  });
+
+  final List<String> mediaLibraries;
 
   rec.AudioRecorder? _recorder;
 
+  bool get _hasMediaLibraries {
+    try {
+      mediaLibraries.forEach(DynamicLibrary.open);
+      return true;
+    } on ArgumentError {
+      return false;
+    }
+  }
+
   @override
   Future<bool> isAvailable() async {
+    // Avant tout appel à `record`.
+    if (!_hasMediaLibraries) return false;
     if (!await super.isAvailable()) return false;
     final recorder = rec.AudioRecorder();
     try {

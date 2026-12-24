@@ -32,7 +32,6 @@ file_selector_windows, version 0.9.3+6 : Copyright 2013 The Flutter Authors
 fixnum, version 1.1.1 : Copyright 2014, the Dart project authors.
 flutter, version 3.50.3 : Copyright 2014 The Flutter Authors. All rights reserved.
 flutter_localizations, version 3.50.3 : Copyright 2014 The Flutter Authors. All rights reserved.
-flutter_markdown_plus, version 1.1.0@6a230d9ff6e32e301fd3cfa8d133d59321602cdc : Copyright 2013 The Flutter Authors. All rights reserved.
 flutter_plugin_android_lifecycle, version 2.0.35 : Copyright 2013 The Flutter Authors
 flutter_secure_storage, version 11.2.0@805638be8ab37d1a08c3bc54c9e61b48555c6c3f : Copyright 2017 German Saprykin
 flutter_secure_storage_darwin, version 0.4.3 : Copyright 2025 Julian Steenbakker

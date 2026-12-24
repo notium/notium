@@ -57,6 +57,15 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Media Foundation, dont l'enregistrement vocal a besoin, est absent des
+# éditions « N » de Windows et ne peut pas être livré avec l'application. Ces
+# bibliothèques ne sont donc chargées qu'au premier enregistrement : sans elles,
+# Notium se lance et masque le bouton du micro (bug du 24/12/2026, voir
+# windowsMediaLibraries dans lib/app/voice_device.dart).
+target_link_libraries(record_windows_plugin PRIVATE delayimp.lib)
+target_link_options(record_windows_plugin PRIVATE
+  /DELAYLOAD:mf.dll /DELAYLOAD:mfplat.dll /DELAYLOAD:mfreadwrite.dll)
+
 # libopus, pour les notes vocales (enregistrement et lecture) : compilée depuis
 # le fork notium/opus, figée sur le commit de la version 1.5.2 (avril 2024).
 # Seule opus.dll est livrée, à côté de notium.exe : les règles d'installation

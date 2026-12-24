@@ -4,8 +4,9 @@
 // dans la vue.
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/app/voice.dart';
@@ -342,6 +343,43 @@ void main() {
     );
     expect(player.calls, isEmpty);
   });
+
+  for (final (label, frames) in [
+    ('l\'écran redessiné pendant le clic', true),
+    ('relâché avant l\'image suivante', false),
+  ]) {
+    testWidgets('bug du 24/12/2026 : sur PC, un clic un peu long sur lecture '
+        'd\'une note pas encore enregistrée garde le lecteur, qui avance '
+        '($label)', (tester) async {
+      await record(tester);
+      await tester.tap(find.byKey(const Key('voice-stop')));
+      await tester.pumpAndSettle();
+      final controller = tester.widget<TextField>(_text).controller!;
+      final cursor = controller.selection;
+
+      final click = await tester.startGesture(
+        tester.getCenter(find.byIcon(Icons.play_arrow)),
+        kind: PointerDeviceKind.mouse,
+      );
+      const hold = Duration(milliseconds: 150);
+      await (frames ? tester.pump(hold) : tester.binding.delayed(hold));
+      await click.up();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(player.calls, ['play 20261218_204517_123456.ogg 0:00']);
+      expect(find.byIcon(Icons.pause), findsOneWidget);
+      player
+        ..position = const Duration(seconds: 2)
+        ..emit();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('0:02'), findsOneWidget);
+      expect(controller.selection, cursor);
+
+      // Le curseur se place de nouveau ensuite.
+      controller.selection = const TextSelection.collapsed(offset: 1);
+      expect(controller.selection.baseOffset, 1);
+    }, variant: TargetPlatformVariant.desktop());
+  }
 
   testWidgets(
     'bug du 18/12/2026 : après une première lecture complète, play relit '

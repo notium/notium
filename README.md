@@ -8,6 +8,16 @@ Plateformes, par ordre de priorité : **Android**, puis **Linux** (Ubuntu 26.04 
 >
 > Pour développer, avec ou sans assistant IA : lire [`AGENTS.md`](AGENTS.md).
 
+## Windows et éditions « N »
+
+Le zip Windows contient tout ce qu'il faut pour lancer Notium : il suffit de le décompresser et d'ouvrir `notium.exe`.
+
+Les éditions « N » de Windows (par exemple Windows 11 Professionnel N) sont livrées sans les fonctions multimédias de Microsoft (Media Foundation), dont l'enregistrement vocal a besoin. Sur ces éditions, Notium fonctionne, mais **le bouton du micro n'apparaît pas**. L'écoute des enregistrements existants n'en dépend pas.
+
+Pour enregistrer des messages vocaux, installer le « Media Feature Pack » de Microsoft (nom affiché en anglais, même sur un Windows en français) : Paramètres > Système > Fonctionnalités facultatives > Afficher les fonctionnalités ([page de Microsoft](https://support.microsoft.com/fr-FR/Windows/Experience/Platform-variants/media-feature-pack-list-for-windows-n-editions)). Relancer ensuite Notium.
+
+L'édition de Windows est indiquée dans Paramètres > Système > Informations système.
+
 ## Prérequis
 
 - Flutter **3.50.3** (canal stable), Dart 3.14

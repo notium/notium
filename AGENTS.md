@@ -158,7 +158,7 @@ flutter build linux --release --dart-define=NOTIUM_VERSION=x.y.z
 
 ## 6. Pièges connus
 
-- **`material_ui`, pas `package:flutter/material.dart`.** Les écrans importent `package:material_ui/material_ui.dart`. Les deux bibliothèques ont des classes de même nom mais différentes : les mélanger casse les thèmes et les tests. Seule exception voulue : `lib/ui/widgets/note_markdown.dart`, qui importe celle du SDK sous le nom `sdk`.
+- **`material_ui`, pas `package:flutter/material.dart`.** Les écrans importent `package:material_ui/material_ui.dart`. Les deux bibliothèques ont des classes de même nom mais différentes : les mélanger casse les thèmes et les tests.
 - **Syntaxe Dart récente.** `required this._store` (paramètre nommé privé, appelé `store:`), `[?valeur]` (élément ignoré s'il est nul) et `switch` en expression sont valides ici. Ne pas les « corriger ». `flutter analyze` fait foi.
 - **Tests SSH « Incorrect credentials »** : la variable `USER` est vide, ce qui arrive dans un conteneur. Lancer `USER=$(id -un) flutter test`.
 - **Tests de widget** : une vraie entrée-sortie asynchrone n'y aboutit pas. Utiliser `FakeNotesController`, des appels synchrones ou `tester.runAsync`.

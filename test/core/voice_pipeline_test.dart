@@ -11,6 +11,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notium/app/voice.dart';
 import 'package:notium/app/voice_device.dart';
@@ -166,10 +167,39 @@ void main() {
 
   test('Windows : libopus introuvable, enregistrement indisponible', () async {
     expect(
-      await WindowsVoiceRecorder(opusLibrary: 'absente.dll').isAvailable(),
+      await WindowsVoiceRecorder(
+        opusLibrary: 'absente.dll',
+        mediaLibraries: const [],
+      ).isAvailable(),
       isFalse,
     );
   });
+
+  test('bug du 24/12/2026 : sans Media Foundation (Windows N), '
+      'l\'enregistrement est indisponible, sans appeler record', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('com.llfbandit.record/messages');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return call.method == 'isEncoderSupported' ? true : null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    Future<bool> available(List<String> libraries) => WindowsVoiceRecorder(
+      opusLibrary: 'libopus.so.0',
+      mediaLibraries: libraries,
+    ).isAvailable();
+
+    expect(windowsMediaLibraries, ['mf.dll', 'mfplat.dll', 'mfreadwrite.dll']);
+    expect(await available(['libc.so.6', 'absente.dll']), isFalse);
+    expect(calls, isEmpty);
+
+    expect(await available(['libc.so.6']), isTrue);
+    expect(calls, contains('isEncoderSupported'));
+  }, skip: skip);
 
   test('Windows : lecture, pause, saut et fin sur la sortie audio', () async {
     final voice = File('${temp.path}/v.ogg');
@@ -216,5 +246,25 @@ void main() {
     await player.play(voice);
     expect(output.starts.last, 0);
     await player.dispose();
+  }, skip: skip);
+
+  test('bug du 24/12/2026 : un lecteur fermé pendant le décodage ne lance pas '
+      'un son que rien n\'arrêterait', () async {
+    final voice = File('${temp.path}/v.ogg');
+    final recorder = _FakeCaptureRecorder();
+    await recorder.start(voice);
+    recorder.push(1);
+    await settle();
+    await recorder.stop();
+
+    final output = _FakeOutput();
+    final player = DecodedVoicePlayer(
+      output: output,
+      opusLibrary: 'libopus.so.0',
+    );
+    final starting = player.play(voice);
+    await player.dispose();
+    await starting;
+    expect(output.starts, isEmpty);
   }, skip: skip);
 }
