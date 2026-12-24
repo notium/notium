@@ -14,7 +14,7 @@ Le zip Windows contient tout ce qu'il faut pour lancer Notium : il suffit de le 
 
 Les éditions « N » de Windows (par exemple Windows 11 Professionnel N) sont livrées sans les fonctions multimédias de Microsoft (Media Foundation), dont l'enregistrement vocal a besoin. Sur ces éditions, Notium fonctionne, mais **le bouton du micro n'apparaît pas**. L'écoute des enregistrements existants n'en dépend pas.
 
-Pour enregistrer des messages vocaux, installer le « Feature Pack multimédia » (*Media Feature Pack*) de Microsoft : Paramètres > Applications > Fonctionnalités facultatives > Afficher les fonctionnalités ([page de Microsoft](https://support.microsoft.com/fr-FR/Windows/Experience/Platform-variants/media-feature-pack-list-for-windows-n-editions)). Relancer ensuite Notium.
+Pour enregistrer des messages vocaux, installer le « Media Feature Pack » de Microsoft (nom affiché en anglais, même sur un Windows en français) : Paramètres > Système > Fonctionnalités facultatives > Afficher les fonctionnalités ([page de Microsoft](https://support.microsoft.com/fr-FR/Windows/Experience/Platform-variants/media-feature-pack-list-for-windows-n-editions)). Relancer ensuite Notium.
 
 L'édition de Windows est indiquée dans Paramètres > Système > Informations système.
 
