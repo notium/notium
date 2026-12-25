@@ -2,7 +2,7 @@ name: notium
 description: "Notium : prise de notes simple, en Markdown, synchronisée."
 publish_to: 'none'
 
-version: 2.2.0+22
+version: 2.2.1+23
 
 environment:
   sdk: ^3.14.3
