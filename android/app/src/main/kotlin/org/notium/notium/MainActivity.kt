@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -46,7 +47,9 @@ class MainActivity : FlutterActivity() {
                 }
             }
         // Pages web et nom de l'appareil pour l'assistant de synchronisation
-        // (S13), appelés par AndroidDeviceInfo (lib/app/device_info.dart).
+        // (S13), appelés par AndroidDeviceInfo (lib/app/device_info.dart) ;
+        // écran et micro gardés pendant un vocal (bug du 25/12/2026), appelé par
+        // AndroidVoiceRecorder (lib/app/voice_device.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -68,6 +71,29 @@ class MainActivity : FlutterActivity() {
                         Settings.Global.getString(contentResolver, "device_name")
                             ?.takeIf { it.isNotBlank() } ?: Build.MODEL,
                     )
+                    "voiceRecording" -> {
+                        val state = call.argument<String>("state")
+                        val screenOn = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        if (state == "recording") {
+                            window.addFlags(screenOn)
+                        } else {
+                            window.clearFlags(screenOn)
+                        }
+                        val service = Intent(this, VoiceRecordingService::class.java)
+                        try {
+                            if (state == "stopped") {
+                                stopService(service)
+                            } else {
+                                // L'application est à l'écran : startService
+                                // suffit, le service passe lui-même au premier plan.
+                                service.putExtra("text", call.argument<String>("text"))
+                                startService(service)
+                            }
+                            result.success(null)
+                        } catch (e: Exception) {
+                            result.error("voice", e.message, null)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }

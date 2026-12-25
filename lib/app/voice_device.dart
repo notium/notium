@@ -4,12 +4,16 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 import 'package:record/record.dart' as rec;
 
 import '../core/audio/ogg_opus_reader.dart';
 import '../core/audio/ogg_opus_writer.dart';
+import '../l10n/app_localizations.dart';
+import 'locale.dart';
 import 'opus.dart';
 import 'windows_audio.dart';
 
@@ -392,7 +396,30 @@ const voiceSampleRate = 48000;
 /// Android 10 et plus : MediaRecorder, Opus dans un conteneur Ogg. En
 /// dessous, le bouton micro est masqué ([isAvailable] est faux).
 class AndroidVoiceRecorder implements VoiceRecorder {
+  static const deviceChannel = MethodChannel('org.notium.notium/device');
+
   final _recorder = rec.AudioRecorder();
+
+  /// Dit à Android où en est l'enregistrement (bug du 25/12/2026 : le son se
+  /// perdait dès que l'écran s'éteignait). Pendant l'enregistrement, l'écran
+  /// reste allumé ; du début à la fin, un service garde le micro si l'écran
+  /// est éteint à la main ou si une autre application s'ouvre. Un échec ici
+  /// n'arrête pas l'enregistrement.
+  Future<void> _announce(String state) async {
+    final l10n = lookupAppLocalizations(
+      resolveAppLocale(PlatformDispatcher.instance.locales),
+    );
+    try {
+      await deviceChannel.invokeMethod<void>('voiceRecording', {
+        'state': state,
+        'text': state == 'paused' ? l10n.voicePaused : l10n.voiceRecording,
+      });
+    } on PlatformException {
+      // L'enregistrement continue, sans cette protection.
+    } on MissingPluginException {
+      // Idem.
+    }
+  }
 
   @override
   String get extension => '.ogg';
@@ -405,31 +432,53 @@ class AndroidVoiceRecorder implements VoiceRecorder {
   Future<bool> requestPermission() => _recorder.hasPermission();
 
   @override
-  Future<void> start(File file) => _recorder.start(
-    const rec.RecordConfig(
-      encoder: rec.AudioEncoder.opus,
-      bitRate: voiceBitrate,
-      sampleRate: voiceSampleRate,
-      numChannels: 1,
-    ),
-    path: file.path,
-  );
+  Future<void> start(File file) async {
+    await _recorder.start(
+      const rec.RecordConfig(
+        encoder: rec.AudioEncoder.opus,
+        bitRate: voiceBitrate,
+        sampleRate: voiceSampleRate,
+        numChannels: 1,
+        // Par défaut, la bibliothèque se met en pause sans le dire quand une
+        // autre application joue un son ou qu'un casque est débranché.
+        audioInterruption: rec.AudioInterruptionMode.none,
+        audioRouteChange: rec.AudioRouteChangeMode.follow,
+      ),
+      path: file.path,
+    );
+    await _announce('recording');
+  }
+
+  /// En pause, l'écran peut s'éteindre.
+  @override
+  Future<void> pause() async {
+    await _recorder.pause();
+    await _announce('paused');
+  }
 
   @override
-  Future<void> pause() => _recorder.pause();
-
-  @override
-  Future<void> resume() => _recorder.resume();
+  Future<void> resume() async {
+    await _recorder.resume();
+    await _announce('recording');
+  }
 
   @override
   Future<void> stop() async {
-    await _recorder.stop();
+    try {
+      await _recorder.stop();
+    } finally {
+      await _announce('stopped');
+    }
     await _recorder.dispose();
   }
 
   @override
   Future<void> cancel() async {
-    await _recorder.cancel();
+    try {
+      await _recorder.cancel();
+    } finally {
+      await _announce('stopped');
+    }
     await _recorder.dispose();
   }
 }
