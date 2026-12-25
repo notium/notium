@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Enregistrements vocaux dans les notes (demande du 18/12/2026). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Le micro reste ouvert pendant un vocal, écran éteint ou autre
+         application ouverte (bug du 25/12/2026). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <!-- Le micro reste facultatif : sans lui, le bouton échoue proprement. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
@@ -32,6 +36,13 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Garde le micro pendant un vocal (bug du 25/12/2026) ; s'arrête
+             avec l'application. -->
+        <service
+            android:name=".VoiceRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"
+            android:stopWithTask="true" />
         <!-- Partage du PDF d'une note (demande du 19/12/2026) : le fichier,
              écrit dans le cache sous share/, est prêté à l'application
              choisie le temps du partage. -->
