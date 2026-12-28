@@ -64,7 +64,7 @@ native_toolchain_c, version 0.19.7 : Copyright 2023, the Dart project authors.
 objective_c, version 9.6.4 : Copyright 2024, the Dart project authors.
 package_config, version 3.0.0 : Copyright 2019, the Dart project authors.
 path, version 1.9.1@010a343e71238b3ed7fcd55dad5869ecaa40991a : Copyright 2014, the Dart project authors.
-path_provider, version 2.1.6@aa964a3ed6d97e4e9778feed85fa9ef1255a0477 : Copyright 2013 The Flutter Authors
+path_provider, version 2.1.7@d828c360448ee5a2e1e39ce323c10eaf51ff01ef : Copyright 2013 The Flutter Authors
 path_provider_android, version 2.3.1 : Copyright 2013 The Flutter Authors
 path_provider_foundation, version 2.6.0 : Copyright 2013 The Flutter Authors
 path_provider_linux, version 2.2.2 : Copyright 2013 The Flutter Authors

@@ -34,7 +34,7 @@ dependencies:
   intl: 0.20.3
   material_ui: 1.14.0
   path: 1.9.1
-  path_provider: 2.1.6
+  path_provider: 2.1.7
   # Enregistrement vocal sous Android (MediaRecorder, Opus en Ogg dès
   # Android 10).
   record: 7.2.0
@@ -126,7 +126,7 @@ dependency_overrides:
   path_provider:
     git:
       url: https://github.com/notium/flutter-packages
-      ref: aa964a3ed6d97e4e9778feed85fa9ef1255a0477
+      ref: d828c360448ee5a2e1e39ce323c10eaf51ff01ef
       path: packages/path_provider/path_provider
   record:
     git:
