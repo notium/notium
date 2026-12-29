@@ -30,6 +30,7 @@ Bertrand est le propriétaire et le product manager : il décide du comportement
 - **Dire ce qui n'a pas été vérifié.** Ne jamais écrire qu'un test passe sans l'avoir lancé.
 - **Pas de code copié** d'un autre projet sans l'accord de Bertrand : sa licence doit être compatible avec la CeCILL v2.1.
 - Commits, pull requests et documentation en français.
+- **Guide du mainteneur à jour** : `../notium-docs/notium-docs/howto-notium.md` (dépôt privé, voir la section 7). Toute modification qui change ce qu'il décrit (libellés, logos, polices, thème, workflows, commandes, publication, secrets, dépendances…) le met à jour en même temps, par une pull request dans `notium-docs`. Sans accès à ce dépôt, dire à Bertrand ce qui est à changer. Règle demandée par Bertrand le 29/12/2026.
 
 ## Tests
 
@@ -185,6 +186,7 @@ En cas d'écart entre la spécification et le code, lire d'abord la liste des é
 - [ ] le bug ou le critère `CA-…` a son test ;
 - [ ] les textes existent en français et en anglais ;
 - [ ] `git diff` ne contient que les changements demandés ;
+- [ ] le guide du mainteneur est à jour, si la modification le concerne ;
 - [ ] le compte rendu à Bertrand dit ce qui change pour lui, ce qui a été vérifié et ce qui ne l'a pas été.
 
 `CLAUDE.md` ne fait qu'importer ce fichier : une règle nouvelle s'écrit ici.

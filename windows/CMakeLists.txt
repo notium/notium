@@ -6,6 +6,21 @@ project(notium LANGUAGES CXX)
 # the on-disk name of your application.
 set(BINARY_NAME "notium")
 
+# Notium dev (--dart-define=NOTIUM_CHANNEL=dev) : nom et dossier de données à
+# part, comme sous Linux et Android (bug du 29/12/2026 : il ouvrait les vraies
+# notes). Flutter écrit les --dart-define dans generated_config.cmake, chacun
+# encodé en base64 : « Tk9USVVNX0NIQU5ORUw9ZGV2 » est « NOTIUM_CHANNEL=dev ».
+set(NOTIUM_DEV OFF)
+set(NOTIUM_GENERATED_CONFIG
+  "${CMAKE_CURRENT_SOURCE_DIR}/flutter/ephemeral/generated_config.cmake")
+if(EXISTS "${NOTIUM_GENERATED_CONFIG}")
+  file(READ "${NOTIUM_GENERATED_CONFIG}" NOTIUM_CONFIG_TEXT)
+  string(FIND "${NOTIUM_CONFIG_TEXT}" "Tk9USVVNX0NIQU5ORUw9ZGV2" NOTIUM_DEV_AT)
+  if(NOT NOTIUM_DEV_AT EQUAL -1)
+    set(NOTIUM_DEV ON)
+  endif()
+endif()
+
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
 cmake_policy(VERSION 3.14...3.25)
