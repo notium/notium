@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
@@ -23,12 +25,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  Future<void> _finish() async {
+  /// Termine la présentation et ouvre l'écran [route].
+  Future<void> _finish(String route) async {
     final settings = SettingsScope.of(context);
     final navigator = Navigator.of(context);
     await settings.completeOnboarding();
-    // Après la présentation : directement une nouvelle note (§4.2).
-    navigator.pushReplacementNamed(Routes.newNote);
+    navigator.pushReplacementNamed(route);
   }
 
   void _next() => _controller.nextPage(
@@ -71,50 +73,52 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 120,
-                    child: isLast
-                        ? null
-                        : TextButton(
-                            onPressed: _finish,
+              // Chaque bouton prend la largeur de son texte ; les points restent
+              // au centre tant qu'il y a la place (bug du 29/12/2026).
+              child: SizedBox(
+                height: math.max(
+                  kMinInteractiveDimension,
+                  MediaQuery.textScalerOf(context).scale(20) + 16,
+                ),
+                child: NavigationToolbar(
+                  middleSpacing: 8,
+                  leading: isLast
+                      ? null
+                      : Center(
+                          widthFactor: 1,
+                          child: TextButton(
+                            // « Passer » : directement une nouvelle note (§4.2).
+                            onPressed: () => _finish(Routes.newNote),
                             child: Text(l10n.onboardingSkip),
                           ),
-                  ),
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < _pageCount; i++)
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: i == _page ? 12 : 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: i == _page
-                                  ? scheme.primary
-                                  : scheme.onSurface.withValues(alpha: 0.3),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    width: 120,
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton(
-                        onPressed: isLast ? _finish : _next,
-                        child: Text(
-                          isLast ? l10n.onboardingStart : l10n.onboardingNext,
                         ),
-                      ),
+                  middle: Row(
+                    key: const Key('onboarding-dots'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < _pageCount; i++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: i == _page ? 12 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: i == _page
+                                ? scheme.primary
+                                : scheme.onSurface.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                    ],
+                  ),
+                  trailing: FilledButton(
+                    // « Commencer » : la liste des notes (D-67).
+                    onPressed: isLast ? () => _finish(Routes.notes) : _next,
+                    child: Text(
+                      isLast ? l10n.onboardingStart : l10n.onboardingNext,
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ],
