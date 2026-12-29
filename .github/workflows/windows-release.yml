@@ -26,6 +26,7 @@ on:
       - .github/workflows/windows-release.yml
       - tool/check_windows_runtime.sh
       - tool/windows_launch_test.ps1
+      - tool/windows_dev_data_test.ps1
       - windows/**
 
 permissions:
@@ -101,6 +102,15 @@ jobs:
           name: ${{ steps.version.outputs.zip }}
           path: ${{ steps.version.outputs.zip }}
           if-no-files-found: error
+      # Bug du 29/12/2026 : Notium dev ouvrait les vraies notes. Après le zip,
+      # car cette construction remplace la précédente dans build/.
+      - name: Notium dev a son propre dossier de données
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          flutter build windows --release --dart-define=NOTIUM_CHANNEL=dev
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          tool/windows_dev_data_test.ps1 -Folder build/windows/x64/runner/Release
       # Avant de joindre le zip à la release : un zip qui ne se lance pas n'est
       # ni publié ni annoncé.
       - name: Lancer Notium sans les bibliothèques facultatives de Windows

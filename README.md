@@ -54,7 +54,8 @@ et sous Linux icônes de `logos/linux-dev/`, générés par
 s'installe à côté de Notium, avec ses propres données (notes, réglages,
 synchronisation, clé SSH), sur Android comme sous Linux (identifiant
 `org.notium.notium.dev`, dossier `~/.local/share/org.notium.notium.dev`,
-entrée de menu « Notium dev » posée par `install-desktop-entry.sh`). L'APK
+entrée de menu « Notium dev » posée par `install-desktop-entry.sh`) et sous
+Windows (dossier `%APPDATA%\Notium\Notium dev`, avec l'icône de Notium). L'APK
 se construit comme l'APK publié, pour arm64 seulement (voir « APK publié »),
 et son chemin est le même :
 

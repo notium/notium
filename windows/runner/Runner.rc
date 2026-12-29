@@ -72,6 +72,15 @@ IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
 #define VERSION_AS_STRING "1.0.0"
 #endif
 
+// CompanyName et ProductName donnent le dossier des données (notes, réglages,
+// clé SSH) : %APPDATA%\Notium\Notium. Ne jamais les changer. Notium dev
+// (NOTIUM_DEV, voir windows/CMakeLists.txt) a le sien.
+#ifdef NOTIUM_DEV
+#define NOTIUM_NAME "Notium dev"
+#else
+#define NOTIUM_NAME "Notium"
+#endif
+
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION VERSION_AS_NUMBER
  PRODUCTVERSION VERSION_AS_NUMBER
@@ -90,12 +99,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Notium" "\0"
-            VALUE "FileDescription", "Notium" "\0"
+            VALUE "FileDescription", NOTIUM_NAME "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "notium" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Notium authors. CeCILL v2.1 license." "\0"
             VALUE "OriginalFilename", "notium.exe" "\0"
-            VALUE "ProductName", "Notium" "\0"
+            VALUE "ProductName", NOTIUM_NAME "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
