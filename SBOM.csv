@@ -71,7 +71,7 @@ objective_c,9.6.4,BSD-3-Clause
 package_config,3.0.0,BSD-3-Clause
 path,1.9.1@010a343e71238b3ed7fcd55dad5869ecaa40991a,BSD-3-Clause
 path_parsing,1.1.0,MIT
-path_provider,2.1.6@aa964a3ed6d97e4e9778feed85fa9ef1255a0477,BSD-3-Clause
+path_provider,2.1.7@d828c360448ee5a2e1e39ce323c10eaf51ff01ef,BSD-3-Clause
 path_provider_android,2.3.1,BSD-3-Clause
 path_provider_foundation,2.6.0,BSD-3-Clause
 path_provider_linux,2.2.2,BSD-3-Clause
