@@ -25,12 +25,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  /// Termine la présentation et ouvre l'écran [route].
-  Future<void> _finish(String route) async {
+  Future<void> _finish() async {
     final settings = SettingsScope.of(context);
     final navigator = Navigator.of(context);
     await settings.completeOnboarding();
-    navigator.pushReplacementNamed(route);
+    // Après « Passer » ou « Commencer » : la liste des notes (D-67).
+    navigator.pushReplacementNamed(Routes.notes);
   }
 
   void _next() => _controller.nextPage(
@@ -87,8 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       : Center(
                           widthFactor: 1,
                           child: TextButton(
-                            // « Passer » : directement une nouvelle note (§4.2).
-                            onPressed: () => _finish(Routes.newNote),
+                            onPressed: _finish,
                             child: Text(l10n.onboardingSkip),
                           ),
                         ),
@@ -112,8 +111,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ],
                   ),
                   trailing: FilledButton(
-                    // « Commencer » : la liste des notes (D-67).
-                    onPressed: isLast ? () => _finish(Routes.notes) : _next,
+                    onPressed: isLast ? _finish : _next,
                     child: Text(
                       isLast ? l10n.onboardingStart : l10n.onboardingNext,
                     ),

@@ -23,12 +23,14 @@ void main() {
   });
 
   testWidgets(
-    'CA-S02-1 : « Passer » ouvre une nouvelle note et ne revient plus',
+    'CA-S02-1, CA-S02-3 (D-67) : « Passer » ouvre la liste des notes et ne '
+    'revient plus',
     (tester) async {
       final (settings, store) = await pumpNotium(tester);
       await tester.tap(find.byType(TextButton));
       await tester.pumpAndSettle();
-      expect(find.byType(EditorScreen), findsOneWidget);
+      expect(find.byType(NotesListScreen), findsOneWidget);
+      expect(find.byType(EditorScreen), findsNothing);
       expect(settings.onboardingDone, isTrue);
       expect(store.values['onboardingDone'], isTrue);
 
