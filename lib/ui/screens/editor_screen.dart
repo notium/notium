@@ -9,6 +9,7 @@ import '../../app/note_sharing.dart';
 import '../../app/notes_controller.dart';
 import '../../app/settings/app_settings.dart';
 import '../../app/routes.dart';
+import '../../app/window_focus.dart';
 import '../../app/voice.dart';
 import '../../app/voice_device.dart';
 import '../../core/notes/embed_insertion.dart';
@@ -24,6 +25,7 @@ import '../widgets/fading_bar.dart';
 import '../widgets/folder_dialogs.dart';
 import '../widgets/live_markdown_controller.dart';
 import '../widgets/share_note.dart';
+import '../widgets/text_double_tap.dart';
 import '../widgets/voice_widgets.dart';
 import 'editor_bars_controller.dart';
 
@@ -112,8 +114,21 @@ class _EditorScreenState extends State<EditorScreen> {
     _lastText = _text.text;
     _text.addListener(_onTextChanged);
     _lifecycle = AppLifecycleListener(onHide: () => unawaited(_save()));
+    WindowFocus.instance.addListener(_onWindowFocused);
     unawaited(_checkVoice());
   }
+
+  /// Démarrage à froid : Android a ignoré le clavier demandé avant que la
+  /// fenêtre soit active (bug du 31/12/2026).
+  void _onWindowFocused() {
+    if (_focus.hasFocus) _showKeyboard();
+  }
+
+  /// Ouvre le clavier, même si le champ a déjà le focus : demander le focus
+  /// ne ferait alors rien (bug du 31/12/2026).
+  void _showKeyboard() => _focus.context
+      ?.findAncestorStateOfType<EditableTextState>()
+      ?.requestKeyboard();
 
   /// Le micro n'est proposé que si la plateforme sait enregistrer (Android
   /// 10 et plus, Linux avec libopus).
@@ -131,6 +146,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   @override
   void dispose() {
+    WindowFocus.instance.removeListener(_onWindowFocused);
     _lifecycle.dispose();
     _text.dispose();
     _focus.dispose();
@@ -464,11 +480,10 @@ class _EditorScreenState extends State<EditorScreen> {
     unawaited(_discardPendingImages());
   }
 
-  /// Tap dans la marge ou sous le texte : affiche les barres et place le
+  /// Tap dans la marge ou sous le texte : ouvre le clavier et place le
   /// curseur en fin de texte.
   void _onTapOutsideText() {
-    _bars.onTap();
-    _focus.requestFocus();
+    _showKeyboard();
     _text.selection = TextSelection.collapsed(offset: _text.text.length);
   }
 
@@ -588,58 +603,71 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _buildBody(AppLocalizations l10n) {
     final style = Theme.of(context).textTheme.bodyLarge;
-    final content = TextField(
-      key: const Key('editor-text'),
-      controller: _text,
-      focusNode: _focus,
-      autofocus: true,
-      maxLines: null,
-      keyboardType: TextInputType.multiline,
-      textCapitalization: TextCapitalization.sentences,
-      style: style,
-      // Sans hauteur de ligne imposée : une ligne masquée (clôture d'un bloc
-      // de code) ne prend presque pas de place.
-      strutStyle: StrutStyle.disabled,
-      inputFormatters: const [ListContinuation()],
-      decoration: InputDecoration.collapsed(hintText: l10n.editorHint),
-      onTap: _bars.onTap,
-      onChanged: (_) => _bars.onTextInput(),
+    final content = TextDoubleTap(
+      onDoubleTap: _bars.toggle,
+      builder: (context, onTap) => TextField(
+        key: const Key('editor-text'),
+        controller: _text,
+        focusNode: _focus,
+        autofocus: true,
+        maxLines: null,
+        keyboardType: TextInputType.multiline,
+        textCapitalization: TextCapitalization.sentences,
+        style: style,
+        // Sans hauteur de ligne imposée : une ligne masquée (clôture d'un bloc
+        // de code) ne prend presque pas de place.
+        strutStyle: StrutStyle.disabled,
+        inputFormatters: const [ListContinuation()],
+        decoration: InputDecoration.collapsed(hintText: l10n.editorHint),
+        onTap: onTap,
+        onTapAlwaysCalled: true,
+        onChanged: (_) => _bars.onTextInput(),
+      ),
     );
 
     // Le détecteur de gestes est placé sous le texte, dans une pile : un tap
-    // ou un double tap sur le texte n'atteint que le champ (placer le curseur,
-    // sélectionner un mot) ; dans les marges et sous le texte, il atteint le
-    // détecteur, qui affiche ou alterne les barres (B-02, B-03, D-13).
-    return LayoutBuilder(
-      key: const Key('editor-area'),
-      builder: (context, constraints) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _onTapOutsideText,
-                  onDoubleTap: _bars.toggle,
-                ),
-              ),
-              Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: editorMaxTextWidth,
+    // sur le texte n'atteint que le champ (placer le curseur, sélectionner un
+    // mot) ; dans les marges et sous le texte, il atteint le détecteur : un tap
+    // ouvre le clavier, un double tap alterne les barres (B-02, B-03, D-13).
+    // Semantics : pour les lecteurs d'écran, où le double tap est un geste
+    // réservé (§7.2).
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: l10n.editorToggleBars,
+      onTap: _bars.toggle,
+      child: LayoutBuilder(
+        key: const Key('editor-area'),
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: _onTapOutsideText,
+                    onDoubleTap: _bars.toggle,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
+                ),
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: editorMaxTextWidth,
                     ),
-                    child: content,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 16,
+                      ),
+                      child: content,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -14,6 +14,7 @@ import '../shortcuts.dart';
 import '../widgets/fading_bar.dart';
 import '../widgets/folder_dialogs.dart';
 import '../widgets/share_note.dart';
+import '../widgets/text_double_tap.dart';
 import 'editor_bars_controller.dart';
 import 'editor_screen.dart' show editorMaxTextWidth, editorToggleBarsShortcut;
 
@@ -286,13 +287,6 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
     setState(() => _rows.insert(to, _rows.removeAt(from)));
   }
 
-  /// Tap hors des champs : affiche les barres. À la différence d'une note, le
-  /// clavier ne s'ouvre pas : une liste sert aussi à cocher sans écrire.
-  void _onTapOutsideText() {
-    _bars.onTap();
-    _keepShortcutsActive();
-  }
-
   void _onDoubleTapOutsideText() {
     _bars.toggle();
     _keepShortcutsActive();
@@ -304,8 +298,8 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
     if (!_shortcutsFocus.hasFocus) _shortcutsFocus.requestFocus();
   }
 
-  /// Place [child] devant une zone qui affiche ou alterne les barres (B-02,
-  /// B-03). Comme dans l'éditeur de note, un tap sur un champ, une case ou un
+  /// Place [child] devant une zone où un double tap alterne les barres (B-03).
+  /// Comme dans l'éditeur de note, un tap sur un champ, une case ou un
   /// bouton n'atteint que lui.
   Widget _withTapArea({required Widget child}) {
     return Stack(
@@ -314,7 +308,9 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
-            onTap: _onTapOutsideText,
+            // Le clavier ne s'ouvre pas, à la différence d'une note : une
+            // liste sert aussi à cocher sans écrire.
+            onTap: _keepShortcutsActive,
             onDoubleTap: _onDoubleTapOutsideText,
           ),
         ),
@@ -454,20 +450,24 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
           child: _withTapArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: TextField(
-                key: const Key('checklist-title'),
-                controller: _title,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                style: Theme.of(context).textTheme.titleLarge,
-                decoration: InputDecoration.collapsed(
-                  hintText: l10n.checklistTitleHint,
+              child: TextDoubleTap(
+                onDoubleTap: _bars.toggle,
+                builder: (context, onTap) => TextField(
+                  key: const Key('checklist-title'),
+                  controller: _title,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  style: Theme.of(context).textTheme.titleLarge,
+                  decoration: InputDecoration.collapsed(
+                    hintText: l10n.checklistTitleHint,
+                  ),
+                  onTap: onTap,
+                  onTapAlwaysCalled: true,
+                  onChanged: (_) => _bars.onTextInput(),
+                  onSubmitted: (_) {
+                    if (_rows.isNotEmpty) _rows.first.focus.requestFocus();
+                  },
                 ),
-                onTap: _bars.onTap,
-                onChanged: (_) => _bars.onTextInput(),
-                onSubmitted: (_) {
-                  if (_rows.isNotEmpty) _rows.first.focus.requestFocus();
-                },
               ),
             ),
           ),
@@ -482,7 +482,7 @@ class _ChecklistEditorScreenState extends State<ChecklistEditorScreen> {
               child: _TaskTile(
                 row: _rows[i],
                 index: i,
-                onTap: _bars.onTap,
+                onDoubleTap: _bars.toggle,
                 onChecked: (value) =>
                     setState(() => _rows[i].task.checked = value),
                 onChanged: (value) {
@@ -533,7 +533,7 @@ class _TaskTile extends StatelessWidget {
   const _TaskTile({
     required this.row,
     required this.index,
-    required this.onTap,
+    required this.onDoubleTap,
     required this.onChecked,
     required this.onChanged,
     required this.onSubmitted,
@@ -543,8 +543,8 @@ class _TaskTile extends StatelessWidget {
   final _TaskRow row;
   final int index;
 
-  /// Tap sur le texte de la tâche.
-  final VoidCallback onTap;
+  /// Double tap sur le texte de la tâche.
+  final VoidCallback onDoubleTap;
   final ValueChanged<bool> onChecked;
   final ValueChanged<String> onChanged;
   final VoidCallback onSubmitted;
@@ -579,31 +579,35 @@ class _TaskTile extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               // Une tâche cochée est barrée, grisée et non modifiable (S04).
-              child: TextField(
-                key: Key('checklist-task-$index'),
-                controller: row.text,
-                focusNode: row.focus,
-                readOnly: checked,
-                maxLines: null,
-                // Clavier texte et non multiligne : la touche de validation
-                // crée une tâche au lieu d'un saut de ligne (CA-S04-4).
-                keyboardType: TextInputType.text,
-                textInputAction: TextInputAction.done,
-                textCapitalization: TextCapitalization.sentences,
-                style: checked
-                    ? style?.copyWith(
-                        color: Colors.grey,
-                        decoration: TextDecoration.lineThrough,
-                      )
-                    : style,
-                decoration: InputDecoration.collapsed(
-                  hintText: l10n.checklistTaskHint,
+              child: TextDoubleTap(
+                onDoubleTap: onDoubleTap,
+                builder: (context, onTap) => TextField(
+                  key: Key('checklist-task-$index'),
+                  controller: row.text,
+                  focusNode: row.focus,
+                  readOnly: checked,
+                  maxLines: null,
+                  // Clavier texte et non multiligne : la touche de validation
+                  // crée une tâche au lieu d'un saut de ligne (CA-S04-4).
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.sentences,
+                  style: checked
+                      ? style?.copyWith(
+                          color: Colors.grey,
+                          decoration: TextDecoration.lineThrough,
+                        )
+                      : style,
+                  decoration: InputDecoration.collapsed(
+                    hintText: l10n.checklistTaskHint,
+                  ),
+                  onTap: onTap,
+                  onTapAlwaysCalled: true,
+                  onChanged: onChanged,
+                  onSubmitted: (_) => onSubmitted(),
+                  // Garde le clavier ouvert : le focus passe à la tâche créée.
+                  onEditingComplete: () {},
                 ),
-                onTap: onTap,
-                onChanged: onChanged,
-                onSubmitted: (_) => onSubmitted(),
-                // Garde le clavier ouvert : le focus passe à la tâche créée.
-                onEditingComplete: () {},
               ),
             ),
           ),

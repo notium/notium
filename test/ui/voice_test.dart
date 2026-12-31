@@ -147,7 +147,7 @@ void main() {
       EditorScreen(initialText: text, voice: services()),
     );
     notes.voiceRoot = root;
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     if (cursor != null) {
       tester.widget<TextField>(_text).controller!.selection =
           TextSelection.collapsed(offset: cursor);
@@ -207,7 +207,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, EditorScreen(voice: services()));
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     final bar = tester.getRect(find.byKey(const Key('editor-bottom-bar')));
     Rect rect(String key) => tester.getRect(find.byKey(Key(key)));
     final order = [
@@ -254,7 +254,7 @@ void main() {
   ) async {
     recorder.available = false;
     await pumpScreen(tester, EditorScreen(voice: services()));
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     expect(find.byKey(const Key('editor-add-voice')), findsNothing);
     expect(find.byTooltip(fr.editorAddImage), findsOneWidget);
   });
@@ -292,7 +292,7 @@ void main() {
     );
     notes.voiceRoot = root;
     // Le curseur part en fin de note, hors de la ligne de l'enregistrement.
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
   }
 
   String key(String what) =>

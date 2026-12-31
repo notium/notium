@@ -52,7 +52,7 @@ Future<void> _typeName(WidgetTester tester, String name) async {
 /// Affiche les barres masquées par la saisie (B-04), puis valide.
 Future<void> _saveEditor(WidgetTester tester) async {
   await tester.pumpAndSettle();
-  await tapBelowEditorText(tester);
+  await showEditorBars(tester);
   await tester.tap(find.byKey(const Key('editor-save')));
   await tester.pumpAndSettle();
 }
@@ -306,8 +306,7 @@ void main() {
       notes.folderActions.clear();
       await tester.pumpAndSettle();
       // Les barres sont masquées à l'ouverture (B-01).
-      await tester.tap(find.byType(TextField));
-      await tester.pumpAndSettle();
+      await showEditorBars(tester);
       return notes;
     }
 

@@ -31,7 +31,7 @@ void main() {
     expect(find.byType(EditorScreen), findsOneWidget);
 
     // Les barres sont masquées : on les affiche d'abord.
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     await tester.tap(find.byKey(const Key('editor-save')));
     await tester.pumpAndSettle();
     expect(find.byType(NotesListScreen), findsOneWidget);

@@ -166,7 +166,7 @@ void main() {
   testWidgets('CA-S03-H-6 : plus de mode lecture ; image et vocal restent '
       'dans la barre', (tester) async {
     await pumpScreen(tester, const EditorScreen(initialText: _source));
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     expect(find.byKey(const Key('editor-toggle-mode')), findsNothing);
     expect(find.byTooltip('Lecture'), findsNothing);
     expect(find.byKey(const Key('editor-add-image')), findsOneWidget);

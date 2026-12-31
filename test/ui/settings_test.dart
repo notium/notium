@@ -146,7 +146,7 @@ void main() {
       await editor.settings.setDefaultFolder('Boîte');
       await tester.enterText(find.byType(TextField), 'Nouvelle');
       await tester.pumpAndSettle();
-      await tapBelowEditorText(tester);
+      await showEditorBars(tester);
       await tester.tap(find.byKey(const Key('editor-save')));
       await tester.pumpAndSettle();
       expect(editor.notes.single.path, 'Boîte/note-1.md');

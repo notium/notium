@@ -76,7 +76,7 @@ void main() {
         sharing: () => sharing,
       ),
     );
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     await _tapShare(tester, 'editor-menu', 'editor-share');
     await _settleShare(tester, () => sharing.shared.isNotEmpty);
 
@@ -100,7 +100,7 @@ void main() {
         sharing: () => sharing,
       ),
     );
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     await _tapShare(tester, 'editor-menu', 'editor-share');
     await _settleShare(tester, () => sharing.shared.isNotEmpty);
     await tester.pumpAndSettle();
@@ -124,7 +124,7 @@ void main() {
         sharing: () => sharing,
       ),
     );
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     await _tapShare(tester, 'editor-menu', 'editor-share');
     await _settleShare(tester, () => sharing.shared.isNotEmpty);
     await tester.pumpAndSettle();
@@ -144,7 +144,7 @@ void main() {
         sharing: () => sharing,
       ),
     );
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     await _tapShare(tester, 'editor-menu', 'editor-share');
     await _settleShare(tester, () => sharing.shared.isNotEmpty);
     await tester.pumpAndSettle();
@@ -164,9 +164,11 @@ void main() {
         sharing: () => sharing,
       ),
     );
-    // Un tap sur le titre affiche les barres, masquées à l'ouverture.
-    await tester.tap(find.byKey(const Key('checklist-title')));
-    await tester.pumpAndSettle();
+    // Un double tap affiche les barres, masquées à l'ouverture.
+    await doubleTapAt(
+      tester,
+      tester.getCenter(find.byKey(const Key('checklist-title'))),
+    );
     await _tapShare(tester, 'checklist-menu', 'checklist-share');
     await _settleShare(tester, () => sharing.shared.isNotEmpty);
     expect(sharing.shared.single.text, startsWith('%PDF-'));

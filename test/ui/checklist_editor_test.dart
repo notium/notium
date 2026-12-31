@@ -55,23 +55,9 @@ Offset _belowTasks(WidgetTester tester) {
   return Offset(area.center.dx, area.bottom - 20);
 }
 
-/// Tap simple, délai de double tap compris.
-Future<void> _tapAt(WidgetTester tester, Offset position) async {
-  await tester.tapAt(position);
-  await tester.pump(kDoubleTapTimeout);
-  await tester.pumpAndSettle();
-}
-
-Future<void> _doubleTapAt(WidgetTester tester, Offset position) async {
-  await tester.tapAt(position);
-  await tester.pump(kDoubleTapMinTime);
-  await tester.tapAt(position);
-  await tester.pumpAndSettle();
-}
-
 /// Affiche les barres, puis touche le bouton [key].
 Future<void> _tapBarButton(WidgetTester tester, String key) async {
-  await _tapAt(tester, _belowTasks(tester));
+  await doubleTapAt(tester, _belowTasks(tester));
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }
@@ -171,7 +157,7 @@ void main() {
     await tester.tap(find.byKey(const Key('checklist-check-0')));
     await tester.pumpAndSettle();
     expect(_field(tester, 0).readOnly, isTrue);
-    await _tapAt(tester, _belowTasks(tester));
+    await doubleTapAt(tester, _belowTasks(tester));
     expect(await canUndoChanges(tester, 'checklist-menu'), isTrue);
   });
 
@@ -196,7 +182,7 @@ void main() {
     tester,
   ) async {
     final notes = await pumpScreen(tester, _open, notes: [('l.md', _list)]);
-    await _tapAt(tester, _belowTasks(tester));
+    await doubleTapAt(tester, _belowTasks(tester));
     expect(await canUndoChanges(tester, 'checklist-menu'), isFalse);
     await tester.tap(find.byKey(const Key('checklist-save')));
     await tester.pumpAndSettle();
@@ -329,9 +315,9 @@ void main() {
       tester,
     ) async {
       await pumpScreen(tester, _open);
-      await _doubleTapAt(tester, _belowTasks(tester));
+      await doubleTapAt(tester, _belowTasks(tester));
       expect(_barsVisible(tester), isTrue);
-      await _doubleTapAt(tester, _belowTasks(tester));
+      await doubleTapAt(tester, _belowTasks(tester));
       expect(_barsVisible(tester), isFalse);
     });
 
@@ -354,36 +340,45 @@ void main() {
         ),
       };
       for (final MapEntry(key: name, value: position) in positions.entries) {
-        await _doubleTapAt(tester, position);
+        await doubleTapAt(tester, position);
         expect(_barsVisible(tester), isTrue, reason: name);
-        await _doubleTapAt(tester, position);
+        await doubleTapAt(tester, position);
         expect(_barsVisible(tester), isFalse, reason: name);
       }
     });
 
-    testWidgets('CA-S03-2 : un tap hors des champs affiche les barres, sans '
-        'ouvrir le clavier', (tester) async {
+    testWidgets('bug du 31/12/2026 (CA-S03-2) : un tap simple n\'affiche pas '
+        'les barres, et n\'ouvre pas le clavier hors des champs', (
+      tester,
+    ) async {
       await pumpScreen(tester, _open);
-      await _tapAt(tester, _belowTasks(tester));
-      expect(_barsVisible(tester), isTrue);
+      await singleTapAt(tester, _belowTasks(tester));
+      expect(_barsVisible(tester), isFalse);
       expect(tester.testTextInput.isVisible, isFalse);
-      await _tapAt(tester, _belowTasks(tester));
-      expect(_barsVisible(tester), isTrue, reason: 'un tap n\'alterne pas');
-    });
-
-    testWidgets('CA-S03-2 : un tap sur le titre, une tâche ou une tâche '
-        'cochée affiche les barres', (tester) async {
       for (final field in [
         find.byKey(const Key('checklist-title')),
         _task(0),
         _task(1),
       ]) {
-        await tester.pumpWidget(const SizedBox()); // Repart d'un écran neuf.
-        await pumpScreen(tester, _open);
+        await singleTapAt(tester, tester.getCenter(field));
         expect(_barsVisible(tester), isFalse);
-        await tester.tap(field);
-        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('bug du 31/12/2026 : un double tap sur le titre, une tâche ou '
+        'une tâche cochée alterne les barres', (tester) async {
+      await pumpScreen(tester, _open);
+      for (final field in [
+        find.byKey(const Key('checklist-title')),
+        _task(0),
+        _task(1),
+      ]) {
+        await doubleTapAt(tester, tester.getCenter(field));
         expect(_barsVisible(tester), isTrue);
+        await tester.pump(const Duration(seconds: 1));
+        await doubleTapAt(tester, tester.getCenter(field));
+        expect(_barsVisible(tester), isFalse);
+        await tester.pump(const Duration(seconds: 1));
       }
     });
 
@@ -394,13 +389,13 @@ void main() {
         find.byKey(const Key('checklist-title')),
         _task(0),
       ]) {
-        await _tapAt(tester, _belowTasks(tester));
+        await doubleTapAt(tester, _belowTasks(tester));
         expect(_barsVisible(tester), isTrue);
         await tester.enterText(field, 'Riz');
         await tester.pumpAndSettle();
         expect(_barsVisible(tester), isFalse);
       }
-      await _tapAt(tester, _belowTasks(tester));
+      await doubleTapAt(tester, _belowTasks(tester));
       await tester.showKeyboard(_task(0));
       await _submit(tester);
       expect(_taskCount(tester), 4);
@@ -412,7 +407,7 @@ void main() {
     ) async {
       final notes = await pumpScreen(tester, _open, notes: [('l.md', _list)]);
       for (final key in ['checklist-save', 'checklist-delete']) {
-        await _tapAt(tester, tester.getCenter(find.byKey(Key(key))));
+        await singleTapAt(tester, tester.getCenter(find.byKey(Key(key))));
         expect(find.byType(ChecklistEditorScreen), findsOneWidget);
         expect(find.byType(AlertDialog), findsNothing);
       }
@@ -420,17 +415,21 @@ void main() {
       expect(_barsVisible(tester), isFalse);
     });
 
-    testWidgets('CA-S03-8 : double tap sur un mot : il est sélectionné, les '
-        'barres restent', (tester) async {
-      await pumpScreen(tester, _open);
-      await _tapAt(tester, _belowTasks(tester));
-      await _doubleTapAt(
-        tester,
-        tester.getTopLeft(_task(0)) + const Offset(10, 10),
-      );
-      expect(_barsVisible(tester), isTrue);
-      expect(_field(tester, 0).controller!.selection.isCollapsed, isFalse);
-    });
+    testWidgets(
+      'CA-S03-8 : sur PC, double clic sur un mot : il est sélectionné, les '
+      'barres ne changent pas',
+      (tester) async {
+        await pumpScreen(tester, _open);
+        await doubleTapAt(
+          tester,
+          tester.getTopLeft(_task(0)) + const Offset(10, 10),
+          kind: PointerDeviceKind.mouse,
+        );
+        expect(_barsVisible(tester), isFalse);
+        expect(_field(tester, 0).controller!.selection.isCollapsed, isFalse);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
 
     testWidgets('cocher une tâche ne change pas les barres et répond sans '
         'attendre un double tap', (tester) async {

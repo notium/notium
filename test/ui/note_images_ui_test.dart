@@ -58,7 +58,7 @@ String _fieldText(WidgetTester tester) =>
     tester.widget<TextField>(_text).controller!.text;
 
 Future<void> _tapAddImage(WidgetTester tester) async {
-  await tapBelowEditorText(tester);
+  await showEditorBars(tester);
   await tester.tap(find.byTooltip(fr.editorAddImage));
   await tester.pumpAndSettle();
 }
@@ -125,7 +125,7 @@ void main() {
         tester,
         EditorScreen(initialText: text, imagePicking: picking),
       );
-      await tapBelowEditorText(tester); // Affiche les barres.
+      await showEditorBars(tester); // Affiche les barres.
       final controller = tester.widget<TextField>(_text).controller!;
       controller.selection = selection;
       await tester.pump();
@@ -192,7 +192,7 @@ void main() {
       notes: [('n.md', 'Texte')],
     );
     await _tapAddImage(tester);
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     await tester.tap(find.byKey(const Key('editor-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text(fr.editorUndoChanges));
@@ -321,7 +321,7 @@ void main() {
     testWidgets('modifications annulées : gardé', (tester) async {
       final notes = await open(tester);
       await tester.enterText(_text, 'Texte');
-      await tapBelowEditorText(tester);
+      await showEditorBars(tester);
       await tester.tap(find.byKey(const Key('editor-menu')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(fr.editorUndoChanges));
@@ -399,7 +399,7 @@ void main() {
         EditorScreen(path: 'dossier/n.md', initialText: text),
       );
       notes.imageRoot = root;
-      await tapBelowEditorText(tester);
+      await showEditorBars(tester);
     }
 
     testWidgets('CA-8.3-2 : l\'image avec le mot-clé est affichée', (
