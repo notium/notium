@@ -142,6 +142,22 @@ void main() {
     );
   });
 
+  test('bug du 31/12/2026 : images référencées dont le nom a des espaces ou '
+      'des parenthèses', () {
+    expect(
+      NoteImages.referencedIn(
+        '![Image]({{notium_img}}/2026/12/31/Screenshot From 13-33-41.png)\n'
+        '![Image]({{notium_img}}/2026/12/31/photo (1).png) (texte)\n'
+        '![x](<{{notium_img}}/2026/12/31/c d.png> "titre")\n',
+      ),
+      {
+        '.notium_img/2026/12/31/Screenshot From 13-33-41.png',
+        '.notium_img/2026/12/31/photo (1).png',
+        '.notium_img/2026/12/31/c d.png',
+      },
+    );
+  });
+
   group('NotesController', () {
     late FakeGit git;
     late NotesController notes;

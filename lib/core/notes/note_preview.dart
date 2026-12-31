@@ -1,6 +1,7 @@
 import 'checklist.dart';
 import 'front_matter.dart';
 import 'live_markdown.dart' show ListNumbering;
+import 'note_images.dart';
 import 'note_voices.dart';
 
 final _marks = RegExp(r'^\s{0,3}(?:#{1,6}\s+|>\s?)|[*_`~]+', multiLine: true);
@@ -8,7 +9,7 @@ final _tasks = RegExp(r'^([ \t]*)-? ?\[([ xX])\] ?', multiLine: true);
 
 /// Une image Markdown `![texte](source "titre")`, source éventuellement entre
 /// chevrons.
-final _image = RegExp(r'!\[[^\]]*\]\(\s*(?:<([^>]*)>|([^)\s]*))[^)]*\)');
+final _image = RegExp(r'!\[[^\]]*\]\(\s*' + NoteImages.target + r'[^)]*\)');
 
 /// Source de la première image de la note, ou null (aperçu de S05).
 String? firstImageSource(String text) {

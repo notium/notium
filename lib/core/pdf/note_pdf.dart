@@ -9,6 +9,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/src/priv.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../notes/note_images.dart';
 import '../notes/note_voices.dart';
 
 /// Polices embarquées dans le PDF : celles de l'application (§5.4).
@@ -151,6 +152,28 @@ Future<Uint8List> buildNotePdf({
   return doc.save();
 }
 
+/// Image de Notium, dont le chemin peut contenir des espaces et des
+/// parenthèses (voir [NoteImages.target]). Les autres images sont lues par le
+/// paquet markdown.
+class _NoteImageSyntax extends md.InlineSyntax {
+  _NoteImageSyntax()
+    : super(
+        r'!\[([^\]]*)\]\(\s*'
+        '(?=<?${RegExp.escape(NoteImages.keyword)})${NoteImages.target}'
+        r'''(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)''',
+      );
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(
+      md.Element.empty('img')
+        ..attributes['src'] = match[2] ?? match[3]!
+        ..attributes['alt'] = match[1]!,
+    );
+    return true;
+  }
+}
+
 /// Traduit le Markdown en widgets du paquet pdf, bloc par bloc. Les blocs
 /// sont mis à plat (une liste, une citation donnent un widget par
 /// paragraphe), pour que la mise en pages puisse couper entre deux.
@@ -189,6 +212,7 @@ class _Builder {
     final nodes = md.Document(
       extensionSet: md.ExtensionSet.gitHubFlavored,
       encodeHtml: false,
+      inlineSyntaxes: [_NoteImageSyntax()],
     ).parse(text);
     final out = <pw.Widget>[];
     for (final node in nodes) {

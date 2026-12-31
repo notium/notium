@@ -4,6 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notium/core/notes/note_preview.dart';
 
 void main() {
+  test('bug du 31/12/2026 : image dont le nom a des espaces ou des '
+      'parenthèses', () {
+    for (final name in const ['Screenshot From 13-33-41.png', 'p (1).png']) {
+      final source = '{{notium_img}}/2026/12/31/$name';
+      final text = 'Avant\n![Image]($source)\nAprès';
+      expect(firstImageSource(text), source);
+      expect(notePreview(text), isNot(contains('png')));
+    }
+  });
+
   test('la première image est trouvée, au format de notium-v1 ou non', () {
     expect(
       firstImageSource('Texte\n![Image]({{notium_img}}/2026/12/a.jpg)\n'),

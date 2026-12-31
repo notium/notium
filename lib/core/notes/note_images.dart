@@ -87,12 +87,32 @@ abstract final class NoteImages {
     return File(absolute);
   }
 
+  /// Expression régulière de la cible d'une image, après `![texte](` : entre
+  /// chevrons (premier groupe) ou non (second groupe).
+  ///
+  /// Le nom d'origine du fichier étant gardé, un chemin qui commence par le
+  /// mot-clé peut contenir des espaces et des paires de parenthèses, ce que
+  /// Markdown n'accepte pas hors chevrons (bug du 31/12/2026 : une capture
+  /// d'écran `Screenshot From ….png` ne s'affichait pas).
+  static final target =
+      r'(?:<([^>\n]*)>|('
+      '${RegExp.escape(keyword)}'
+      r'(?:[^()\n]|\([^()\n]*\))*?'
+      // Jusqu'à la parenthèse fermante, titre éventuel exclu.
+      r'''(?=(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\))'''
+      r'|[^)\s>]*))';
+
+  static final _link = RegExp(r'!\[[^\]]*\]\(\s*' + target);
+
+  /// Sources des images du Markdown [text], dans l'ordre.
+  static Iterable<String> sources(String text) =>
+      _link.allMatches(text).map((m) => m[1] ?? m[2]!);
+
   /// Chemins (relatifs au dépôt) des images rangées sous `.notium_img` que
   /// [text] référence avec le mot-clé. Sert à la purge de la corbeille (§8.1).
   static Set<String> referencedIn(String text) => {
-    for (final m in RegExp(
-      r'!\[[^\]]*\]\(\s*<?([^)\s>]*' + RegExp.escape(keyword) + r'[^)\s>]*)',
-    ).allMatches(text))
-      p.posix.normalize(m[1]!.replaceAll(keyword, folder)),
+    for (final source in sources(text))
+      if (source.contains(keyword))
+        p.posix.normalize(source.replaceAll(keyword, folder)),
   };
 }
