@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -115,13 +116,38 @@ class _EditorScreenState extends State<EditorScreen> {
     _text.addListener(_onTextChanged);
     _lifecycle = AppLifecycleListener(onHide: () => unawaited(_save()));
     WindowFocus.instance.addListener(_onWindowFocused);
+    _repeatKeyboardRequest();
     unawaited(_checkVoice());
   }
 
-  /// Démarrage à froid : Android a ignoré le clavier demandé avant que la
-  /// fenêtre soit active (bug du 31/12/2026).
+  /// Démarrage à froid, ou retour dans l'application : une note vide attend
+  /// une saisie, le clavier s'affiche (bug du 31/12/2026). Dans une note
+  /// écrite, un clavier refermé pour lire reste refermé.
   void _onWindowFocused() {
-    if (_focus.hasFocus) _showKeyboard();
+    if (!_focus.hasFocus || _text.text.isNotEmpty) return;
+    _showKeyboard();
+    _repeatKeyboardRequest();
+  }
+
+  static const _keyboardRetryDelay = Duration(milliseconds: 250);
+  static const _keyboardRetries = 8;
+  Timer? _keyboardRetry;
+
+  /// Android peut ignorer la demande du clavier sans le dire, tant que la
+  /// fenêtre ou le clavier n'est pas prêt : elle est répétée pendant deux
+  /// secondes au plus, et s'arrête dès que le clavier est visible.
+  void _repeatKeyboardRequest() {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    _keyboardRetry?.cancel();
+    _keyboardRetry = Timer.periodic(_keyboardRetryDelay, (timer) {
+      if (timer.tick > _keyboardRetries ||
+          !_focus.hasFocus ||
+          View.of(context).viewInsets.bottom > 0) {
+        timer.cancel();
+      } else {
+        _showKeyboard();
+      }
+    });
   }
 
   /// Ouvre le clavier, même si le champ a déjà le focus : demander le focus
@@ -147,6 +173,7 @@ class _EditorScreenState extends State<EditorScreen> {
   @override
   void dispose() {
     WindowFocus.instance.removeListener(_onWindowFocused);
+    _keyboardRetry?.cancel();
     _lifecycle.dispose();
     _text.dispose();
     _focus.dispose();

@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Prévient quand la fenêtre d'Android devient active pour la première fois
-/// (bug du 31/12/2026).
+/// Prévient quand la fenêtre d'Android devient active, à l'ouverture et à
+/// chaque retour dans l'application (bug du 31/12/2026).
 ///
 /// Après un démarrage à froid, l'éditeur demande le clavier dès sa première
 /// image, avant que la fenêtre soit active, et Android ignore cette demande.

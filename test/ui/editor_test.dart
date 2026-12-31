@@ -87,6 +87,50 @@ void main() {
       expect(_barsVisible(tester), isFalse);
     });
 
+    testWidgets('bug 1, second essai : une demande ignorée par Android est '
+        'répétée jusqu\'à ce que le clavier soit visible', (tester) async {
+      addTearDown(tester.view.reset);
+      await pumpScreen(tester, const EditorScreen());
+      for (var i = 0; i < 2; i++) {
+        tester.testTextInput.hide(); // Demande ignorée par Android.
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.testTextInput.isVisible, isTrue);
+      }
+      // Le clavier est affiché, puis refermé par la personne : il le reste.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pump(const Duration(milliseconds: 300));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      tester.testTextInput.hide();
+      await tester.pump(const Duration(seconds: 5));
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('bug 1, second essai : les demandes répétées s\'arrêtent, même '
+        'si le clavier ne vient pas', (tester) async {
+      await pumpScreen(tester, const EditorScreen());
+      await tester.pump(const Duration(seconds: 5));
+      tester.testTextInput.hide();
+      await tester.pump(const Duration(seconds: 5));
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets(
+      'bug 1, second essai : revenir dans l\'application sur une note '
+      'vide rouvre le clavier, pas sur une note écrite',
+      (tester) async {
+        for (final (text, visible) in [('', true), ('bonjour', false)]) {
+          await tester.pumpWidget(const SizedBox()); // Repart d'un écran neuf.
+          await pumpScreen(tester, EditorScreen(initialText: text));
+          await tester.pump(const Duration(seconds: 5));
+          for (var i = 0; i < 2; i++) {
+            tester.testTextInput.hide();
+            await windowFocused(tester);
+            expect(tester.testTextInput.isVisible, visible);
+          }
+        }
+      },
+    );
+
     testWidgets('bug 1 : la fenêtre active n\'ouvre pas le clavier si la note '
         'n\'attend pas de saisie', (tester) async {
       await pumpScreen(tester, const EditorScreen());
