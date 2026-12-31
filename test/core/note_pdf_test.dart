@@ -105,6 +105,18 @@ void main() {
     },
   );
 
+  test('bug du 31/12/2026 : image dont le nom a des espaces ou des '
+      'parenthèses dans le PDF', () async {
+    for (final name in const ['Screenshot From 13-33-41.png', 'p (1).png']) {
+      final source = '{{notium_img}}/2026/12/31/$name';
+      final pdf = await _pdf(
+        'Avant\n![Image]($source)\nAprès',
+        images: {notePdfImageKey(source): _png},
+      );
+      expect(pdf, contains('/Subtype/Image/Width 4/Height 3'), reason: name);
+    }
+  });
+
   test('image absente ou illisible : une mention, pas d\'échec', () async {
     final pdf = await _pdf(
       '![x](absente.png) ![y](cassee.png)',

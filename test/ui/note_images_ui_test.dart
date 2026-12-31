@@ -413,6 +413,16 @@ void main() {
       expect(find.text(fr.imageNotFound), findsNothing);
     });
 
+    testWidgets('bug du 31/12/2026 : une capture d\'écran PNG, au nom avec des '
+        'espaces, est affichée', (tester) async {
+      const name = '2026/12/31/Screenshot From 2026-12-31 13-33-41.png';
+      final file = File('${root.path}/.notium_img/$name')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([0]);
+      await openNote(tester, 'Avant\n![Image]({{notium_img}}/$name)\n');
+      expect(find.byKey(ValueKey('note-image-${file.path}')), findsOneWidget);
+    });
+
     testWidgets('image absente : un repère à la place', (tester) async {
       await openNote(tester, '![Image]({{notium_img}}/2026/12/absente.png)\n');
       expect(find.text(fr.imageNotFound), findsOneWidget);

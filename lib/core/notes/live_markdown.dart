@@ -1,3 +1,4 @@
+import 'note_images.dart';
 import 'note_voices.dart';
 
 /// Analyse du Markdown d'une note pour le rendu en direct de l'éditeur
@@ -200,7 +201,7 @@ abstract final class LiveMarkdown {
   static final _escape = RegExp(r'\\([!-/:-@\[-`{-~])');
   static final _code = RegExp(r'(`+)(?!`)(.+?)(?<!`)\1(?!`)');
   static final _image = RegExp(
-    r'!\[([^\]]*)\]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)',
+    r'!\[([^\]]*)\]\(\s*' + NoteImages.target + r'(?:\s+"[^"]*")?\s*\)',
   );
   static final _link = RegExp(r'\[([^\]]+)\]\(([^)]*)\)');
   static final _autolink = RegExp(r'<((?:https?|mailto):[^>\s]+)>');
@@ -281,7 +282,7 @@ abstract final class LiveMarkdown {
     } else if (identical(pattern, NoteVoices.link)) {
       out.add(source.length, style, embed: LiveVoice(m[1]!));
     } else if (identical(pattern, _image)) {
-      out.add(source.length, style, embed: LiveImage(m[2]!, m[1]!));
+      out.add(source.length, style, embed: LiveImage(m[2] ?? m[3]!, m[1]!));
     } else if (identical(pattern, _link)) {
       final label = m[1]!;
       final link = style.copyWith(link: true);

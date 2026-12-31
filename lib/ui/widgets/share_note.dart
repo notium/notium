@@ -5,18 +5,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/note_sharing.dart';
 import '../../app/notes_controller.dart';
+import '../../core/notes/note_images.dart';
 import '../../core/notes/note_preview.dart';
 import '../../core/notes/note_voices.dart';
 import '../../core/pdf/note_pdf.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Sources des images d'une note Markdown, dans l'ordre.
-List<String> markdownImageSources(String text) => [
-  for (final m in RegExp(
-    r'!\[[^\]]*\]\(\s*(?:<([^>]*)>|([^)\s]*))',
-  ).allMatches(text))
-    m[1] ?? m[2]!,
-];
+List<String> markdownImageSources(String text) =>
+    NoteImages.sources(text).toList();
 
 /// Durée du message « PDF enregistré dans … » sur PC.
 const shareMessageDuration = Duration(seconds: 5);

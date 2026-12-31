@@ -175,6 +175,16 @@ void main() {
     expect(sharing.shared.single.fileName, 'Valise.pdf');
   });
 
+  test('bug du 31/12/2026 : source d\'une image dont le nom a des espaces ou '
+      'des parenthèses', () {
+    expect(
+      markdownImageSources(
+        '![Image]({{notium_img}}/a b.png)\n![Image]({{notium_img}}/c (1).png)',
+      ),
+      ['{{notium_img}}/a b.png', '{{notium_img}}/c (1).png'],
+    );
+  });
+
   test('sources des images d\'une note', () {
     expect(
       markdownImageSources(

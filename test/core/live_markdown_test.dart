@@ -140,6 +140,30 @@ void main() {
     expect(_runs('---').single.$4, const LiveRule());
   });
 
+  test('bug du 31/12/2026 : une image dont le nom a des espaces ou des '
+      'parenthèses est un objet inséré', () {
+    for (final name in const [
+      'Screenshot From 2026-12-31 13-33-41.png',
+      'photo (1).png',
+      'photo(1).png',
+      'a(1.png',
+    ]) {
+      final source = '{{notium_img}}/2026/12/31/$name';
+      for (final line in [
+        '![Image]($source)',
+        '![Image](<$source>)',
+        '![Image]($source "titre")',
+      ]) {
+        expect(_runs(line).single.$4, LiveImage(source, 'Image'), reason: line);
+      }
+    }
+    // Le texte qui suit l'image n'en fait pas partie.
+    expect(
+      _runs('![Image]({{notium_img}}/a b.png) (voir ici)').first.$4,
+      const LiveImage('{{notium_img}}/a b.png', 'Image'),
+    );
+  });
+
   group('bug signalé le 19/12/2026 : numéros des listes écrits en dur', () {
     /// Numéros affichés des éléments numérotés de [text].
     List<String> numbers(String text) => [

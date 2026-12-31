@@ -62,8 +62,8 @@ class NoteStore {
   Future<String> read(String path) => File(_absolute(path)).readAsString();
 
   /// Copie l'image [source] dans `.notium_img/AAAA/MM/JJ/` sous son nom
-  /// d'origine, ou avec un suffixe `_1`, `_2`… si le nom est pris (§8.3,
-  /// D-15). Rend son chemin relatif.
+  /// d'origine, sans espaces ni caractères spéciaux (D-69), avec un suffixe
+  /// `_1`, `_2`… si le nom est pris (§8.3, D-15). Rend son chemin relatif.
   ///
   /// Une image JPEG, PNG ou BMP de plus de 2048 pixels de côté ou de plus
   /// de 1 Mo est compressée au passage, dans son format, métadonnées gardées
@@ -73,7 +73,10 @@ class NoteStore {
     final folder = NoteImages.dayFolder(now ?? DateTime.now());
     final directory = Directory(_absolute(folder));
     await directory.create(recursive: true);
-    final name = NoteImages.freeName(directory, p.basename(source.path));
+    final name = NoteImages.freeName(
+      directory,
+      NoteImages.safeName(p.basename(source.path)),
+    );
     final path = p.posix.join(folder, name);
     final bytes = await source.readAsBytes();
     // Hors du fil de l'interface : une grande photo prend une ou deux
