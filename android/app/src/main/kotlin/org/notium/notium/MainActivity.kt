@@ -15,20 +15,14 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private var windowChannel: MethodChannel? = null
 
-    /** La fenêtre a-t-elle déjà été active depuis l'ouverture ? */
-    private var windowWasFocused = false
-
     /**
      * Android ignore le clavier demandé avant que la fenêtre soit active, ce
      * que fait l'éditeur après un démarrage à froid (bug du 31/12/2026).
      * WindowFocus (lib/app/window_focus.dart) lui permet de le redemander.
-     * Une seule fois : ensuite, un clavier refermé reste refermé.
      */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus || windowWasFocused) return
-        windowWasFocused = true
-        windowChannel?.invokeMethod("focused", null)
+        if (hasFocus) windowChannel?.invokeMethod("focused", null)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
