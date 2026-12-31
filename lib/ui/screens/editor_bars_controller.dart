@@ -13,10 +13,8 @@ class EditorBarsController extends ChangeNotifier {
   /// Barres haute et basse visibles. Masquées à l'ouverture (B-01).
   bool get barsVisible => _barsVisible;
 
-  /// Tap simple sur la zone de saisie : affiche les barres (B-02).
-  void onTap() => _setVisible(true);
-
-  /// Double tap hors du texte, ou raccourci clavier : alterne (B-03).
+  /// Double tap ou raccourci clavier : alterne (B-03). Un tap simple ne change
+  /// pas les barres (B-02, bug du 31/12/2026).
   void toggle() => _setVisible(!_barsVisible);
 
   /// Saisie de texte : masque les barres (B-04).

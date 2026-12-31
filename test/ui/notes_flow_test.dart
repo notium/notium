@@ -17,7 +17,7 @@ void main() {
     await pumpScreen(tester, const EditorScreen());
     await tester.enterText(_text, '# Courses\npain');
     await tester.pumpAndSettle();
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     await tester.tap(find.byKey(const Key('editor-save')));
     await tester.pumpAndSettle();
     expect(find.byType(NotesListScreen), findsOneWidget);
@@ -95,7 +95,7 @@ void main() {
     );
     await tester.tap(find.text('à jeter'));
     await tester.pumpAndSettle();
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     await tester.tap(find.byTooltip(fr.editorDelete));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, fr.editorDelete));

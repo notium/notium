@@ -23,7 +23,7 @@ Future<void> _openDrawer(WidgetTester tester) async {
 Future<void> _deleteFromList(WidgetTester tester, String text) async {
   await tester.tap(find.text(text));
   await tester.pumpAndSettle();
-  await tapBelowEditorText(tester);
+  await showEditorBars(tester);
   await tester.tap(find.byTooltip(fr.editorDelete));
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(FilledButton, fr.editorDelete));

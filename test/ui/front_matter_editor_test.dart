@@ -27,7 +27,7 @@ void main() {
       notes: [('v1.md', _note)],
     );
     expect(_fieldText(tester), _body);
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     expect(
       await canUndoChanges(tester, 'editor-menu'),
       isFalse,
@@ -37,7 +37,7 @@ void main() {
 
   testWidgets('le rendu en direct n\'affiche pas l\'en-tête', (tester) async {
     await pumpScreen(tester, const EditorScreen(initialText: _note));
-    await tapBelowEditorText(tester);
+    await showEditorBars(tester);
     final shown = editorShownText(tester);
     expect(shown, contains('Du pain et du lait.'));
     expect(shown, isNot(contains('created')));

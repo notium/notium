@@ -70,7 +70,7 @@ void main() {
     /// Ouvre la note ; le curseur part en fin de note, sur la ligne vide.
     Future<void> openNote(WidgetTester tester) async {
       await pumpScreen(tester, const EditorScreen(initialText: source));
-      await tapBelowEditorText(tester);
+      await showEditorBars(tester);
     }
 
     testWidgets('le texte est rendu, sans les marques Markdown', (

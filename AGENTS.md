@@ -66,6 +66,7 @@ flutter run -d linux --dart-define=NOTIUM_CHANNEL=dev
 | Je veux changer… | Code | Tests |
 |---|---|---|
 | Éditeur de note (S03) | `lib/ui/screens/editor_screen.dart`, `editor_bars_controller.dart` | `test/ui/editor_test.dart` |
+| Clavier à l'ouverture après un démarrage à froid (Android), double tap sur un texte | `lib/app/window_focus.dart` et `MainActivity.kt`, `lib/ui/widgets/text_double_tap.dart` | `test/ui/editor_test.dart` |
 | Rendu Markdown pendant la saisie | `lib/core/notes/live_markdown.dart` (analyse), `lib/ui/widgets/live_markdown_controller.dart` (affichage) | `test/core/live_markdown_test.dart`, `test/ui/live_markdown_editor_test.dart` |
 | Listes à puces et numérotées | `lib/core/notes/list_editing.dart` | `test/core/list_editing_test.dart` |
 | Liste de tâches (S04) | `lib/ui/screens/checklist_editor_screen.dart`, `lib/core/notes/checklist.dart` | `test/ui/checklist_editor_test.dart`, `test/core/checklist_test.dart` |

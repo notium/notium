@@ -1,4 +1,5 @@
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kDoubleTapMinTime, kDoubleTapTimeout;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notium/core/ssh/ssh_key.dart';
@@ -8,6 +9,7 @@ import 'package:notium/app/routes.dart';
 import 'package:notium/app/settings/app_settings.dart';
 import 'package:notium/app/settings/preferences_store.dart';
 import 'package:notium/app/theme.dart';
+import 'package:notium/ui/widgets/fading_bar.dart';
 import 'package:notium/ui/widgets/live_markdown_controller.dart';
 import 'package:notium/l10n/app_localizations.dart';
 
@@ -71,11 +73,31 @@ Future<FakeNotesController> pumpScreen(
   return controller;
 }
 
-/// Tap simple sous le texte de l'éditeur ; attend la fin du délai de double
-/// tap pour que le tap simple soit reconnu.
-Future<void> tapBelowEditorText(WidgetTester tester) async {
+/// Affiche les barres de l'éditeur par un double tap sous le texte (B-03), si
+/// elles ne sont pas déjà visibles.
+Future<void> showEditorBars(WidgetTester tester) async {
+  final bar = find.byKey(const Key('editor-top-bar'));
+  if (tester.widget<FadingBar>(bar).visible) return;
   final area = tester.getRect(find.byKey(const Key('editor-area')));
-  await tester.tapAt(Offset(area.center.dx, area.bottom - 20));
+  await doubleTapAt(tester, Offset(area.center.dx, area.bottom - 20));
+}
+
+/// Double tap à [position].
+Future<void> doubleTapAt(
+  WidgetTester tester,
+  Offset position, {
+  PointerDeviceKind kind = PointerDeviceKind.touch,
+}) async {
+  await tester.tapAt(position, kind: kind);
+  await tester.pump(kDoubleTapMinTime);
+  await tester.tapAt(position, kind: kind);
+  await tester.pumpAndSettle();
+}
+
+/// Tap simple à [position] ; attend la fin du délai de double tap pour que le
+/// tap simple soit reconnu.
+Future<void> singleTapAt(WidgetTester tester, Offset position) async {
+  await tester.tapAt(position);
   await tester.pump(kDoubleTapTimeout);
   await tester.pumpAndSettle();
 }
