@@ -104,6 +104,56 @@ void main() {
     expect(File('${root.path}/$first').readAsBytesSync(), firstBytes);
   });
 
+  group('CA-8.3-19 (demande du 31/12/2026) : image renommée à l\'ajout', () {
+    test('caractères problématiques remplacés par « _ », le reste gardé', () {
+      const names = {
+        'Screenshot From 2026-12-31 13-33-41.png':
+            'Screenshot_From_2026-12-31_13-33-41.png',
+        'photo (1).png': 'photo_1.png',
+        'a).png': 'a.png',
+        'Été à la plage.JPG': 'Été_à_la_plage.JPG',
+        '100% [x] <y> #2 & "z".png': '100_x_y_2_z.png',
+        'v1.2 final.tar.png': 'v1.2_final.tar.png',
+        '(!).png': 'image.png',
+        '_DSC1234-a__b.jpg': '_DSC1234-a__b.jpg',
+        'IMG_1234.jpg': 'IMG_1234.jpg',
+        'e\u0301te\u0301 1.png': 'e\u0301te\u0301_1.png',
+        'Cœur ❤️ 😀.png': 'Cœur.png',
+        '写真 1.png': '写真_1.png',
+        'a\u00A0b\u200Bc\nd.png': 'a_b_c_d.png',
+        'con.png': 'image_con.png',
+        'AUX.jpg': 'image_AUX.jpg',
+        'console.png': 'console.png',
+      };
+      names.forEach((name, expected) {
+        expect(NoteImages.safeName(name), expected, reason: name);
+      });
+    });
+
+    test('aucun signe du clavier ne reste, et l\'image se retrouve', () {
+      for (var c = 0; c < 256; c++) {
+        final char = String.fromCharCode(c);
+        final name = NoteImages.safeName('a${char}b.png');
+        expect(name, matches(RegExp(r'^[a-zA-Z0-9À-ÿªµº²³¹¼½¾._-]+$')));
+        final path = '.notium_img/2026/12/31/$name';
+        final line = NoteImages.markdownLine(NoteImages.keywordPath(path));
+        expect(NoteImages.referencedIn(line), {path}, reason: 'signe $c');
+      }
+    });
+
+    test('copie sous le nouveau nom, sans rien écraser ; l\'original garde '
+        'le sien', () async {
+      final spaced = photo.copySync('${temp.path}/photo (1).jpg');
+      final first = await store.addImage(spaced, now: december);
+      expect(first, '.notium_img/2026/12/18/photo_1.jpg');
+      expect(spaced.existsSync(), isTrue);
+      final other = photo.copySync('${temp.path}/photo 1.jpg');
+      final second = await store.addImage(other, now: december);
+      expect(second, '.notium_img/2026/12/18/photo_1_1.jpg');
+      expect(File('${root.path}/$first').existsSync(), isTrue);
+    });
+  });
+
   group('CA-8.3-2 : résolution, quel que soit le dossier de la note', () {
     String? resolve(String src, [String? note]) =>
         NoteImages.resolve(src, root: root.path, notePath: note)?.path;
